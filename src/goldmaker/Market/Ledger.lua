@@ -36,6 +36,7 @@ end
 
 function ledger.post(book, id, trade)
     local listing = { deposit = trade.charge, price = trade.price, link = trade.link }
+    listing.commodity = trade.item.commodity
     listing.duration = trade.duration
     listing.quantity = trade.item.quantity or 1
     book.posted = (book.posted or 0) + 1
@@ -75,6 +76,7 @@ function ledger.settle(book, rows, soldStatus, house, day)
     for _, row in ipairs(rows) do
         local listing = book.listings[row.auctionID]
         if listing and row.status == soldStatus and row.bidAmount and row.bidAmount > 0 then
+            addon.recordVolume(book, listing, row, day)
             addon.resolvePost(book, listing, true, day)
             if house ~= "Neutral" then
                 book.proceeds = (book.proceeds or 0) + math.floor(row.bidAmount * 95 / 100)

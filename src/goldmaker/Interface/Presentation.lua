@@ -33,6 +33,22 @@ function addon.present(offer)
     }
 end
 
+function addon.matchesMaterial(item, query)
+    if query == "" or tonumber(query) == item.commodity then
+        return true
+    end
+    local name = item.link:match("%[(.-)%]") or item.link
+    return name:lower():find(query:lower(), 1, true) ~= nil
+end
+
+function addon.levelText(item, money, separator)
+    local text = {}
+    for i, level in ipairs(item.levels) do
+        text[i] = level.units .. " at " .. money(level.price)
+    end
+    return table.concat(text, separator)
+end
+
 function addon.results(mode)
     local scan = addon.scan
     if scan and scan.show and scan.data then
@@ -41,7 +57,7 @@ function addon.results(mode)
         end
         return { items = scan.data[mode] or {}, count = scan.data.count, missing = scan.data.missing }
     end
-    if mode == "dip" or mode == "destroy" then
+    if mode == "materials" or mode == "dip" or mode == "destroy" then
         return nil, "Run Full Scan or select Scan results."
     end
     local snapshot, reason = addon.opportunities.review(mode)

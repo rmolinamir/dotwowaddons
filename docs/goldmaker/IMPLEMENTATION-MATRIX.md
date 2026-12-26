@@ -18,6 +18,7 @@ The video shows the controls. The author does not disclose the underlying pricin
 | REQ-007 | Trading tests cover changed gear ID, price, variant, ownership, quantity, funds, inactivity, duplicate clicks, error responses and expired commodity quotes. | Verify restricted calls and event order, including any additional Blizzard dialogs. |
 | REQ-008 | Pricing tests cover market, material, sale and hourly estimates. Trading tests cover moved items, changed deposits, posting warnings and fee changes. | Check bag eligibility, deposit durations, account listings and coexistence with other auction windows. |
 | REQ-009 | Exit and ledger tests cover deposit loss, ignored cancellations, age, duration, sample size, ranking and ROI. | Verify owned rows and expiration events across reloads. |
+| REQ-010 | Materials tests cover aggregation across batches, partial stacks, missing providers, quantity limits, ownership scope, exact prices and search. | Verify live replicate prices, owned commodity totals, partial fills and TSM regional data. |
 
 The [Forever auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua) passes the reviewed buyout and auction ID to `PlaceBid`. Goldmaker isolates the actual client calls in `Integrations/Trading.lua`. The simulator injects a replacement. No browser test spends player gold.
 
@@ -63,3 +64,7 @@ The [Forever SharedXML manifest](https://github.com/Gethe/wow-ui-source/blob/2b3
 ## Cleanup regression checks
 
 The Lua suites replay two identical items posted out of order, an unrelated creation event, a delayed matching owned auction, ambiguous IDs, stale quote prices and scan status after a purchase. The TypeScript browser test checks review labels, backing out of a post, deposit and total fields, and the selected auction ID before canceling. The simulator has no authority to submit a real trade.
+
+## Materials browser check
+
+UIForever 1.60.1.71542 passed the Chromium run with simulated auctions, providers and trades. Four Linen Cloth stacks produced three price levels. Filtering by item ID 2589 removed Wool Cloth. With 35 tracked units over seven days, **Use 1 day** populated five units. The review showed five at 25 copper. Confirmation raised the bought count from one to six and spending from 30 silver to 31 silver 25 copper. Posting, backing out, confirming and canceling still worked. Live price feeds, partial fills and ownership updates remain in-game checks.

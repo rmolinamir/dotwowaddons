@@ -5,6 +5,7 @@ function addon.newPanelState()
     local state = {
         mode = "suffix",
         window = 1,
+        search = "",
         origin = "all",
         pageSize = 6,
         duration = 3,
@@ -24,6 +25,7 @@ function addon.newPanelState()
             if
                 not item.purchased
                 and not self.skipped[item.key]
+                and (self.mode ~= "materials" or addon.matchesMaterial(item, self.search))
                 and (self.mode ~= "post" or self.origin == "all" or (item.origin or "other") == self.origin)
             then
                 local passes = self.mode ~= "suffix"

@@ -26,6 +26,20 @@ The simulated scan found boots and a wand in one pass. The boots cost 30 silver 
 
 **Bought** and **Spent** count confirmed units and spending this session. The cash percentage compares the selected buyout to your available gold. For materials the row is priced per unit. Review the full quantity in the confirmation window.
 
+## Choose a quantity in Materials
+
+1. Open **Full Scan → Materials**. You can use this tab without TSM. Type part of a name or the exact item ID to narrow the list. Clear the field to see all materials.
+2. Select an item. **Unit** is the lowest scanned price per unit. **At low** is the number offered at that price across eligible stacks. The top panel shows up to three price levels. Each count applies to that price alone.
+3. Check **Sold 7d**. This is the number of units Goldmaker confirmed sold from your posts on this character in this market during the previous seven complete UTC days. A dash means there is no usable evidence. The list puts your highest tracked volume first.
+4. Enter a quantity or click **Use 1 day**. This fills in one seventh of tracked sales, rounded down and limited by available cash and units at the lowest price. It cannot buy anything. If you sold fewer than seven units, choose a quantity manually. Check existing stock and set aside cash for deposits.
+5. Click **Buy** to request an exact live quote. Check the total, then choose **Back** or **Confirm Buy**. The higher price levels are for comparison. Goldmaker will not silently buy the rest of your order at a higher price.
+
+![Materials tab with a simulated Linen Cloth order](uiforever-materials.png)
+
+In this example, 35 tracked units over seven days gives five units for one day. At 25 copper each the order costs 1 silver 25 copper. The 20 units at 31 copper are a separate offer. TSM’s regional daily volume describes an average auction house in your region. It cannot predict your own sales.
+
+The after-cut TSM estimate assumes a sale at the base market value and excludes lost deposits. Materials includes unprofitable items. A quantity estimate measures past activity and affordability only. Read the [calculation and coverage limits](PRICING.md#commodity-depth-and-turnover).
+
 ## Watch prices
 
 - **Dip Watch** shows scan lows below TSM's base market estimate after a 5% cut. **History** switches between the preceding UTC hour and the preceding 24 complete hours. Only matching deals from your scans contribute. A dash means there is no observation.
@@ -128,6 +142,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 
 | Command | What it does |
 |---|---|
+| `/goldmaker materials` or `/goldmaker materials linen` | Show up to five matching materials with quantities at each price, tracked sales, regional daily volume and a one-day quantity. You can also use an item ID. |
 | `/goldmaker dip` or `/goldmaker destroy` | Show up to five TSM-based estimates from the current scan. |
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
 | `/goldmaker ledger` | Show session spending and tracked posting totals. |

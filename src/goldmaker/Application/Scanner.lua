@@ -43,6 +43,8 @@ function addon.newScanner(provider, changed)
             api = api,
             start = now,
             lowest = {},
+            levels = {},
+            materials = {},
             keys = {},
             retry = {},
             index = 0,
@@ -103,9 +105,10 @@ function addon.newScanner(provider, changed)
         end
         local key = addon.tradeKey(link)
         snapshot.counts[key] = (snapshot.counts[key] or 0) + 1
-        if row.commodity and snapshot.lowest[key] and snapshot.lowest[key].buyoutAmount == cost then
-            snapshot.lowest[key].available = snapshot.lowest[key].available + row.available
-            return
+        if row.commodity then
+            local levels = snapshot.levels[key] or {}
+            snapshot.levels[key] = levels
+            addon.addLevel(levels, cost, row.available)
         end
         if key and (not snapshot.lowest[key] or snapshot.lowest[key].buyoutAmount > cost) then
             if not snapshot.lowest[key] then
@@ -130,7 +133,9 @@ function addon.newScanner(provider, changed)
         for _, list in ipairs({ snapshot.vendor, snapshot.suffix, snapshot.dip, snapshot.destroy }) do
             table.sort(list, addon.rank)
         end
+        table.sort(snapshot.materials, addon.materialFirst)
         scan.data = {
+            materials = snapshot.materials,
             dip = snapshot.dip,
             destroy = snapshot.destroy,
             prices = snapshot.prices,
@@ -198,6 +203,12 @@ function addon.newScanner(provider, changed)
             local row = snapshot.lowest[key]
             snapshot.lowest[key] = nil
             snapshot.prices[key] = row.buyoutAmount
+            if row.commodity then
+                local levels = snapshot.levels[key]
+                row.available = levels[1].units
+                snapshot.materials[#snapshot.materials + 1] =
+                    addon.opportunities.prices.material(db, row, levels, snapshot.cache)
+            end
             addon.opportunities.prices.watch(db, row, snapshot.cache, snapshot)
             if row.commodity then
                 local gain = addon.vendorProfit(row, row.vendor)
@@ -309,7 +320,7 @@ function addon.newScanner(provider, changed)
         if data.prices[key] == purchase.quote.item.cost then
             data.prices[key] = purchase.quote.competitor
         end
-        for _, list in ipairs({ data.suffix, data.dip, data.destroy, data.vendor }) do
+        for _, list in ipairs({ data.suffix, data.dip, data.destroy, data.vendor, data.materials }) do
             for i, row in ipairs(list) do
                 if row.cost == purchase.quote.item.cost and addon.tradeKey(row.link) == key then
                     row.purchased = true

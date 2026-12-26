@@ -46,3 +46,13 @@ The estimate needs at least three recorded sales for the median, five resolved p
 For example, three sales and two expirations give a 3/5 observed sale fraction. If the median gross price is 1,000 copper, a sale brings 950 copper. With a 100 copper merchant value and a 20 copper deposit, expiration leaves 80 copper. The weighted break-even buyout is (3 × 950 + 2 × 80) / 5 = 602 copper. Buying at 700 copper has a modeled loss of 98 copper even though a sale alone would earn 250 copper.
 
 Goldmaker rounds the break-even amount down, then subtracts the buyout. This changes profit, ROI, ordering and filter matches. With insufficient observations, the panel labels the standard margin as conditional on a sale. Comparisons between those two kinds of rows require judgment. Regional sale rates never fill missing local outcomes.
+
+## Commodity depth and turnover
+
+The scanner combines eligible stacks at equal integer unit prices and retains the three cheapest levels per material. The list is a snapshot. Missing data, other buyers and the scan cooldown can affect it. Only a fresh server quote can open a purchase review.
+
+Local volume requires a matched Goldmaker listing and a sold row with the same auction ID, item ID, unit count and total proceeds before fees. The first observation determines its UTC date. The ledger consumes each listing once. Unobserved trades, sales made outside Goldmaker and incomplete fills can leave the count low. Missing auctions, cancellations and expirations never prove a sale. The separate character ledger stores daily unit counts in `goldmakerDB`. A new sale prunes buckets older than the seven completed days plus today. Older builds have no commodity counts to import.
+
+The one-day quantity is the smallest of the weekly count divided by seven, cash divided by the lowest unit price, supply at that price and the six-digit input limit. Round down. Missing cash or history disables the shortcut. A player can set a smaller or larger quantity manually within the available cash and cheapest supply. The shortcut does not know about inventory, outstanding orders or the next deposit.
+
+The optional TSM adapter asks for `100 * dbregionsoldperday` and divides by 100 to retain two decimal places. [TSM defines this as units sold per auction house per day across a region](https://support.tradeskillmaster.com/custom-strings/which-value-sources-can-i-use-and-what-do-they-mean). This differs from the fraction of posted auctions that sell. Neither regional figure affects the one-day quantity. The price comparison uses 95% of DBMarket rounded down in copper. Neutral auction houses omit that comparison.

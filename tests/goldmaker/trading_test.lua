@@ -263,6 +263,10 @@ it("requires a fresh exact quote and a matching commodity purchase event", funct
         purchases = purchases + 1
     end
     local mat = { link = "item:42", commodity = 42, available = 5, cost = 10 }
+    mat.purchased = true
+    t:quote(mat, 3, "materials")
+    expect(requests).toBe(0)
+    mat.purchased = nil
     t:quote(mat, 6, "dip")
     expect(requests).toBe(0)
     t:quote(mat, 3, "dip")

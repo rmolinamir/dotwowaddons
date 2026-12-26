@@ -14,6 +14,7 @@ local suites = {
     pricing = true,
     exit = true,
     review = true,
+    materials = true,
 }
 local function run(name)
     local env = setmetatable({}, { __index = _G })

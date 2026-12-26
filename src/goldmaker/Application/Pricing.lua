@@ -49,6 +49,23 @@ function addon.newPricing(ports)
         result.link, result.key, result.cost = link, key, cost
         return result
     end
+    function prices.material(db, row, levels, cache)
+        local id = row.commodity
+        local market = prices.reference(tostring(id), cache).price
+        local net = market and db.house ~= "Neutral" and math.floor(market * 95 / 100) or nil
+        return {
+            net = net,
+            key = addon.tradeKey(row.itemLink),
+            link = row.itemLink,
+            commodity = id,
+            cost = levels[1].price,
+            available = levels[1].units,
+            quantity = 1,
+            levels = levels,
+            soldUnits = ports.unitsSold and ports.unitsSold(id, db.day),
+            regional = ports.regionalVolume and ports.regionalVolume(tostring(id)),
+        }
+    end
     function prices.watch(db, row, cache, targets)
         local id = row.itemLink:match("item:(%d+)")
         local ref = prices.reference(id, cache)

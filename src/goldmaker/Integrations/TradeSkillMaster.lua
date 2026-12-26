@@ -14,6 +14,11 @@ function addon.baseReference(id)
     return { price = tsm(id, "dbmarket"), rate = tsm(id, "10000 * dbregionsalerate") }
 end
 
+function addon.regionalVolume(id)
+    local scaled = tsm(id, "100 * dbregionsoldperday")
+    return scaled and scaled / 100
+end
+
 function addon.destroyReference(id)
     return tsm(id, "destroy")
 end

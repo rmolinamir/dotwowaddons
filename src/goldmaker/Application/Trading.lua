@@ -20,22 +20,37 @@ local function purchaseMatches(request, event, id, quantity)
     return event == "AUCTION_HOUSE_PURCHASE_COMPLETED"
 end
 
+local function matchesPostedItem(request, row)
+    if request.item.commodity then
+        return addon.materialMatches(row, request.item.commodity)
+    end
+    local key = addon.tradeKey(request.link)
+    return key and row.itemLink and addon.tradeKey(row.itemLink) == key
+end
+
+-- A fast commodity can sell before the first owned-auctions refresh.
+local function matchesPostTotal(row, total, commodity, soldStatus)
+    if row.status == 0 then
+        return row.buyoutAmount == total
+    end
+    if not commodity or not soldStatus or row.status ~= soldStatus then
+        return false
+    end
+    return row.bidAmount == total and (not row.buyoutAmount or row.buyoutAmount == total)
+end
+
 -- Creation events carry only an ID and can come from another auction window.
 -- The sell form takes a commodity unit price. Owned rows carry the stack buyout.
-local function postedAuction(request, rows)
-    local key = addon.tradeKey(request.link)
+local function postedAuction(request, rows, soldStatus)
     local quantity = request.item.quantity or 1
     local total = request.price * (request.item.commodity and quantity or 1)
     local match
     for _, row in ipairs(rows) do
         if
             request.created[row.auctionID]
-            and row.status == 0
             and row.quantity == quantity
-            and row.buyoutAmount == total
-            and key
-            and row.itemLink
-            and addon.tradeKey(row.itemLink) == key
+            and matchesPostTotal(row, total, request.item.commodity, soldStatus)
+            and matchesPostedItem(request, row)
         then
             if match then
                 -- A later disappearance cannot tell us which listing was ours.
@@ -124,7 +139,8 @@ function addon.newTrading(port, market, changed, purchased)
             return
         end
         if
-            not item.commodity
+            item.purchased
+            or not item.commodity
             or not count
             or count < 1
             or count ~= math.floor(count)
@@ -334,7 +350,7 @@ function addon.newTrading(port, market, changed, purchased)
             report("Unconfirmed. Check auctions.")
         end
     end
-    local function reconcilePost(rows, book)
+    local function reconcilePost(rows, book, soldStatus)
         local request = trading.pending
         if not request or request.kind ~= "Post" or request.market ~= market() then
             return
@@ -345,7 +361,7 @@ function addon.newTrading(port, market, changed, purchased)
         if request.ambiguous then
             return
         end
-        local id = postedAuction(request, rows)
+        local id = postedAuction(request, rows, soldStatus)
         if not id or (book and book.listings[id]) then
             return
         end
@@ -358,7 +374,7 @@ function addon.newTrading(port, market, changed, purchased)
 
     function trading:settle(rows, soldStatus)
         local book = self:history()
-        reconcilePost(rows, book)
+        reconcilePost(rows, book, soldStatus)
         if book then
             addon.ledger.settle(book, rows, soldStatus, market().house, market().day)
         end
