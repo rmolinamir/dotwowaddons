@@ -70,9 +70,9 @@ Use `pnpm test` or `pnpm build` at the root to cover all add-ons. `pnpm run func
 
 ### Test conventions
 
-Follow the [WeakAuras test layout](https://github.com/WeakAuras/WeakAuras2/tree/main/tests) and [LibTSMUtil’s focused tests](https://github.com/TradeSkillMaster/LibTSMUtil/tree/main/Tests). Keep a small runner and one file per behavior. In `src/goldmaker/tests/unit/run.lua` register each suite with `true` for simulated WoW globals or `false` for pure Lua. Each suite gets a fresh environment. Keep the game stubs in `wow_stubs.lua` and load runtime files in TOC order.
+Put Lua tests next to the module they exercise. For example, `Valuation/Suffix.test.lua` loads the suffix rules alone. Use `*.wow.test.lua` for cases that need the add-on’s simulated client. The shared runner discovers both forms and starts a fresh Lua process per file. WoW cases reload `tests/wow_stubs.lua` before each case.
 
-Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make ci` before packaging for others.
+Run `make test ADDON=goldmaker SUITE=history` for the history module or `SUITE=Market/History` to qualify it by directory. Use `make ci` before packaging for others.
 
 ### Open Goldmaker in a browser
 
@@ -91,7 +91,7 @@ Close Chromium to exit. Run the command again after editing Lua to rebuild and r
 
 After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Vitest runs the steps in order and stops on the first failed step. Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Vitest gives each player story a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 
@@ -108,16 +108,16 @@ The generator creates a private pnpm package, updates the workspace lockfile and
 | Path | Responsibility |
 |---|---|
 | `src/<name>/package.json` | Workspace scripts and development dependencies |
-| `src/<name>/src/` | Game code, manifest and runtime assets. Only these files can enter the ZIP. |
-| `src/<name>/tests/unit/` | Lua tests, entry point and simulated client |
+| `src/<name>/src/` | Runtime modules, manifest, assets and colocated Lua tests |
+| `src/<name>/tests/wow_stubs.lua` | Optional simulated client for this add-on |
 | `src/<name>/tests/functional/` | Playwright specs, panel driver and optional simulator fixtures |
 | `packages/test-kit/src/` | Shared Lua test helpers, manifest loader and UIForever browser adapter |
-| `tests/` | Checks for scaffolding, packaging, tool versions and merge policy |
+| `packages/addon-tools/` | Local scaffolding, packaging, toolchain checks and their tests |
 | `docs/<name>/` | Player guide, decisions, research and client checks |
-| `tools/` | Repository tooling that never loads in WoW |
+| `.github/scripts/` | GitHub merge policy and its regression tests |
 
 Keep each add-on usable alone. Use the private table from `local name, addon = ...` and prefix saved variables and slash registrations with the product name. Never load a sibling's files. Keep optional provider calls in that product's integrations. Introduce shared runtime code only when independently shipped products need the same behavior and can package it separately.
 
-Declare every Lua and XML file in the manifest in load order. Keep docs, test data and local captures outside runtime folders. The packager rejects duplicate or missing entries, links, paths outside the add-on and undeclared code.
+Declare runtime Lua and XML files in the manifest in load order. The packager excludes `*.test.lua` and rejects any manifest that lists a test. Keep docs, test data and local captures outside runtime folders. The packager rejects duplicate or missing entries, links, paths outside the add-on and undeclared code.
 
 Run `pnpm skills:install` after installing dependencies to copy the 11 selected [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) into this checkout’s `.claude/skills/`. The root package selects the release and skills. The pnpm lockfile pins the commit and archive integrity. The authored Goldmaker skill stays in `.agents/skills/goldmaker/`. No skills ship in the game ZIP.

@@ -1,11 +1,6 @@
 local _, addon = ...
-local floor = math.floor
 -- Session-only keys let a scan refresh changed estimates without repricing every listing.
 addon.changedSales = {}
-local function day()
-    return floor(GetServerTime() / 86400)
-end
-
 local function prune(items, today)
     for key, history in pairs(items) do
         for d in pairs(history.asks) do
@@ -25,13 +20,7 @@ local function prune(items, today)
 end
 
 ---@return GMMarket
-function addon.market()
-    local today = day()
-    local house = addon.house or UnitFactionGroup("player") or "Neutral"
-    local scope = table.concat({ GetCurrentRegion(), GetRealmName(), house }, "/")
-    goldmakerDB = goldmakerDB or {}
-    local db = goldmakerDB[scope] or { items = {} }
-    goldmakerDB[scope] = db
+function addon.prepareMarket(db, today, house)
     if db.day ~= today then
         prune(db.items, today)
         db.day = today
@@ -69,56 +58,24 @@ function addon.observe(db, row)
     return key, id
 end
 
-function addon.sale(db, key, price, auctionID, link)
+function addon.storeSale(db, key, price, auctionID, link)
     local h = history(db, key)
     h.link = link or h.link
     local sales = h.sales
     if sales[auctionID] then
-        return false
+        return nil
     end
     sales[auctionID] = { day = db.day, price = price }
-    if addon.opportunities then
-        addon.opportunities.prices.record(sales[auctionID], link)
-    end
     addon.changedSales[key] = true
-    return true
+    return sales[auctionID]
 end
 
-function addon.recordOwned(rows, soldStatus)
-    local db = addon.market()
-    for _, row in ipairs(rows) do
-        -- Require a final bid matching the buyout. A posted buyout alone proves nothing.
-        local key = addon.variant(row.itemLink)
-        if
-            key
-            and row.status == soldStatus
-            and row.quantity == 1
-            and row.auctionID
-            and row.auctionID > 0
-            and row.bidAmount
-            and row.bidAmount > 0
-            and row.bidAmount == row.buyoutAmount
-        then
-            addon.sale(db, key, row.bidAmount, row.auctionID, row.itemLink)
-        end
-    end
-end
-
-function addon.manualSale(db, key, price, link)
-    db.serial = (db.serial or 0) + 1
-    db.lastManual, db.lastID = key, "manual" .. db.serial
-    addon.sale(db, key, price, db.lastID, link)
-end
-
-function addon.undoSale(db)
+function addon.removeManualSale(db)
     local h = db.items[db.lastManual]
     if not h or not h.sales[db.lastID] then
         return false
     end
     h.sales[db.lastID] = nil
-    if addon.opportunities then
-        addon.opportunities.prices.invalidate()
-    end
     addon.changedSales[db.lastManual] = true
     db.lastManual = nil
     return true

@@ -15,12 +15,16 @@ async function fixture(name: string) {
   const files = unzipSync(await readFile(resolve("../../dist", `${name}.zip`)));
   const manifest = `${name}/${name}.toc`;
   const toc = files[manifest];
-  if (!toc) throw new Error(`Missing ${manifest}`);
+  if (!toc) {
+    throw new Error(`Missing ${manifest}`);
+  }
+
   const lines = strFromU8(toc)
     .split(/\r?\n/)
     .filter((line) => !line.startsWith("## SavedVariables"));
   files[manifest] = strToU8([...lines, "uiforever.lua", ""].join("\n"));
   files[`${name}/uiforever.lua`] = await readFile("tests/functional/uiforever.lua");
+
   return {
     name: `${name}-preview.zip`,
     mimeType: "application/zip",
@@ -46,31 +50,40 @@ export async function openForever(page: Page, addon: string) {
       { times: 4 },
     );
   }
+
   async function healthy() {
     await visible(/Forever · 1\.60\.1\.\d+/);
     await text("0 errors").waitFor();
     await text("0 missing APIs").waitFor();
   }
+
   async function lua(command: string) {
-    if (!(await input.isVisible())) await text("Console").click();
+    if (!(await input.isVisible())) {
+      await text("Console").click();
+    }
     await input.fill(command);
     await input.press("Enter");
   }
+
   async function load(mode: "clean" | "fixture") {
     const upload = page.locator('input[accept=".zip"]').last();
     await upload.setInputFiles(
       mode === "fixture" ? await fixture(addon) : resolve("../../dist", `${addon}.zip`),
     );
+
     await text("Import").click();
     await visible("Reload required");
     await gone("Setting up addons");
+
     await text("/reload").click();
     await gone("Reload required");
     await visible(/loaded in [\d.]+ s/, 90_000);
     await gone("Reloading UI");
     await healthy();
   }
+
   await page.goto("https://uiforever.com/app?flavor=forever", { waitUntil: "domcontentloaded" });
   await visible(/loaded in [\d.]+ s/, 120_000);
+
   return { body, canvas, healthy, lua, load, visible };
 }

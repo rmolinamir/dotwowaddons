@@ -4,17 +4,60 @@
       "**/*.ts",
       "**/package.json",
       "biome.json",
+      ".oxlintrc.json",
       "tsconfig.json",
       "!**/node_modules",
       "!**/test-results"
     ]
   },
-  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
   "linter": {
     "rules": {
       "preset": "recommended",
-      "suspicious": { "noExplicitAny": "error" },
-      "style": { "noNonNullAssertion": "error", "useImportType": "error" }
+      "suspicious": {
+        "noExplicitAny": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "useImportType": "error",
+        "useBlockStatements": "error",
+        "useSingleVarDeclarator": "error"
+      }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.spec.ts", "**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 45,
+                "skipBlankLines": true
+              }
+            }
+          },
+          "nursery": {
+            "useValidTestTitle": "error",
+            "useLowercaseTestTitle": "error"
+          },
+          "suspicious": {
+            "noFocusedTests": "error",
+            "noSkippedTests": "error",
+            "useExpect": "error",
+            "noConditionalExpect": "error",
+            "noDuplicateTestHooks": "error"
+          },
+          "style": {
+            "useConsistentTestIt": "error"
+          }
+        }
+      }
+    }
+  ]
 }

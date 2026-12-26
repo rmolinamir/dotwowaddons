@@ -1,0 +1,7 @@
+{
+  "name": "@dotwowaddons/addon-tools",
+  "private": true,
+  "scripts": {
+    "test": "python3 test_addons.py && python3 test_toolchain.py"
+  }
+}

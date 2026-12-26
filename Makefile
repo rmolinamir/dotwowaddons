@@ -3,7 +3,7 @@ PYTHON ?= python3
 export LUA ?= lua
 export LUAC ?= luac
 export ADDON
-RUN = $(PYTHON) tools/addons.py $@ $(if $(ADDON),"$$ADDON")
+RUN = $(PYTHON) packages/addon-tools/addons.py $@ $(if $(ADDON),"$$ADDON")
 
 .PHONY: help setup new check syntax lint format format-check test test-tools build package ci clean unit functional functional-setup functional-check
 help:
@@ -36,12 +36,13 @@ syntax lint test format format-check:
 	@$(RUN)
 
 test-tools:
-	@$(PYTHON) tests/tooling.py
-	@$(PYTHON) tests/branch_policy.py
-	@$(PYTHON) tests/toolchain.py
+	@$(LUA) packages/test-kit/src/spec.test.lua
+	@$(PYTHON) packages/addon-tools/test_addons.py
+	@$(PYTHON) .github/scripts/test_merge.py
+	@$(PYTHON) packages/addon-tools/test_toolchain.py
 
 build: check syntax lint format-check test
-	@$(PYTHON) tools/addons.py package $(if $(ADDON),"$$ADDON")
+	@$(PYTHON) packages/addon-tools/addons.py package $(if $(ADDON),"$$ADDON")
 
 package: build
 

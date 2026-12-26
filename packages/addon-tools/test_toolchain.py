@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import tomllib
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 config = tomllib.loads((root / "mise.toml").read_text())
 lock = tomllib.loads((root / "mise.lock").read_text())
 

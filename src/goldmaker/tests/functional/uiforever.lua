@@ -5,27 +5,30 @@ addon.market = function()
     return db
 end
 local rows = {}
-local suffixes = {
-    "Shadow Wrath",
-    "the Eagle",
-    "Intellect",
-    "the Whale",
-    "the Falcon",
-    "the Owl",
-    "Healing",
-    "the Monkey",
+local wands = {
+    { suffix = "Shadow Wrath", buyout = 65099, median = 366430 },
+    { suffix = "the Eagle", buyout = 12000, median = 31500 },
+    { suffix = "Intellect", buyout = 9600, median = 11100 },
+    { suffix = "the Whale", buyout = 17500, median = 8700 },
+    { suffix = "the Falcon", buyout = 8900, median = 13800 },
+    { suffix = "the Owl", buyout = 28000, median = 19500 },
+    { suffix = "Healing", buyout = 11000, median = 30000 },
+    { suffix = "the Monkey", buyout = 12500, median = 15700 },
 }
-for i, name in ipairs(suffixes) do
-    local link = ("|cff1eff00|Hitem:15283::::::::60:::2:1:%d|h[Lunar Wand of %s]|h|r"):format(12720 + i, name)
-    local cost = ({ 65099, 12000, 9600, 17500, 8900, 28000, 11000, 12500 })[i]
-    local value = ({ 366430, 31500, 11100, 8700, 13800, 19500, 30000, 15700 })[i]
-    local row = { auctionID = i, quantity = 1, itemLink = link, buyoutAmount = cost }
+
+for i, wand in ipairs(wands) do
+    local link = ("|cff1eff00|Hitem:15283::::::::60:::2:1:%d|h[Lunar Wand of %s]|h|r"):format(
+        12720 + i,
+        wand.suffix
+    )
+    local row = { auctionID = i, quantity = 1, itemLink = link, buyoutAmount = wand.buyout }
     rows[i] = row
     local key = addon.observe(db, row)
     for j = 1, (i == 3 and 1 or 5) do
-        addon.sale(db, key, value + (j - 3) * 50, i * 100 + j, link)
+        addon.sale(db, key, wand.median + (j - 3) * 50, i * 100 + j, link)
     end
 end
+
 addon.opportunities = addon.newOpportunities({
     search = function()
         return { rows = rows, count = #rows, missing = 0 }

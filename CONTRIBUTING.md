@@ -6,7 +6,7 @@ Start with the [setup instructions](README.md#develop) and [project conventions]
 
 Run `make guard-main` once per clone. This installs a local pre-push hook that rejects updates and deletions of `main` across worktrees. It preserves existing hooks. A local hook cannot prevent pushes from another clone or edits on GitHub.
 
-Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 tools/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, successful pull request runs of `check.yml` and `functional.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
+Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 .github/scripts/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, successful pull request runs of `check.yml` and `functional.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
 
 The private repository's current plan does not support server-side protection. If that changes, an administrator can review [the policy](.github/main-protection.json) and apply it with `gh api -X PUT repos/rmolinamir/dotwowaddons/branches/main/protection --input .github/main-protection.json`. This replaces existing protection. It requires a PR, the GitHub Actions unit and functional checks, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer.
 
@@ -28,6 +28,8 @@ Before submitting, read the diff as a reviewer. Remove dead branches, duplicate 
 
 ## Write tests people can read
 
+Put each test beside the code it checks. Use `Module.test.lua` for isolated rules and `Module.wow.test.lua` for behavior across the add-on with simulated game APIs. Both run automatically. Keep the browser journey and its fixtures under the add-on’s `tests/functional/`. Never register tests in the TOC. Add tooling tests to the package that owns the tool. Exercise shared tools with disposable add-ons so they work without Goldmaker.
+
 Use the Lua 5.1 helpers in [packages/test-kit/src/spec.lua](packages/test-kit/src/spec.lua). The syntax follows [Vitest](https://vitest.dev/api/). A case should explain one outcome even when the reader sees only its name in CI.
 
 ```lua
@@ -41,9 +43,18 @@ end)
 
 Use `beforeEach` above the cases that need fresh data. Prefer specific checks such as `toBe`, `toContain` and `toBeNil`. Use `.not_` to negate a matcher because Lua reserves `not`. Keep each case independent. For a sequence of events that belongs together, keep all steps in one case. Cover missing data, boundary values and failure paths. Keep fake APIs out of runtime files.
 
+### Browser stories
+
 Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 24 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
 
-Keep browser setup in `uiforever.ts`, canvas measurements in the add-on driver and player actions in the spec. Click named controls and assert what the player sees. Wait for a visible outcome before continuing. Use simulated trades only. Run `make functional` to exercise the full browser flow.
+Group stories by player goal. Start each `it` with a fresh browser context and the smallest fixture it needs. The test must pass on its own and in any order. For example, [material shopping](src/goldmaker/tests/functional/materials.spec.ts) tests filtering separately from purchasing. A purchase starts with zero bought and checks the quantity after confirmation.
+
+- Put reusable browser setup in `packages/test-kit`. The add-on owns its simulated data, keyboard input, canvas coordinates and named actions.
+- Name the outcome in the test title. Keep setup, actions and visible assertions in short groups. Wait for a visible outcome before continuing. Use simulated trades only.
+- Run one story with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"` after building. Then run `make functional` for the entire suite.
+- Biome checks test structure, titles, assertions and function length. Oxlint adds spacing after imports and around tests and assertion groups. Run `pnpm run format`, then `pnpm run check`. Both checks run on PRs.
+
+Prefer built-in rules from widely used, maintained tools. Check adoption and maintenance before proposing another dependency. Explain the gap it fills and avoid overlapping rules.
 
 ## Update tools
 
