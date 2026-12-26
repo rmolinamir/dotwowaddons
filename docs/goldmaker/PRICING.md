@@ -25,9 +25,9 @@ The starting threshold is three sales. A few buyers can skew the sample. The eng
 A [discussion among auction flippers](https://www.reddit.com/r/woweconomy/comments/1qux34z/) highlights the difference between sale rate and units sold daily. goldmaker shows sale rate separately from margin. Compare the displayed profit with the deposit required for each relist.
 
 
-## Pricing and execution boundaries
+## Armor premiums and listing suggestions
 
-`Main.lua` supplies pricing functions to `Application/Pricing.lua` and the trading adapter to `Application/Trading.lua`. The pricing code uses separate functions for observed sales, external listing lows, TSM market prices and expected disenchant proceeds. These are independent of the function that submits a purchase.
+See [market evidence](../adr/0003-market-evidence.md) for source rules and [trade authority](../adr/0004-trade-authority.md) for confirmations.
 
 For armor, the add-on stores the armor subclass, localized suffix and available TSM base price when a sale is recorded. With at least three matching observations it reports the median sale-to-base ratio within that group. A manual entry uses the reference on its entry date. The group multiple is context only. It does not create a sale or replace the exact variant median. The video's December chart is not a current price list.
 

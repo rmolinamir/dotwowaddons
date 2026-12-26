@@ -214,7 +214,7 @@ node .claude/skills/wow-client-targets/scripts/targets.mjs forever
 node .claude/skills/wow-api-index/scripts/query.mjs forever ItemSearchResultInfo --compact
 ```
 
-See [research and requirements](REQUIREMENTS.md) and [test status](IMPLEMENTATION-MATRIX.md).
+See the [requirements and test matrix](IMPLEMENTATION-MATRIX.md) and [architecture decisions](../adr/README.md).
 
 ## Design preview
 
@@ -224,11 +224,13 @@ The preview illustrates the intended workflow with fixtures. The in-game panel u
 
 ### Design references for future revisions
 
-Keep the [video](https://youtu.be/HNIcYHuO3I0) alongside the mockup during review. Local copies of the transcript and stills live in `docs/goldmaker/reference/` and stay out of Git. Maintain the vanilla auction window appearance with bronze trim, dark recessed lists, red beveled buttons, yellow labels and denomination icons.
+Review the mockup alongside [Auctioneer Salary’s ForeverSniper walkthrough](https://youtu.be/HNIcYHuO3I0?t=572). Check item names against the stills because automatic captions can contain errors. Local copies of the transcript and stills live in `docs/goldmaker/reference/` and stay out of Git. Maintain the vanilla auction window appearance with bronze trim, dark recessed lists, red beveled buttons, yellow labels and denomination icons.
 
-- At 1:25 the creator earns four copper selling four items to a merchant. The Vendor fixture uses illustrative items totaling the same 98c cost and 102c return.
-- [4:48](https://youtu.be/HNIcYHuO3I0?t=288) and [9:38](https://youtu.be/HNIcYHuO3I0?t=578) inform the mixed-item queue, thresholds, selected deal, price check and skip action. Try the cape to reveal a competing listing. Keep the player in control of buying.
+- At [1:25](https://youtu.be/HNIcYHuO3I0?t=85) the creator earns four copper selling four items to a merchant. The Vendor fixture uses illustrative items totaling the same 98c cost and 102c return.
+- [4:28](https://youtu.be/HNIcYHuO3I0?t=268) shows how a suffix premium can vary by armor type. The creator labels those prices outdated.
+- [4:48](https://youtu.be/HNIcYHuO3I0?t=288), [4:56](https://youtu.be/HNIcYHuO3I0?t=296) and [9:38](https://youtu.be/HNIcYHuO3I0?t=578) inform the mixed-item queue, thresholds, selected deal, price check and skip action. Try the cape to reveal a competing listing. Keep the player in control of buying.
 - At 4:55–5:29 the creator cannot afford deposits. [5:24](https://youtu.be/HNIcYHuO3I0?t=324) and [9:54](https://youtu.be/HNIcYHuO3I0?t=594) inform In bags. Try Low funds, then change the duration. Deposit scaling is illustrative. Verify in the client before implementation.
+- At [7:20](https://youtu.be/HNIcYHuO3I0?t=440) the wand receipt of 34g 81s 10c already includes the deduction. Subtract the 6g 50s 99c purchase once. That leaves 28g 30s 11c before lost deposits.
 - At 9:46 the creator describes learning premiums from actual sales. Preserve the distinction between observed asking prices and paid prices. The prototype uses example sales and goldmaker's median estimate. The creator's exact multiplier model is unknown.
 
 The preview uses simulated listings, deposit estimates and inventory. No chat input is needed in the preview.
