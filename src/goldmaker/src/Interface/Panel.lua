@@ -474,20 +474,26 @@ end
 
 -- Anchor inside the title bar, leaving Blizzard's close button and display tabs alone.
 -- The default auction UI can load after AUCTION_HOUSE_SHOW or be hidden by another add-on.
-local watched, auctionOpen
+local watched, auctionOpen, onOpen
 function addon.auctionFrame()
     return AuctionHouseFrame
 end
 
 local function placeLauncher()
-    if not auctionOpen then
-        return
-    end
     local host = addon.auctionFrame()
     if host and host ~= watched then
         watched = host
-        host:HookScript("OnShow", placeLauncher)
+        host:HookScript("OnShow", function()
+            if auctionOpen then
+                placeLauncher()
+            else
+                onOpen()
+            end
+        end)
         host:HookScript("OnHide", placeLauncher)
+    end
+    if not auctionOpen then
+        return
     end
     launcher:ClearAllPoints()
     if host and host:IsShown() then
@@ -498,6 +504,15 @@ local function placeLauncher()
         launcher:SetParent(UIParent)
         launcher:SetPoint("TOP", UIParent, "TOP", 0, -28)
         launcher:SetFrameLevel(UIParent:GetFrameLevel() + 5)
+    end
+end
+
+-- Observe a frame that loads before the interaction event, or is already visible.
+function addon.watchAuctionFrame(open)
+    onOpen = open
+    placeLauncher()
+    if watched and watched:IsShown() and not auctionOpen then
+        open()
     end
 end
 

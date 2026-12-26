@@ -69,10 +69,15 @@ close:SetPoint("TOPRIGHT", -4, -2)
 function addon.auctionFrame()
     return host
 end
-addon.auctionWindow(true)
+-- Exercise the native OnShow fallback without an auction event.
+host:Hide()
+addon.watchAuctionFrame(function()
+    addon.house = "Horde"
+    addon.auctionWindow(true)
+end)
+host:Show()
 
 -- Drive the same scanner and panel as the game, replacing only the network and item cache.
-addon.house = "Horde"
 local gear = {
     {
         itemLink = "|cff1eff00|Hitem:9876::::::::60:::2:1:12721|h[Travel Boots of the Bear]|h|r",

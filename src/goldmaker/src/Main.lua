@@ -55,17 +55,40 @@ for _, event in ipairs(tradeEvents) do
 end
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
+events:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
+events:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 events:RegisterEvent("OWNED_AUCTIONS_UPDATED")
-events:SetScript("OnEvent", function(self, event, key, extra)
+local function openAuctionHouse()
+    addon.house = UnitFactionGroup("npc") or "Neutral"
+    addon.auctionWindow(true)
+end
+
+local function handleEvent(self, event, key, extra)
+    if event == "ADDON_LOADED" then
+        if key == "Blizzard_AuctionHouseUI" then
+            addon.watchAuctionFrame(openAuctionHouse)
+        end
+        return
+    end
+    -- Forever opens the load-on-demand auction frame via the interaction manager.
+    if
+        event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW"
+        or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"
+    then
+        if not key or key ~= Enum.PlayerInteractionType.Auctioneer then
+            return
+        end
+        event = event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and "AUCTION_HOUSE_SHOW"
+            or "AUCTION_HOUSE_CLOSED"
+    end
     if event == "REPLICATE_ITEM_LIST_UPDATE" then
         return addon.scan:received()
     end
     if event == "AUCTION_HOUSE_SHOW" then
-        addon.house = UnitFactionGroup("npc") or "Neutral"
-        addon.auctionWindow(true)
-        return
+        return openAuctionHouse()
     end
     if event == "OWNED_AUCTIONS_UPDATED" then
         if
@@ -104,7 +127,8 @@ events:SetScript("OnEvent", function(self, event, key, extra)
     else
         addon.trading:event(event, key, extra)
     end
-end)
+end
+events:SetScript("OnEvent", handleEvent)
 
 addon.scan = addon.newScanner(function()
     return addon.replication()
@@ -126,3 +150,5 @@ function addon.marketComparison(link)
         return addon.compareAsks(addon.scan.markets, addon.playerFaction(), key, GetServerTime())
     end
 end
+
+addon.watchAuctionFrame(openAuctionHouse)
