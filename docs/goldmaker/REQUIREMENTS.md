@@ -25,6 +25,8 @@
 - **REQ-008** Show optional TSM market and material estimates, personal cost history, bag listing suggestions and active buyout cancellation. Require review before posting or canceling.
 - **REQ-009** Weight a suffix sale against a merchant sale after expiration when enough confirmed 24-hour outcomes exist. Keep the median sale price and show the observed fraction, prior deposit and break-even buyout. Label estimates that assume a sale. See the [feature ranking](OPPORTUNITIES.md).
 
+- **REQ-010** Show the three lowest commodity prices and quantities, seven complete days of confirmed local sales and optional regional volume. Keep the quantity shortcut separate from quoting and confirmation.
+
 ## Product scope
 
 goldmaker answers “What can I earn, what will it cost and how good is the evidence?” Future opportunities include crafting for a vendor, comparing disenchanting with direct resale and measuring gold per hour from gathering. Each needs its own inputs and evidence. An auction listing is only one possible source of cost.

@@ -17,4 +17,6 @@ To discover deals, have the player open the auction house and click Full Scan or
 For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.
 
 
+Use `/goldmaker materials` with an optional name or ID to compare quantities at each price. Sold 7d counts tracked units for this character and market. The one-day shortcut is limited to the lowest price and current cash. Check inventory and leave enough for deposits. Never substitute regional volume for personal sales.
+
 Use `/goldmaker dip`, `/goldmaker destroy`, `/goldmaker bags`, `/goldmaker owned` and `/goldmaker ledger` for read-only context. Explain the difference between the price per unit and the total. Check the displayed item, deposit or cancellation fee, available funds and any price change. The player chooses Confirm Buy, Confirm Post or Confirm Cancel in the game. Never treat an unconfirmed request as a completed transaction.
