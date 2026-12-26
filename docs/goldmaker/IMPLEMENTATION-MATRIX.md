@@ -8,6 +8,10 @@
 | REQ-004 | Planned after REQ-003 | Model lost deposits and available cash. Leave trading actions in existing tools. |
 | REQ-005 | Interface/Panel.lua and PanelState.lua | Simulated widgets passed filtering, paging, sale entry and undo, background changes, cleanup and reuse. Live rendering pending. |
 
+## Browser check on 2026-12-26
+
+`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
+
 ## Source evidence
 
 The local index covers [Forever 1.60.1.71427](https://github.com/Gethe/wow-ui-source/tree/28a0b3411eda620d36866662e04400b8d27cdd2f). It declares the vendor sell price as return 11 of C_Item.GetItemInfo. The newer [1.60.1.71619 snapshot](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/version.txt) also declares the [auction events and item result getters](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua). Interface 16001 is inferred from 1.60.1. Declarations alone cannot confirm live access.

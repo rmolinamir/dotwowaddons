@@ -1,12 +1,28 @@
 # goldmaker for WoW Forever
 
-Open the auction house and click **goldmaker** near the top center of the screen. Drag the title area to move the panel. You can use the entire panel with a mouse and the numeric fields. The add-on never submits a trade.
+**You can use goldmaker with the built-in auction house. TSM and chat commands are optional.** You choose which item to search. Goldmaker reviews the listings already loaded for that one item. It never buys or sells for you.
+
+## Try it without any price history
+
+1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
+2. Visit an auctioneer. Search for a piece of gear, such as **Lunar Wand**. Click the item to load its individual auctions. A list of search suggestions is too early.
+3. Click **goldmaker** near the top center of your screen, then **Vendor**. Select a row to see what you would pay and what a merchant would give you. An empty list can simply mean no loaded buyout is below the vendor price.
+
+![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
+
+In this simulated example, the first wand costs 89 silver. A merchant pays 1 gold 25 silver, leaving **36 silver profit**. Verify the current price and merchant value before buying in your usual auction window.
+
+## What gets compared?
+
+**Suffix** groups the loaded listings by variant. If two Lunar Wands of Shadow Wrath cost 6g and 9g, the panel shows the 6g one. The 9g asking price does not prove that anyone will pay 9g. Goldmaker uses your recorded sales of Lunar Wand of Shadow Wrath to estimate resale value. It keeps Lunar Wand of the Eagle and other wand models separate.
+
+Searching for another item replaces the current list. Goldmaker keeps the history it collected. **Refresh** rereads loaded results. It cannot scan the whole auction house or build a queue across searches. Installing TSM does not change the search scope.
 
 ![The Suffix panel with three matching wands](uiforever-suffix.png)
 
 UIForever screenshot with sample listings and sales. The prices are illustrative.
 
-## First search
+## Review a suffix deal
 
 1. In your usual auction window, search for an individual piece of gear and load its listings.
 2. Choose **Vendor** for positive merchant returns, or **Suffix** to compare the cheapest eligible listing of each stat variant. Select a row for details. Hover it to inspect the item.
