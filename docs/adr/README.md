@@ -1,0 +1,22 @@
+# Architecture decision records
+
+Read the relevant records before you change a boundary. Each record explains a constraint, the decision it led to and the cost we accepted.
+
+| If you plan to change… | Read |
+|---|---|
+| Add-on layout, packaging or shared code | [0001 · Independent add-ons](0001-independent-addons.md) |
+| Goldmaker workflows, UI or game APIs | [0002 · Dependencies and entry points](0002-goldmaker-boundaries.md) |
+| Price sources, saved records or profit estimates | [0003 · Market evidence](0003-market-evidence.md) |
+| Scanning, purchases, listings or cancellations | [0004 · Trade authority](0004-trade-authority.md) |
+| Fixtures, browser speed or test location | [0005 · Test isolation](0005-test-isolation.md) |
+| Tools, dependency updates or GitHub checks | [0006 · Builds and merges](0006-builds-and-merges.md) |
+
+## When a decision changes
+
+1. Read the current record and its linked tests.
+2. Describe the new constraint and the alternatives you considered.
+3. Add the next numbered record. Include the evidence, costs, verification steps and any migration or rollback plan.
+4. Link the new record from the old one. Mark the old record as superseded.
+5. Update this index and the affected guides.
+
+Keep the original reasoning. A later maintainer may need it to understand an older save file or reproduce a build.

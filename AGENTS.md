@@ -2,6 +2,8 @@
 
 Open the [project guide](README.md) and the player guide under `docs/<name>/` before changing an add-on. Keep the change scoped to the requested behavior. Preserve unrelated edits.
 
+Read the [decision index](docs/adr/README.md) and the records for the affected area before changing a boundary. Add a superseding record when a decision changes.
+
 ## Pull requests
 
 Push topic branches and open pull requests into `main`. Never push directly to `main`. Inspect the diff and resolve review feedback. Use `python3 .github/scripts/merge.py NUMBER` only for authorized changes after the unit and UIForever PR workflows and all other checks pass. Never override a failed, stale or missing check.

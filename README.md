@@ -10,6 +10,8 @@ Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/
 
 ## Contribute
 
+Read the [architecture decisions](docs/adr/README.md) before you change packaging, runtime boundaries, pricing, trading, testing or CI.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AGENTS.md) for repository conventions. GitHub includes forms for [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml), plus a [pull request template](.github/pull_request_template.md).
 
 ## Develop
