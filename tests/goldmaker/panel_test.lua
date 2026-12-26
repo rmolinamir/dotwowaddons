@@ -26,6 +26,16 @@ end
 function widget:CreateTexture()
     return CreateFrame("Texture", nil, self)
 end
+function widget:SetParent(parent)
+    self.parent = parent
+end
+function widget:SetPoint(...)
+    self.anchor = { ... }
+end
+function widget:HookScript(name, callback)
+    assert(not self.scripts[name])
+    self.scripts[name] = callback
+end
 function widget:SetText(text)
     self.text = text
 end
@@ -115,3 +125,17 @@ assert(not panel.shown and not panel.scripts.OnUpdate and not find("goldmaker").
 frame:OnEvent("AUCTION_HOUSE_SHOW")
 click("goldmaker")
 assert(#objects == allocated)
+assert(find("goldmaker").parent == UIParent)
+frame:OnEvent("AUCTION_HOUSE_CLOSED")
+AuctionHouseFrame = CreateFrame("Frame")
+frame:OnEvent("AUCTION_HOUSE_SHOW")
+local button = find("goldmaker")
+assert(button.parent == AuctionHouseFrame and button.anchor[1] == "TOPRIGHT")
+AuctionHouseFrame:Hide()
+assert(button.parent == UIParent)
+AuctionHouseFrame:Show()
+AuctionHouseFrame.scripts.OnShow()
+assert(button.parent == AuctionHouseFrame)
+frame:OnEvent("AUCTION_HOUSE_CLOSED")
+AuctionHouseFrame:Hide()
+assert(not button.shown)

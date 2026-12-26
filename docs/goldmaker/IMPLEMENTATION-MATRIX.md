@@ -17,7 +17,7 @@ In the live client, check for a replication response, compare a known vendor val
 
 ## Browser check on 2026-12-26
 
-`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, starting a mixed-item scan, checking a buyout, switching back to the last search and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
+`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The launcher test uses a simulated 800 × 538 frame based on [Blizzard’s frame definition](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml). The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, starting a mixed-item scan, checking a buyout, switching back to the last search and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
 
 ## Source evidence
 

@@ -4,8 +4,10 @@
 
 ## Try it without any price history
 
+![Goldmaker button on a simulated auction house title bar](uiforever-launcher.png)
+
 1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Visit an auctioneer. Click **goldmaker** at the top of the screen, then **Full Scan**. Keep the auction house open while the panel counts listings. **Stop** cancels local processing. The server may still count the request.
+2. Visit an auctioneer. Click **goldmaker** in the upper right of the auction house title bar, then **Full Scan**. Keep the auction house open while the panel counts listings. **Stop** cancels local processing. The server may still count the request.
 3. Click **Vendor** to see gear you could buy for less than a merchant pays. The best profit comes first. No rows means the available prices showed no profitable buyouts. **Suffix** lists the cheapest eligible buyout per stat variant, including those without enough sales to estimate a profit.
 4. Select a row and click **Check**. The result appears in the left column. Goldmaker asks for current listings for that item and looks for a matching variant at the displayed price. A failed check can mean missing data or a changed listing. Confirm the exact item and price in your auction window before buying.
 
@@ -20,6 +22,8 @@ To focus on one item, open its individual auctions and click **Last search**.
 ![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
 
 In this simulated example, the first wand costs 89 silver. A merchant pays 1 gold 25 silver, leaving **36 silver profit**. Verify the current price and merchant value before buying in your usual auction window.
+
+If another add-on hides the Blizzard auction window, the button moves to the top center of the screen while the auction house is open. You can also use `/goldmaker ui` to toggle the panel.
 
 ## What gets compared?
 
@@ -47,7 +51,7 @@ If upgrading from the AHSniper prototype, disable it before enabling goldmaker. 
 
 ## Choose your data sources
 
-You can start with goldmaker alone. The two optional integrations have confusingly similar names.
+Start with goldmaker alone. Add a price source if you already have history or want more context. Neither source is required for Full Scan, Vendor or Check.
 
 - [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value and regional sale rate. Those fields appear only when available.
 - [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. Goldmaker can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.

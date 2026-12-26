@@ -6,7 +6,7 @@ Independent World of Warcraft add-ons. Each folder under `src/` is one installab
 
 ## Try goldmaker
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** at the top of the screen. Click **Full Scan** to find gear across auctions. Start with **Vendor**, select a deal and click **Check** to recheck its price. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** in the upper right of the auction house title bar. Click **Full Scan** to find gear across auctions. Start with **Vendor**, select a deal and click **Check** to recheck its price. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
 
 ## Contribute
 

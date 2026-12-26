@@ -40,6 +40,16 @@ addon.opportunities = addon.newOpportunities({
         return { [97] = 31000, [98] = 32500, [99] = 33500 }
     end,
 })
+-- Stand-in for the account-gated auction frame with Blizzard's 800 x 538 dimensions.
+local host = addon.widgets.box(UIParent, nil, nil, 800, 538, true)
+host:SetPoint("CENTER")
+local label = addon.widgets.text(host, 345, 10, 200, "GameFontNormal")
+label:SetText("Auction House")
+local close = CreateFrame("Button", nil, host, "UIPanelCloseButton")
+close:SetPoint("TOPRIGHT", -4, -2)
+function addon.auctionFrame()
+    return host
+end
 addon.auctionWindow(true)
 
 -- Drive the same scanner and panel as the game, replacing only the network and item cache.

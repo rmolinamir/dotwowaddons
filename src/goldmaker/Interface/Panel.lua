@@ -360,15 +360,46 @@ function addon.togglePanel()
     end
 end
 
+-- Anchor inside the title bar, leaving Blizzard's close button and display tabs alone.
+-- The default auction UI can load after AUCTION_HOUSE_SHOW or be hidden by another add-on.
+local watched, auctionOpen
+function addon.auctionFrame()
+    return AuctionHouseFrame
+end
+
+local function placeLauncher()
+    if not auctionOpen then
+        return
+    end
+    local host = addon.auctionFrame()
+    if host and host ~= watched then
+        watched = host
+        host:HookScript("OnShow", placeLauncher)
+        host:HookScript("OnHide", placeLauncher)
+    end
+    launcher:ClearAllPoints()
+    if host and host:IsShown() then
+        launcher:SetParent(host)
+        launcher:SetPoint("TOPRIGHT", host, "TOPRIGHT", -40, -2)
+        launcher:SetFrameLevel(host:GetFrameLevel() + 5)
+    else
+        launcher:SetParent(UIParent)
+        launcher:SetPoint("TOP", UIParent, "TOP", 0, -28)
+        launcher:SetFrameLevel(UIParent:GetFrameLevel() + 5)
+    end
+end
+
 function addon.auctionWindow(open)
     if not UIParent then
         return
     end
-    if open and not launcher then
-        launcher = W.button(UIParent, 0, 0, 116, "goldmaker", addon.togglePanel)
-        launcher:ClearAllPoints()
-        launcher:SetPoint("TOP", UIParent, "TOP", 0, -28)
-        launcher:SetFrameStrata("DIALOG")
+    auctionOpen = open
+    if open then
+        launcher = launcher or W.button(UIParent, 0, 0, 116, "goldmaker", addon.togglePanel)
+        placeLauncher()
+        if C_Timer and not addon.auctionFrame() then
+            C_Timer.After(0, placeLauncher)
+        end
     end
     if launcher then
         launcher:SetShown(open)
@@ -378,7 +409,6 @@ function addon.auctionWindow(open)
     end
 end
 
--- Multiple notifications in one frame need just one visible refresh.
 function addon.scanChanged(refresh)
     if panel and panel:IsShown() and not panel.editor:IsShown() then
         if refresh then

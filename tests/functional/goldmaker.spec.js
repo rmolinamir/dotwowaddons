@@ -96,7 +96,11 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
     console.log((await body.innerText()).match(/GM_BUILD 1\.60\.1 .*/)?.[0]);
     const {cx,cy,scale}=await geometry();
     const box=await canvas.boundingBox();
-    await canvas.click({position:{x:cx-box.x,y:cy-box.y-(720-40)*scale}});
+    // The launcher sits in the upper-right corner of the simulated auction frame.
+    const path=info.outputPath('launcher.png');
+    await page.screenshot({path,clip:{x:cx-402*scale,y:cy-271*scale,width:804*scale,height:60*scale}});
+    await info.attach('launcher',{path,contentType:'image/png'});
+    await canvas.click({position:{x:cx-box.x+(400-40-58)*scale,y:cy-box.y-(269-14)*scale}});
     const view=await read();
     expect(view).toContain('3 match filters');
     expect(view).toContain('Lunar Wand of Shadow Wrath');
