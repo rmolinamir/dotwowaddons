@@ -101,6 +101,14 @@ SLASH_GOLDMAKER1 = "/goldmaker"
 SLASH_GOLDMAKER2 = "/ahsniper"
 SlashCmdList.GOLDMAKER = function(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$") or ""
+    local link = msg:match("^markets (.+)$")
+    if link then
+        local lines = addon.marketLines(link, money)
+        if lines then
+            return print(link .. " / " .. table.concat(lines, " / "))
+        end
+        return print("Need a matching ask from both faction and neutral scans within the hour.")
+    end
     local slot = msg:match("^merchant (%d+)$")
     if slot then
         local quote = addon.reviewMerchant(tonumber(slot))

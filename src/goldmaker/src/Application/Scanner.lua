@@ -2,7 +2,7 @@ local _, addon = ...
 
 -- Build a new snapshot off-screen. Stopping or timing out retains the previous completed scan.
 function addon.newScanner(provider, changed)
-    local scan = {}
+    local scan = { markets = {} }
     local scanInterval, waitLimit, checkLimit = 900, 120, 15
     local job, pending, nextRequest, nextCheck
     local function notify(message, refresh)
@@ -153,8 +153,9 @@ function addon.newScanner(provider, changed)
             missing = snapshot.missing,
             count = snapshot.count,
         }
-        -- Only this compact price index survives closing the auction house.
-        scan.resale = { asks = snapshot.asks, at = snapshot.start, house = snapshot.house }
+        -- Keep one completed price index per house for this session.
+        scan.latest = { asks = snapshot.asks, at = snapshot.start, house = snapshot.house }
+        scan.markets[snapshot.house] = scan.latest
         scan.show = true
         job, scan.busy = nil, nil
         notify(summary(snapshot), true)

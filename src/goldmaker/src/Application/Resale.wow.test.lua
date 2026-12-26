@@ -1,6 +1,6 @@
 describe("merchant resale after a scan", function()
     local function review(house, age, link)
-        local scan = { resale = { house = house, at = GetServerTime() - age, asks = { ["42"] = 25 } } }
+        local scan = { latest = { house = house, at = GetServerTime() - age, asks = { ["42"] = 25 } } }
         return addon.newResale(function()
             return { link = link or "item:42", units = 5, cost = 50 }
         end, scan, UnitFactionGroup, GetServerTime)(1)
@@ -54,12 +54,12 @@ describe("merchant resale after a scan", function()
         addon.scan:start()
         frame:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
         addon.scan:tick()
-        expect(addon.scan.resale).toBeNil()
+        expect(addon.scan.latest).toBeNil()
         addon.scan:tick()
         expect(#addon.scan.data.materials).toBe(0)
         expect(#addon.scan.data.vendor).toBe(0)
         frame:OnEvent("AUCTION_HOUSE_CLOSED")
         expect(addon.scan.data).toBeNil()
-        expect(addon.scan.resale.asks["42"]).toBe(25)
+        expect(addon.scan.latest.asks["42"]).toBe(25)
     end)
 end)

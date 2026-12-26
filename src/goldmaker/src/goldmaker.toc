@@ -6,6 +6,7 @@
 
 Types.lua
 Market/Variant.lua
+Market/Asks.lua
 Market/Buyout.lua
 Market/Outcomes.lua
 Market/Turnover.lua

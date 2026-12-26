@@ -2,12 +2,12 @@ local _, addon = ...
 
 function addon.newResale(readOffer, scan, faction, clock)
     return function(index)
-        local snapshot = scan.resale
+        local snapshot = scan.latest
         if not snapshot or snapshot.house == "Neutral" or snapshot.house ~= faction() then
             return
         end
-        local age = clock() - snapshot.at
-        if age < 0 or age >= 3600 then
+        local minutes = addon.scanAge(snapshot, clock())
+        if not minutes then
             return
         end
         local offer = readOffer(index)
@@ -16,7 +16,7 @@ function addon.newResale(readOffer, scan, faction, clock)
         end
         local quote = addon.resaleEstimate(offer, snapshot.asks[addon.tradeKey(offer.link)])
         if quote then
-            quote.minutes = math.floor(age / 60)
+            quote.minutes = minutes
             return quote
         end
     end

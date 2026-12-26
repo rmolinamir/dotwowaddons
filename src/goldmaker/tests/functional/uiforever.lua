@@ -218,3 +218,14 @@ function GoldmakerVisitMerchant()
     GameTooltip:SetText("Linen Cloth")
     addon.showResale(GameTooltip, review(1))
 end
+
+function GoldmakerPriorNeutralScan()
+    addon.playerFaction = function()
+        return "Horde"
+    end
+    addon.scan.markets.Neutral = {
+        house = "Neutral",
+        at = GetServerTime() - 1200,
+        asks = { ["2589"] = 80 },
+    }
+end
