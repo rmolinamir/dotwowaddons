@@ -2,6 +2,14 @@
 
 Start with the [setup instructions](README.md#develop) and [project conventions](AGENTS.md). The same review expectations apply to human and agent-assisted changes.
 
+## Protect main
+
+Run `make guard-main` once per clone. This installs a local pre-push hook that rejects updates and deletions of `main` across worktrees. It preserves existing hooks. A local hook cannot prevent pushes from another clone or edits on GitHub.
+
+Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 tools/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, a successful pull request run of `check.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
+
+The private repository's current plan does not support server-side protection. If that changes, an administrator can review [the policy](.github/main-protection.json) and apply it with `gh api -X PUT repos/rmolinamir/dotwowaddons/branches/main/protection --input .github/main-protection.json`. This replaces existing protection. It requires a PR, the GitHub Actions unit check, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer.
+
 ## Pick one player problem
 
 Search existing issues first. For a bug, include a small reproduction. For a feature, describe the player's decision, data available at that point and expected result. Discuss changes to saved data, public commands or shared tooling early.

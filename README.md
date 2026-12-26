@@ -39,7 +39,7 @@ Setup downloads checksum-pinned tools into the ignored `.tools/` folder. The fir
 | `make ci` | Run tooling regression tests and build all add-ons |
 | `make clean` | Remove generated ZIPs for current add-ons |
 
-Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `make ci` for pushes and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
+Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `make ci` for pushes to main and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
 
 ### Editor setup
 

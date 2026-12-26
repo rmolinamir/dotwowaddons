@@ -9,6 +9,7 @@ RUN = $(PYTHON) tools/addons.py $@ $(if $(ADDON),"$$ADDON")
 
 .PHONY: help setup new check syntax lint format format-check test test-tools build package ci clean unit functional functional-setup functional-check
 help:
+	@echo "make guard-main              Install the local direct-push guard"
 	@echo 'make setup                   Install local Lua, WoW language tools and StyLua'
 	@echo 'make new ADDON=bagnotes      Scaffold an independent add-on'
 	@echo 'make check                   Validate manifests and runtime files'
@@ -34,6 +35,7 @@ syntax lint test format format-check: | setup
 
 test-tools: | setup
 	@$(PYTHON) tests/tooling.py
+	@$(PYTHON) tests/branch_policy.py
 
 build: check syntax lint format-check test
 	@$(PYTHON) tools/addons.py package $(if $(ADDON),"$$ADDON")
@@ -55,3 +57,10 @@ functional: functional-setup
 	$(MAKE) build ADDON=goldmaker SUITE=
 	$(PYTHON) tests/functional/fixture.py
 	cd tests/functional && npm test
+
+.PHONY: guard-main
+guard-main:
+	@! git config --get core.hooksPath || { echo 'Existing hooks path. Integrate .githooks/pre-push manually.'; exit 1; }
+	@hook=$$(git rev-parse --git-path hooks/pre-push); \
+	if test -e "$$hook"; then cmp .githooks/pre-push "$$hook" && test -x "$$hook"; \
+	else install -m 755 .githooks/pre-push "$$hook"; fi

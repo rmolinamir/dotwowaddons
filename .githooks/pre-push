@@ -1,0 +1,8 @@
+#!/bin/sh
+# Git supplies the destination ref even for HEAD:main and branch deletions.
+while read -r local_ref local_sha destination remote_sha; do
+    if [ "$destination" = refs/heads/main ]; then
+        echo "Direct pushes to main are disabled. Push a topic branch and open a pull request." >&2
+        exit 1
+    fi
+done
