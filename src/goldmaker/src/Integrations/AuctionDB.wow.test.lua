@@ -18,7 +18,7 @@ it("merges exact daily lows without importing them and falls back to local histo
             return k == historyKey and points or {}
         end,
     }
-    if arg[1] then
+    if os.getenv("AUCTIONDB_HISTORY") then
         -- Optional compatibility check against an external AuctionDB source checkout.
         WOW_PROJECT_ID = 18
         AuctionDB = { Listen = function() end }
@@ -30,7 +30,7 @@ it("merges exact daily lows without importing them and falls back to local histo
             end
             return { items = {}, daily = { [historyKey] = table.concat(encoded, " ") } }
         end
-        assert(loadfile(arg[1]))("AuctionDB", AuctionDB)
+        assert(loadfile(os.getenv("AUCTIONDB_HISTORY")))("AuctionDB", AuctionDB)
         expect(AuctionDB:SuffixKey(wolf)).toBe(historyKey)
     end
     run("value " .. wolf, "includes AHDB asks")

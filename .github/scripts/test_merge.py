@@ -1,10 +1,7 @@
 """Exercise the local push and merge guards without contacting GitHub."""
-from pathlib import Path
 import subprocess
-import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from merge import checked_head
 
 UNIT = dict(__typename="CheckRun", name="unit", workflowName="Check add-ons",

@@ -194,7 +194,7 @@ The preview illustrates the intended workflow with fixtures. The in-game panel u
 
 ### Design references for future revisions
 
-Keep the [video](https://youtu.be/HNIcYHuO3I0) and local transcript alongside the mockup during review. Maintain the vanilla auction window appearance with bronze trim, dark recessed lists, red beveled buttons, yellow labels and denomination icons.
+Keep the [video](https://youtu.be/HNIcYHuO3I0) alongside the mockup during review. Local copies of the transcript and stills live in `docs/goldmaker/reference/` and stay out of Git. Maintain the vanilla auction window appearance with bronze trim, dark recessed lists, red beveled buttons, yellow labels and denomination icons.
 
 - At 1:25 the creator earns four copper selling four items to a merchant. The Vendor fixture uses illustrative items totaling the same 98c cost and 102c return.
 - [4:48](https://youtu.be/HNIcYHuO3I0?t=288) and [9:38](https://youtu.be/HNIcYHuO3I0?t=578) inform the mixed-item queue, thresholds, selected deal, price check and skip action. Try the cape to reveal a competing listing. Keep the player in control of buying.

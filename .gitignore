@@ -17,7 +17,7 @@ __pycache__/
 *.tmp
 
 # Local captures, browser outputs and test artifacts
-/reference/
+/docs/goldmaker/reference/
 test-results/
 playwright-report/
 blob-report/

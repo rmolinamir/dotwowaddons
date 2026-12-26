@@ -1,8 +1,5 @@
--- These tests load only the pricing rules. No WoW globals or fake auction house.
 local pricing = {}
-for _, file in ipairs({ "Vendor", "Suffix" }) do
-    assert(loadfile("src/goldmaker/src/Valuation/" .. file .. ".lua"))("goldmaker", pricing)
-end
+assert(loadfile("src/goldmaker/src/Valuation/Suffix.lua"))("goldmaker", pricing)
 
 describe("resale", function()
     local sold
@@ -29,19 +26,5 @@ describe("resale", function()
 
     it("ranks positive returns before losses", function()
         expect(pricing.rank({ margin = 1 }, { margin = -1 })).toBeTruthy()
-    end)
-end)
-
-describe("vendor profit", function()
-    it("multiplies only the unit vendor price by stack size", function()
-        expect(pricing.vendorProfit({ quantity = 4, buyoutAmount = 98 }, 26)).toBe(6)
-        expect(pricing.vendorProfit({ quantity = 2, buyoutAmount = 98 }, 51)).toBe(4)
-    end)
-
-    it("omits unavailable and unprofitable buyouts", function()
-        for _, cost in ipairs({ 0, 102, 103 }) do
-            expect(pricing.vendorProfit({ quantity = 2, buyoutAmount = cost }, 51)).toBeFalsy()
-        end
-        expect(pricing.vendorProfit({ quantity = 2 }, 51)).toBeFalsy()
     end)
 end)

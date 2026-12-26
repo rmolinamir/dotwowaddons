@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def validate_name(name):
@@ -20,12 +20,11 @@ def create(name):
     validate_name(name)
     package = ROOT / "src" / name
     runtime = package / "src"
-    tests = package / "tests" / "unit"
     docs = ROOT / "docs" / name
     for path in (package, docs):
         if path.exists() or path.is_symlink():
             raise ValueError(f"Already exists: {path}")
-    for path in (runtime, tests, docs):
+    for path in (runtime, docs):
         path.mkdir(parents=True)
     manifest = {
         "name": f"@dotwowaddons/{name}",
@@ -43,18 +42,19 @@ def create(name):
 
 Main.lua
 """)
-    (runtime / ".wowluarc.json").write_text('{"addonRoot": true, "flavors": ["forever"], "diagnostics": {"enable": ["need-check-nil", "nil-index", "invalid-op"]}}\n')
+    (runtime / ".wowluarc.json").write_text("""{
+  "addonRoot": true,
+  "ignore": ["*.test.lua", "**/*.test.lua"],
+  "flavors": ["forever"],
+  "diagnostics": { "enable": ["need-check-nil", "nil-index", "invalid-op"] }
+}
+""")
     (runtime / "Main.lua").write_text("local name, addon = ...\naddon.name = name\n")
-    (tests / "run.lua").write_text(f'''local spec = dofile("packages/test-kit/src/spec.lua")
-local finish = spec(_G, "{name}")
-
-it("loads in manifest order", function()
+    (runtime / "Main.test.lua").write_text(f'''it("loads in manifest order", function()
     local loadAddon = dofile("packages/test-kit/src/manifest.lua")
     local addon = loadAddon("{name}", loadfile)
     expect(addon.name).toBe("{name}")
 end)
-
-finish()
 ''')
     (docs / "README.md").write_text(f"# {name}\n\nTarget: WoW Forever.\n\nDescribe the player goal, owned data and in-game checks here.\n")
 
@@ -72,11 +72,16 @@ def runtime_files(name):
     if root.is_symlink() or toc.is_symlink() or not toc.is_file():
         raise ValueError(f"Expected a local manifest at {toc}")
     files = []
+    suites = []
     for path in sorted(root.rglob("*")):
         if path.is_symlink():
             raise ValueError(f"Linked path in runtime: {path}")
         if path.is_file() and path != root / ".wowluarc.json":
-            files.append(path.relative_to(root).as_posix())
+            relative = path.relative_to(root).as_posix()
+            if relative.endswith(".test.lua"):
+                suites.append(relative)
+            else:
+                files.append(relative)
     entries = set()
     for raw in toc.read_text(encoding="utf-8-sig").splitlines():
         entry = raw.strip().replace(chr(92), "/")
@@ -92,7 +97,18 @@ def runtime_files(name):
             continue
         if Path(file).suffix.lower() not in {".blp", ".tga", ".ogg", ".mp3", ".ttf"}:
             raise ValueError(f"{name}: unexpected runtime file {file}")
-    return root, files
+    return root, files, suites
+
+
+def select_suites(suites, selected):
+    def matches(file):
+        module = file.removesuffix(".test.lua").removesuffix(".wow").lower()
+        return selected in (module, Path(module).name, Path(module).name.split(".")[0])
+
+    matches_filter = [file for file in suites if not selected or matches(file)]
+    if not matches_filter:
+        raise ValueError(f"No test files found for {selected or 'this add-on'}")
+    return matches_filter
 
 
 def main():
@@ -112,9 +128,9 @@ def main():
             validate_name(name)
             (ROOT / "dist" / f"{name}.zip").unlink(missing_ok=True)
             continue
-        root, files = runtime_files(name)
+        root, files, suites = runtime_files(name)
         if args.action in ("syntax", "format", "format-check"):
-            paths = [root / file for file in files if file.endswith(".lua")]
+            paths = [root / file for file in files + suites if file.endswith(".lua")]
             paths.extend(sorted((root.parent / "tests").rglob("*.lua")))
             if name == names[0]:
                 paths.extend(sorted((ROOT / "packages/test-kit/src").rglob("*.lua")))
@@ -132,7 +148,9 @@ def main():
             lua = os.environ.get("LUA") or shutil.which("lua5.1") or shutil.which("lua")
             if not lua:
                 parser.error("Install Lua 5.1 or set LUA to its executable")
-            subprocess.run([lua, f"src/{name}/tests/unit/run.lua"], check=True, cwd=ROOT)
+            selected = os.getenv("SUITE", "").lower()
+            for file in select_suites(suites, selected):
+                subprocess.run([lua, "packages/test-kit/src/run.lua", name, file], check=True, cwd=ROOT)
         elif args.action == "package":
             target = ROOT / "dist" / f"{name}.zip"
             target.parent.mkdir(exist_ok=True)

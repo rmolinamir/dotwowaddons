@@ -8,7 +8,11 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  functional:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -20,11 +24,22 @@ jobs:
           version: "2026.12.19"
           install_args: --locked
       - run: make functional
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: uiforever-results
+          name: uiforever-results-${{ matrix.shard }}
           path: |
             src/*/test-results/**/*.png
             src/*/test-results/functional.xml
           retention-days: 7
+
+  # Keep one stable required check even when the number of runners changes.
+  functional:
+    needs: browser
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all browser shards to pass
+        run: test "${{ needs.browser.result }}" = success
