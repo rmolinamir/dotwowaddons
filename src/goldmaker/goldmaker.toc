@@ -8,6 +8,7 @@ Types.lua
 Market/Variant.lua
 Market/Buyout.lua
 Market/Outcomes.lua
+Market/Turnover.lua
 Market/Ledger.lua
 Market/History.lua
 Integrations/AuctionDB.lua
@@ -16,6 +17,7 @@ Integrations/TradeSkillMaster.lua
 Integrations/Trading.lua
 Application/Trading.lua
 Application/Pricing.lua
+Valuation/Materials.lua
 Valuation/Exit.lua
 Valuation/Vendor.lua
 Valuation/Suffix.lua

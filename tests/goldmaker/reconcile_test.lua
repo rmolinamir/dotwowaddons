@@ -100,3 +100,41 @@ it("leaves ambiguous IDs unverified and ignores late rows after timeout", functi
     expect(trading.message).toContain("Unconfirmed")
     expect(next(book.listings)).toBeNil()
 end)
+
+describe("material turnover from owned auctions", function()
+    it("reconciles a linkless commodity by ID and counts only a confirmed sale", function()
+        item = { link = "item:42", guid = "stack", commodity = 42, quantity = 3 }
+        submit()
+        local row =
+            { auctionID = 70, itemKey = { itemID = 43 }, quantity = 3, buyoutAmount = 150, status = 0 }
+        owned = { row }
+        trading:event(created, 70)
+        expect(trading.pending).toBeTruthy()
+        row.itemKey.itemID = 42
+        trading:settle(owned, 1)
+        expect(trading.pending).toBeNil()
+        expect(addon.unitsSold(book, 42, day + 1)).toBeNil()
+        row.status, row.bidAmount = 1, 150
+        trading:settle(owned, 1)
+        expect(addon.unitsSold(book, 42, day + 1)).toBe(3)
+    end)
+end)
+
+describe("immediate commodity sales", function()
+    it(
+        "requires the matching created ID, item and full paid total even when no active row was seen",
+        function()
+            item = { link = "item:42", guid = "instant", commodity = 42, quantity = 3 }
+            submit()
+            trading:event(created, 72)
+            local row =
+                { auctionID = 72, itemKey = { itemID = 42 }, quantity = 3, status = 1, bidAmount = 50 }
+            trading:settle({ row }, 1)
+            expect(trading.pending).toBeTruthy()
+            row.bidAmount = 150
+            trading:settle({ row }, 1)
+            expect(trading.pending).toBeNil()
+            expect(addon.unitsSold(book, 42, day + 1)).toBe(3)
+        end
+    )
+end)

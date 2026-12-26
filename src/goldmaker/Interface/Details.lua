@@ -61,6 +61,29 @@ function addon.buildDetails(detail, rail)
         title:SetText(selected and selected.link or empty)
         evidence:SetText("")
         note:SetText("")
+        if state.mode == "materials" then
+            action:SetText("Materials")
+            help:SetText("At low shows units at the first price.")
+            footer:SetText("One day uses your weekly sales, cash and supply at low.")
+            if not selected then
+                title:SetText(state.message or "No matching materials.")
+                return
+            end
+            summary:SetText(addon.levelText(selected, W.money, "     /     "))
+            local regional = selected.regional and ("%.2f"):format(selected.regional) or "—"
+            evidence:SetText(
+                "Your sales in 7 days: "
+                    .. (selected.soldUnits or "—")
+                    .. " units     TSM region per AH/day: "
+                    .. regional
+            )
+            note:SetText(
+                "TSM after 5% cut: "
+                    .. W.money(selected.net)
+                    .. " per unit. Buy only quotes the lowest price."
+            )
+            return
+        end
         if selected then
             if post then
                 action:SetText(selected.commodity and "Unit price" or "Post buyout")

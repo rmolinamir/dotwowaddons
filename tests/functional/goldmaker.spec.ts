@@ -47,7 +47,7 @@ test("goldmaker on WoW Forever", async ({ page }, info) => {
   });
   await test.step("Scan multiple items and recheck a selected buyout", async () => {
     await click("scan");
-    await expect.poll(read, { timeout: 30000 }).toContain("Scanned 4 listings");
+    await expect.poll(read, { timeout: 30000 }).toContain("Scanned 8 listings");
     const vendor = await read();
     expect(vendor).toContain("Travel Boots of the Bear");
     expect(vendor).toContain("Lunar Wand of the Eagle");
@@ -72,10 +72,27 @@ test("goldmaker on WoW Forever", async ({ page }, info) => {
     expect(dip).toContain("TSM DBMarket");
     expect(dip).not.toContain("Price confirmed");
     await capture("dip");
+    await click("materials");
+    const supply = await read();
+    expect(supply).toContain("Your sales in 7 days: 35 units");
+    expect(supply).toContain("212.50");
+    expect(supply).toContain("Use 1 day: 5");
+    expect(supply).toContain("Wool Cloth");
+    expect(supply).toMatch(/20 at 25.*20 at 31.*10 at 40/);
+    await click("materialSearch");
+    await page.keyboard.type("2589");
+    await page.keyboard.press("Enter");
+    const filtered = await read();
+    expect(filtered).not.toContain("Wool Cloth");
+    expect(filtered).toContain("Linen Cloth");
+    await click("oneDay");
+    await capture("materials");
     await click("action");
-    expect(await read()).toContain("Confirm Buy");
+    const quote = await read();
+    expect(quote).toContain("Confirm Buy");
+    expect(quote).toContain("Quantity 5 at");
     await click("confirm");
-    expect(await read()).toContain("Bought 2");
+    expect(await read()).toContain("Bought 6");
     await click("disenchant");
     expect(await read()).toContain("TSM Destroy");
   });

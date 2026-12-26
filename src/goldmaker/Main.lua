@@ -6,6 +6,10 @@ addon.opportunities = addon.newOpportunities({
     destroy = addon.destroyReference,
     reference = addon.baseReference,
     vendor = addon.vendorPrice,
+    regionalVolume = addon.regionalVolume,
+    unitsSold = function(id, day)
+        return addon.unitsSold(addon.trading:history(), id, day)
+    end,
     outcomes = function(key, day)
         return addon.postSample(addon.trading:history(), key, day)
     end,

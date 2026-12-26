@@ -30,6 +30,14 @@ addon.opportunities = addon.newOpportunities({
     search = function()
         return { rows = rows, count = #rows, missing = 0 }
     end,
+    unitsSold = function(id)
+        if id == 2589 then
+            return 35
+        end
+    end,
+    regionalVolume = function()
+        return 212.5
+    end,
     outcomes = function(key)
         if key == "15283:12722" then
             return { total = 5, sold = 4, deposit = 1250 }
@@ -80,6 +88,24 @@ local gear = {
     },
     { itemLink = rows[2].itemLink, quantity = 1, buyoutAmount = 12000, vendor = 13100 },
 }
+gear[#gear + 1] = {
+    itemLink = "|cffffffff|Hitem:2592|h[Wool Cloth]|h|r",
+    commodity = 2592,
+    quantity = 1,
+    available = 8,
+    buyoutAmount = 95,
+    vendor = 33,
+}
+for _, price in ipairs({ 40, 31, 31 }) do
+    gear[#gear + 1] = {
+        itemLink = gear[3].itemLink,
+        commodity = 2589,
+        quantity = 1,
+        available = 10,
+        buyoutAmount = price,
+        vendor = 13,
+    }
+end
 function addon.replication()
     return {
         request = function()
@@ -128,7 +154,7 @@ local fake = {
     end,
     cancelQuote = function() end,
     buyCommodity = function(id, n)
-        assert(id == 2589 and n == 1)
+        assert(id == 2589 and n == 5)
         addon.trading:event("COMMODITY_PURCHASED", id, n)
     end,
     buy = function(id, cost)

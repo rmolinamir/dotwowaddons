@@ -40,7 +40,7 @@ function W.button(parent, x, y, width, title, click)
     return button
 end
 
-function W.number(parent, x, y, width, digits)
+function W.input(parent, x, y, width, digits, numeric)
     local field = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
     field:SetSize(width, 24)
     field:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
@@ -53,7 +53,7 @@ function W.number(parent, x, y, width, digits)
     field:SetFontObject(GameFontHighlight)
     field:SetTextInsets(6, 6, 0, 0)
     field:SetAutoFocus(false)
-    field:SetNumeric(true)
+    field:SetNumeric(numeric)
     field:SetMaxLetters(digits)
     field:SetScript("OnEscapePressed", function(self)
         self:ClearFocus()
@@ -62,6 +62,10 @@ function W.number(parent, x, y, width, digits)
         self:ClearFocus()
     end)
     return field
+end
+
+function W.number(parent, x, y, width, digits)
+    return W.input(parent, x, y, width, digits, true)
 end
 
 function W.money(value)

@@ -100,8 +100,37 @@ end
 SLASH_GOLDMAKER1 = "/goldmaker"
 SLASH_GOLDMAKER2 = "/ahsniper"
 SlashCmdList.GOLDMAKER = function(msg)
-    msg = (msg or ""):match("^%s*(.-)%s*$")
+    msg = (msg or ""):match("^%s*(.-)%s*$") or ""
     local mode, index = (msg or ""):match("^check (%a+) (%d+)$")
+    if msg == "materials" or msg:match("^materials%s") then
+        local query = msg:match("^materials%s*(.*)")
+        local result, reason = addon.results("materials")
+        if not result or #result.items == 0 then
+            return print(reason or "No materials in this scan.")
+        end
+        local count = 0
+        for _, item in ipairs(result.items) do
+            if addon.matchesMaterial(item, query) then
+                count = count + 1
+                print(
+                    ("%s / %s / Sold 7d %s / Region per AH/day %s / One day %s"):format(
+                        item.link,
+                        addon.levelText(item, money, ", "),
+                        item.soldUnits or "—",
+                        item.regional or "—",
+                        addon.dayQuantity(item, addon.trading:cash()) or "—"
+                    )
+                )
+                if count == 5 then
+                    break
+                end
+            end
+        end
+        if count == 0 then
+            print("No matching materials.")
+        end
+        return
+    end
     if msg == "dip" or msg == "destroy" or msg == "bags" or msg == "owned" then
         local state = addon.newPanelState()
         state:refresh(msg == "bags" and "post" or msg == "owned" and "cancel" or msg)

@@ -35,6 +35,8 @@
 ---@field rate? number Regional rate in basis points
 
 ---@class GMProviders
+---@field regionalVolume? fun(id:string):number?
+---@field unitsSold? fun(id:number,day:number):number?
 ---@field outcomes? fun(key:string,day:number):table?
 ---@field group? fun(link:string):string?
 ---@field destroy? fun(id:string):number?

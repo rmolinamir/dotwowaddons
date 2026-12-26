@@ -72,12 +72,16 @@ local function build()
         local inventory = state.mode == "post" or state.mode == "cancel"
         local offers = not inventory and state.mode ~= "sales"
         local cash = trade:cash()
+        local count = 1
+        if offers and state.selected and state.selected.commodity then
+            count = tonumber(quantity:GetText()) or 0
+        end
         local share = cash
             and cash > 0
             and state.selected
             and offers
             and state.selected.cost
-            and state.selected.cost * 100 / cash
+            and state.selected.cost * count * 100 / cash
         totals:SetText(
             "Bought "
                 .. trade.bought
@@ -110,8 +114,9 @@ local function build()
                 or "Full Scan finds gear across auctions."
         )
     end
-    local window, origin
+    local window, origin, useDay, lastMaterial, search, searchLabel
     local function render()
+        local materials = state.mode == "materials"
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
         local sales = state.mode == "sales"
@@ -125,13 +130,24 @@ local function build()
             postControls:display(state.selected)
         end
         local selected = state.selected
+        if selected ~= lastMaterial then
+            quantity:SetText("1")
+            lastMaterial = selected
+        end
+        search:SetShown(materials)
+        searchLabel:SetShown(materials)
+        local limit = materials and selected and addon.dayQuantity(selected, addon.trading:cash())
+        useDay:SetShown(materials and selected ~= nil)
+        useDay:SetEnabled(limit and limit > 0 or false)
+        useDay:SetText(limit and ("Use 1 day: " .. limit) or "No daily data")
         details(state)
         window:SetShown(state.mode == "dip")
         window:SetText("History " .. state.window .. "h")
         origin:SetShown(post)
         origin:SetText("From: " .. state.origin)
         f:ScanStatus()
-        local labels = post and { "Item", "Cost", "Suggested", "ROI" }
+        local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
+            or post and { "Item", "Cost", "Suggested", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
             or sales and { "Item", "Source", "Gross sale", "Age" }
             or { "Item", "Buyout", "Profit", "ROI" }
@@ -150,12 +166,14 @@ local function build()
                     row.price:SetText(W.money(item.value))
                 end
                 row.profit:SetText(
-                    cancel and W.money(item.cost)
+                    materials and tostring(item.available)
+                        or cancel and W.money(item.cost)
                         or (post or sales) and W.money(item.value)
                         or W.gain(item.margin)
                 )
                 row.roi:SetText(
-                    cancel and W.money(item.bid)
+                    materials and tostring(item.soldUnits or "—")
+                        or cancel and W.money(item.bid)
                         or sales and (item.age .. "d")
                         or item.roi and ("%.0f%%"):format(item.roi)
                         or "—"
@@ -259,13 +277,13 @@ local function build()
             end
         end)
     end)
-    for i, mode in ipairs({ "dip", "destroy", "post", "cancel" }) do
+    for i, mode in ipairs({ "dip", "materials", "destroy", "post", "cancel" }) do
         tabs[mode] = W.button(
             f,
-            18 + (i - 1) * 102,
+            18 + (i - 1) * 83,
             458,
-            100,
-            ({ "Dip Watch", "Disenchant", "Post", "Cancel" })[i],
+            82,
+            ({ "Dip Watch", "Materials", "Disenchant", "Post", "Cancel" })[i],
             function()
                 if mode == "cancel" then
                     addon.trading:query()
@@ -346,6 +364,9 @@ local function build()
     quantityLabel:SetText("Quantity")
     quantity = W.number(rail, 10, 180, 110, 6)
     quantity:SetText("1")
+    quantity:SetScript("OnTextChanged", function()
+        f:ScanStatus()
+    end)
     postControls = addon.postControls(rail, state, function(mode)
         f:Refresh(mode)
     end)
@@ -353,10 +374,28 @@ local function build()
         state.window = state.window == 1 and 24 or 1
         render()
     end)
+    searchLabel = W.text(rail, 10, 96, 122, "GameFontNormal")
+    searchLabel:SetText("Name or item ID")
+    search = W.input(rail, 10, 116, 120, 48, false)
+    search:SetScript("OnTextChanged", function(self)
+        if state.mode == "materials" then
+            state.search = self:GetText()
+            state:filter()
+            render()
+        end
+    end)
+    useDay = W.button(rail, 10, 213, 122, "Use 1 day", function()
+        local item = state.selected
+        local count = item and addon.dayQuantity(item, addon.trading:cash())
+        if count and count > 0 then
+            quantity:SetText(tostring(count))
+        end
+    end)
     local nextOrigin = {
         all = "suffix",
         suffix = "dip",
-        dip = "vendor",
+        dip = "materials",
+        materials = "vendor",
         vendor = "destroy",
         destroy = "other",
         other = "all",
@@ -369,24 +408,19 @@ local function build()
     function f:TradeChanged()
         local trade = addon.trading
         self.dialog:showReview(trade.review)
-        if
-            not trade.review
-            and not trade.pending
-            and (
-                state.mode == "post"
-                or state.mode == "cancel"
-                or (state.selected and state.selected.purchased)
-            )
-        then
-            if state.selected and state.selected.purchased then
-                state:filter()
-                render()
-            else
-                self:Refresh()
+        if not trade.review and not trade.pending then
+            if state.mode == "post" or state.mode == "cancel" then
+                return self:Refresh()
             end
-        else
-            self:ScanStatus()
+            -- The player may have selected a different row while awaiting the server.
+            for _, item in ipairs(state.items) do
+                if item.purchased then
+                    state:filter()
+                    return render()
+                end
+            end
         end
+        self:ScanStatus()
     end
     if list.EnableMouseWheel then
         list:EnableMouseWheel(true)
