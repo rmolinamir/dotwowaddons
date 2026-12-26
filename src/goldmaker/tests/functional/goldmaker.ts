@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+
 import { openForever } from "@dotwowaddons/test-kit/uiforever";
 import type { Page } from "playwright";
 
@@ -136,6 +137,7 @@ export async function openGoldmaker(page: Page) {
     launch,
     searchMaterial,
     enterGold,
+    pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: () => lua("/goldmaker ui"),
   };
 }

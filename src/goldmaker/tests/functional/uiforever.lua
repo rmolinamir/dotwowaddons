@@ -138,7 +138,11 @@ end
 local bag = { guid = "fixture", bag = 0, slot = 1, link = gear[1].itemLink }
 local bagRows, owned = { bag }, {}
 local fake = {
-    clock = GetServerTime,
+    -- Browser assertions and screenshots can take longer than a quote.
+    -- The interactive preview leaves the clock running.
+    clock = function()
+        return GoldmakerReviewTime or GetServerTime()
+    end,
     character = function()
         return "sample"
     end,

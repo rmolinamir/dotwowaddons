@@ -1,8 +1,16 @@
-import { describe, expect } from "vitest";
-import { it } from "./fixtures.ts";
+import { describe, expect, it } from "vitest";
+
+import { scanMarket } from "./fixtures.ts";
 
 describe("full auction scan", () => {
-  it("compares vendor returns across items and returns to the last search", async ({ scanned }) => {
+  it("compares vendor returns across items and returns to the last search", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("suffix");
+
+    expect(await scanned.read()).toContain("435%");
+
+    await scanned.click("vendor");
     const vendor = await scanned.read();
 
     expect(vendor).toContain("Vendor returns");
@@ -11,16 +19,14 @@ describe("full auction scan", () => {
 
     await scanned.capture("vendor");
 
-    await scanned.click("suffix");
-
-    expect(await scanned.read()).toContain("435%");
-
     await scanned.click("lastSearch");
 
     expect(await scanned.read()).toContain("Latest item search");
   });
 
-  it("buys the checked boots only after the player confirms", async ({ scanned }) => {
+  it("buys the checked boots only after the player confirms", async () => {
+    const scanned = await scanMarket();
+
     await scanned.click("check");
 
     expect(await scanned.read()).toContain("Price confirmed");
@@ -46,9 +52,9 @@ describe("full auction scan", () => {
     expect(await scanned.read()).toContain("Bought 1");
   });
 
-  it("changes the valuation source when switching from dips to disenchanting", async ({
-    scanned,
-  }) => {
+  it("changes the valuation source when switching from dips to disenchanting", async () => {
+    const scanned = await scanMarket();
+
     await scanned.click("check");
 
     expect(await scanned.read()).toContain("Price confirmed");

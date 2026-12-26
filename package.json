@@ -6,18 +6,18 @@
   "scripts": {
     "build": "make build",
     "test": "make unit",
-    "check": "tsc -p tsconfig.json && biome check src packages biome.json tsconfig.json package.json .oxlintrc.json && oxlint src packages",
-    "format": "oxlint --fix src packages && biome check --write src packages biome.json tsconfig.json package.json .oxlintrc.json",
+    "check": "tsc -p tsconfig.json && oxlint src packages && oxfmt --check src packages package.json tsconfig.json .oxlintrc.json .oxfmtrc.json",
+    "format": "oxlint --fix src packages && oxfmt --write src packages package.json tsconfig.json .oxlintrc.json .oxfmtrc.json",
     "functional": "make functional",
     "ci": "make ci",
     "dev": "pnpm --filter goldmaker dev",
     "skills:install": "skills add ./node_modules/wow-addon-api-agents/plugins/wow-addon-dev/skills --project --agent claude-code --copy --no-lockfile --no-telemetry --yes --skill wow-addon-development wow-addon-structure wow-api-events wow-api-index wow-api-lua-environment wow-api-settings-system wow-api-widget wow-client-targets wow-curseforge-packaging wow-lua-api wow-native-ui"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12",
     "@tsconfig/node24": "24.0.6",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "24.19.5",
+    "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "playwright": "catalog:",
     "skills": "1.12.2",

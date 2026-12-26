@@ -52,7 +52,7 @@ Group stories by player goal. Start each `it` with a fresh browser context and t
 - Put reusable browser setup in `packages/test-kit`. The add-on owns its simulated data, keyboard input, canvas coordinates and named actions.
 - Name the outcome in the test title. Keep setup, actions and visible assertions in short groups. Wait for a visible outcome before continuing. Use simulated trades only.
 - Run one story with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"` after building. Then run `make functional` for the entire suite.
-- Biome checks test structure, titles, assertions and function length. Oxlint adds spacing after imports and around tests and assertion groups. Run `pnpm run format`, then `pnpm run check`. Both checks run on PRs.
+- Import `it` directly from Vitest so Oxlint can check test titles, assertions, skips and focused tests. Oxlint enforces spacing after imports and around tests and assertion groups. Oxfmt handles formatting and import ordering. Run `pnpm run format`, then `pnpm run check`. Both checks run on PRs.
 
 Prefer built-in rules from widely used, maintained tools. Check adoption and maintenance before proposing another dependency. Explain the gap it fills and avoid overlapping rules.
 

@@ -1,8 +1,11 @@
-import { describe, expect } from "vitest";
-import { it } from "./fixtures.ts";
+import { describe, expect, it } from "vitest";
+
+import { openPanel } from "./fixtures.ts";
 
 describe("selling an item from bags", () => {
-  it("shows the deposit and total before the player commits", async ({ panel }) => {
+  it("shows the deposit and total before the player commits", async () => {
+    const panel = await openPanel();
+
     await panel.click("post");
     await panel.capture("post");
     await panel.click("action");
@@ -18,7 +21,9 @@ describe("selling an item from bags", () => {
     expect(await panel.read()).toContain("Review canceled");
   });
 
-  it("cancels the exact listing the player just posted", async ({ panel }) => {
+  it("cancels the exact listing the player just posted", async () => {
+    const panel = await openPanel();
+
     await panel.click("post");
     await panel.click("action");
 

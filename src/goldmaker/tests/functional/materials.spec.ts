@@ -1,8 +1,11 @@
-import { describe, expect } from "vitest";
-import { it } from "./fixtures.ts";
+import { describe, expect, it } from "vitest";
+
+import { scanMarket } from "./fixtures.ts";
 
 describe("material shopping", () => {
-  it("filters the price ladder by exact item ID", async ({ scanned }) => {
+  it("filters the price ladder by exact item ID", async () => {
+    const scanned = await scanMarket();
+
     await scanned.click("materials");
 
     const market = await scanned.read();
@@ -18,7 +21,9 @@ describe("material shopping", () => {
     expect(filtered).not.toContain("Wool Cloth");
   });
 
-  it("buys one day of local sales only after confirmation", async ({ scanned }) => {
+  it("buys one day of local sales only after confirmation", async () => {
+    const scanned = await scanMarket();
+
     await scanned.click("materials");
 
     const supply = await scanned.read();
@@ -35,6 +40,7 @@ describe("material shopping", () => {
 
     expect(quote).toContain("Confirm Buy");
     expect(quote).toContain("Quantity 5 at");
+    expect(quote).toContain("Bought 0");
 
     await scanned.click("confirm");
 

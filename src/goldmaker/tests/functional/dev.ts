@@ -1,4 +1,5 @@
 import { launchBrowser } from "@dotwowaddons/test-kit/uiforever";
+
 import { openGoldmaker } from "./goldmaker.ts";
 
 const browser = await launchBrowser(false);

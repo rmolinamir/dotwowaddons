@@ -1,8 +1,11 @@
-import { describe, expect } from "vitest";
-import { it } from "./fixtures.ts";
+import { describe, expect, it } from "vitest";
+
+import { openPanel } from "./fixtures.ts";
 
 describe("reviewing a deal", () => {
-  it("shows the selected wand’s 24-hour sales history", async ({ panel }) => {
+  it("shows the selected wand’s 24-hour sales history", async () => {
+    const panel = await openPanel();
+
     await panel.click("thirdRow");
 
     expect(await panel.read()).toContain("24h: 4/5 sold");
@@ -10,7 +13,9 @@ describe("reviewing a deal", () => {
     await panel.capture("exit");
   });
 
-  it("restores a skipped deal when the player refreshes", async ({ panel }) => {
+  it("restores a skipped deal when the player refreshes", async () => {
+    const panel = await openPanel();
+
     await panel.click("next");
 
     expect(await panel.read()).toContain("Page 2 / 2");
@@ -24,7 +29,9 @@ describe("reviewing a deal", () => {
     expect(await panel.read()).toContain("8 rows");
   });
 
-  it("lets a player undo a sale they entered by mistake", async ({ panel }) => {
+  it("lets a player undo a sale they entered by mistake", async () => {
+    const panel = await openPanel();
+
     await panel.click("record");
 
     expect(await panel.read()).toContain("Record a missing sale");

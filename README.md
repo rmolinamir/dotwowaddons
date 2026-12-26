@@ -38,7 +38,7 @@ Mise pins GNU Make, Python, Node, pnpm, Lua and its compiler, StyLua, wowlua-ls 
 | `make format-check` | Report formatting drift without changing source files |
 | `make test` | Run Lua unit tests, including mocked game APIs |
 | `make unit` | Run Lua and tooling unit tests |
-| `make functional-check` | Install locked dependencies, type-check TypeScript and run Biome with Node 24 |
+| `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 24 |
 | `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
 | `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
 | `make ci` | Run tooling regression tests and build all add-ons |

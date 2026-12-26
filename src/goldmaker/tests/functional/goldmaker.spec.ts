@@ -1,11 +1,11 @@
-import { describe, expect } from "vitest";
-import { it } from "./fixtures.ts";
+import { describe, expect, it } from "vitest";
+
+import { openAuctionHouse } from "./fixtures.ts";
 
 describe("opening Goldmaker", () => {
-  it("guides a new player to Full Scan when the installed ZIP has no history", async ({
-    client,
-  }) => {
-    await client.load("clean");
+  it("guides a new player to Full Scan when the installed ZIP has no history", async () => {
+    const client = await openAuctionHouse("clean");
+
     await client.openPanel();
 
     expect(await client.read()).toContain("Click Full Scan to find gear");
@@ -13,7 +13,9 @@ describe("opening Goldmaker", () => {
     await client.capture("empty");
   });
 
-  it("opens the ranked deals from the auction house button", async ({ market }) => {
+  it("opens the ranked deals from the auction house button", async () => {
+    const market = await openAuctionHouse("fixture");
+
     await market.launch();
 
     const deals = await market.read();
