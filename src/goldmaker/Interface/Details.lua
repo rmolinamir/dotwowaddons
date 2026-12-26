@@ -145,11 +145,22 @@ function addon.buildDetails(detail, rail)
                         (
                             not selected.value and "Need 3 matching sales"
                             or not selected.margin and "Neutral market: cut unknown"
-                            or "Includes 5% cut, excludes lost deposits"
+                            or "If sold after 5% cut. No 24h estimate."
                         )
                             .. (base and "    TSM base: " .. W.money(base) or "")
                             .. (selected.external and "    AHDB asks" or "")
                     )
+                    if selected.exit then
+                        local exit = selected.exit
+                        note:SetText(
+                            ("24h: %d/%d sold    Break-even %s    Deposit %s    Vendor if expired"):format(
+                                exit.sold,
+                                exit.total,
+                                W.money(exit.breakEven),
+                                W.money(exit.deposit)
+                            )
+                        )
+                    end
                 else
                     evidence:SetText(
                         "Quantity: " .. selected.quantity .. "     Prices cover the whole listing."

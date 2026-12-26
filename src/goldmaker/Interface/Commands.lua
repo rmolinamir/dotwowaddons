@@ -42,7 +42,15 @@ local function describe(e)
             parts[#parts + 1] = ("%.2fx base"):format(e.value / base)
         end
         if margin then
-            parts[#parts + 1] = "after 5% " .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
+            local label = "if sold after 5% "
+            if e.exit then
+                label = ("24h %d/%d sold, vendor on expiry, break-even %s, expected "):format(
+                    e.exit.sold,
+                    e.exit.total,
+                    money(e.exit.breakEven)
+                )
+            end
+            parts[#parts + 1] = label .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
         end
     else
         parts[#parts + 1] = "need 3 sales for valuation"
@@ -151,7 +159,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         return print("goldmaker: " .. addon.scan:stop())
     end
     if msg == "status" then
-        return print("goldmaker: " .. (addon.scan.message or "No scan."))
+        return print("goldmaker: " .. addon.scan:status())
     end
     if msg == "search" or msg == "results" then
         if msg == "results" and not addon.scan.data then

@@ -1,4 +1,4 @@
--- Loaded into a fresh Lua 5.1 environment for each integration suite.
+-- Loaded into a fresh Lua 5.1 environment for each integration case.
 day, realm, faction = 100, "Test", "Horde"
 function GetServerTime()
     return day * 86400
@@ -59,6 +59,6 @@ function run(cmd, expected)
     output = {}
     SlashCmdList.GOLDMAKER(cmd)
     local log = table.concat(output, " ")
-    assert(log:find(expected, 1, true), log)
+    expect(log).toContain(expected)
     return log
 end

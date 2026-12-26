@@ -183,12 +183,15 @@ local function build()
             context
                 .. "  •  "
                 .. #state.items
-                .. " rows"
+                .. (#state.items == 1 and " row" or " rows")
                 .. (suffix and "  •  " .. state.matches .. " match filters" or "")
                 .. (state.missing > 0 and "    •    " .. state.missing .. " incomplete" or "")
         )
     end
     function f:Refresh(mode)
+        if mode and mode ~= state.mode and not addon.trading.pending then
+            addon.trading.message = nil
+        end
         state:refresh(mode)
         render()
     end

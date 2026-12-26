@@ -72,14 +72,14 @@ function addon.newScanner(provider, changed)
         notify("Reading " .. job.count .. " listings...")
     end
 
-    local function collect(j, index, retrying)
-        local row, cold = j.api.read(index)
+    local function collect(snapshot, index, retrying)
+        local row, cold = snapshot.api.read(index)
         if cold and not retrying then
-            j.retry[#j.retry + 1] = index
+            snapshot.retry[#snapshot.retry + 1] = index
             return
         end
         if cold then
-            j.missing = j.missing + 1
+            snapshot.missing = snapshot.missing + 1
         end
         if not row then
             return
@@ -91,7 +91,7 @@ function addon.newScanner(provider, changed)
         end
         local gain = addon.vendorProfit(row, row.vendor)
         if gain and not row.commodity then
-            j.vendor[#j.vendor + 1] = addon.present({
+            snapshot.vendor[#snapshot.vendor + 1] = addon.present({
                 key = tostring(index),
                 link = link,
                 cost = cost,
@@ -102,36 +102,47 @@ function addon.newScanner(provider, changed)
             })
         end
         local key = addon.tradeKey(link)
-        j.counts[key] = (j.counts[key] or 0) + 1
-        if row.commodity and j.lowest[key] and j.lowest[key].buyoutAmount == cost then
-            j.lowest[key].available = j.lowest[key].available + row.available
+        snapshot.counts[key] = (snapshot.counts[key] or 0) + 1
+        if row.commodity and snapshot.lowest[key] and snapshot.lowest[key].buyoutAmount == cost then
+            snapshot.lowest[key].available = snapshot.lowest[key].available + row.available
             return
         end
-        if key and (not j.lowest[key] or j.lowest[key].buyoutAmount > cost) then
-            if not j.lowest[key] then
-                j.keys[#j.keys + 1] = key
+        if key and (not snapshot.lowest[key] or snapshot.lowest[key].buyoutAmount > cost) then
+            if not snapshot.lowest[key] then
+                snapshot.keys[#snapshot.keys + 1] = key
             end
-            j.lowest[key] = row
+            snapshot.lowest[key] = row
         end
     end
-    local function finish(j)
-        addon.recordDips(addon.market(), j.dip, GetServerTime())
-        for _, list in ipairs({ j.vendor, j.suffix, j.dip, j.destroy }) do
+    local function summary(snapshot)
+        return ("Scanned %d listings. %d incomplete."):format(snapshot.count, snapshot.missing)
+    end
+
+    function scan:status()
+        if self.message then
+            return self.message
+        end
+        return self.data and summary(self.data) or "No scan."
+    end
+
+    local function finish(snapshot)
+        addon.recordDips(addon.market(), snapshot.dip, GetServerTime())
+        for _, list in ipairs({ snapshot.vendor, snapshot.suffix, snapshot.dip, snapshot.destroy }) do
             table.sort(list, addon.rank)
         end
         scan.data = {
-            dip = j.dip,
-            destroy = j.destroy,
-            prices = j.prices,
-            counts = j.counts,
-            vendor = j.vendor,
-            suffix = j.suffix,
-            missing = j.missing,
-            count = j.count,
+            dip = snapshot.dip,
+            destroy = snapshot.destroy,
+            prices = snapshot.prices,
+            counts = snapshot.counts,
+            vendor = snapshot.vendor,
+            suffix = snapshot.suffix,
+            missing = snapshot.missing,
+            count = snapshot.count,
         }
         scan.show = true
         job, scan.busy = nil, nil
-        notify(("Scanned %d listings. %d incomplete."):format(j.count, j.missing), true)
+        notify(summary(snapshot), true)
     end
     function scan:revalue()
         if not self.data or not next(addon.changedSales) then
@@ -153,60 +164,45 @@ function addon.newScanner(provider, changed)
         addon.changedSales = {}
     end
 
-    function scan:tick()
-        local j = job
-        if pending and GetServerTime() - pending.start >= checkLimit then
-            pending, self.busy = nil, nil
-            notify("Check timed out. Retry.")
+    local function readBatch(snapshot)
+        local limit = math.min(snapshot.index + 250, snapshot.count)
+        for index = snapshot.index, limit - 1 do
+            collect(snapshot, index, false)
         end
-        if not j then
+        snapshot.index = limit
+        if limit == snapshot.count then
+            snapshot.retryAt = GetServerTime() + 2
+        end
+        if limit == snapshot.count or limit % 2500 == 0 then
+            notify(("Read %d / %d"):format(limit, snapshot.count))
+        end
+    end
+
+    local function retryBatch(snapshot)
+        if GetServerTime() < snapshot.retryAt then
             return
         end
-        if not j.count then
-            if GetServerTime() - j.start >= waitLimit then
-                self:stop()
-                notify("No response. Scan may be on cooldown.")
-            end
-            return
+        for _ = 1, math.min(100, #snapshot.retry) do
+            collect(snapshot, table.remove(snapshot.retry), true)
         end
-        if j.index < j.count then
-            local limit = math.min(j.index + 250, j.count)
-            for index = j.index, limit - 1 do
-                collect(j, index, false)
-            end
-            j.index = limit
-            if limit == j.count then
-                j.retryAt = GetServerTime() + 2
-            end
-            if limit == j.count or limit % 2500 == 0 then
-                notify(("Read %d / %d"):format(limit, j.count))
-            end
-            return
-        end
-        if #j.retry > 0 then
-            if GetServerTime() < j.retryAt then
-                return
-            end
-            for _ = 1, math.min(100, #j.retry) do
-                collect(j, table.remove(j.retry), true)
-            end
-            notify("Checking item data: " .. #j.retry .. " left")
-            return
-        end
+        notify("Checking item data: " .. #snapshot.retry .. " left")
+    end
+
+    local function valueBatch(snapshot)
         local db = addon.market()
         for _ = 1, 30 do
-            local key = table.remove(j.keys)
+            local key = table.remove(snapshot.keys)
             if not key then
-                return finish(j)
+                return finish(snapshot)
             end
-            local row = j.lowest[key]
-            j.lowest[key] = nil
-            j.prices[key] = row.buyoutAmount
-            addon.opportunities.prices.watch(db, row, j.cache, j)
+            local row = snapshot.lowest[key]
+            snapshot.lowest[key] = nil
+            snapshot.prices[key] = row.buyoutAmount
+            addon.opportunities.prices.watch(db, row, snapshot.cache, snapshot)
             if row.commodity then
                 local gain = addon.vendorProfit(row, row.vendor)
                 if gain then
-                    j.vendor[#j.vendor + 1] = addon.present({
+                    snapshot.vendor[#snapshot.vendor + 1] = addon.present({
                         key = key,
                         link = row.itemLink,
                         commodity = row.commodity,
@@ -220,12 +216,38 @@ function addon.newScanner(provider, changed)
             end
             local _, id = addon.observe(db, row)
             if id then
-                j.suffix[#j.suffix + 1] = addon.present(
-                    addon.opportunities.inspect(db, key, id, row.itemLink, row.buyoutAmount, j.cache)
+                snapshot.suffix[#snapshot.suffix + 1] = addon.present(
+                    addon.opportunities.inspect(db, key, id, row.itemLink, row.buyoutAmount, snapshot.cache)
                 )
             end
         end
-        notify("Valued " .. #j.suffix .. " variants")
+        notify("Valued " .. #snapshot.suffix .. " variants")
+    end
+
+    function scan:tick()
+        local snapshot = job
+        if pending and GetServerTime() - pending.start >= checkLimit then
+            pending, self.busy = nil, nil
+            notify("Check timed out. Retry.")
+        end
+        if not snapshot then
+            return
+        end
+        if not snapshot.count then
+            if GetServerTime() - snapshot.start >= waitLimit then
+                self:stop()
+                notify("No response. Scan may be on cooldown.")
+            end
+            return
+        end
+        -- Spread reading, retrying and pricing across frames.
+        if snapshot.index < snapshot.count then
+            readBatch(snapshot)
+        elseif #snapshot.retry > 0 then
+            retryBatch(snapshot)
+        else
+            valueBatch(snapshot)
+        end
     end
 
     function scan:check(item, onQuote)
@@ -258,100 +280,38 @@ function addon.newScanner(provider, changed)
         return self.message
     end
     function scan:searched(key)
-        local p = pending
-        if not p or not key or key.itemID ~= p.id then
+        local search = pending
+        if not search or not key or key.itemID ~= search.id then
             return
         end
-        local variant = addon.variant(p.item.link)
-        local function matches(row)
-            return row.itemLink
-                and not row.containsOwnerItem
-                and not row.containsAccountItem
-                and row.quantity == 1
-                and row.buyoutAmount == p.item.cost
-                and row.buyoutAmount > 0
-                and addon.variant(row.itemLink) == variant
-                and (variant ~= nil or row.itemLink == p.item.link)
-        end
-        local quote
-        local rows = p.api.results(key)
-        local result = "Price not confirmed. Check auctions."
-        for _, row in ipairs(rows) do
-            if matches(row) then
-                result = "Price confirmed. Verify before buying."
-                if
-                    row.auctionID
-                    and row.auctionID > 0
-                    and row.containsOwnerItem == false
-                    and row.containsAccountItem == false
-                then
-                    local id, link = row.auctionID, row.itemLink
-                    quote = {
-                        item = p.item,
-                        id = id,
-                        price = row.buyoutAmount,
-                        link = link,
-                        expires = GetServerTime() + 15,
-                        valid = function()
-                            for _, live in ipairs(p.api.results(key)) do
-                                if
-                                    live.auctionID == id
-                                    and live.itemLink == link
-                                    and live.containsOwnerItem == false
-                                    and live.containsAccountItem == false
-                                    and matches(live)
-                                then
-                                    return true
-                                end
-                            end
-                            return false
-                        end,
-                    }
-                    break
-                end
-            end
-        end
-        if quote then
-            for _, other in ipairs(rows) do
-                if
-                    other.auctionID ~= quote.id
-                    and not other.containsOwnerItem
-                    and not other.containsAccountItem
-                    and other.quantity == 1
-                    and other.buyoutAmount
-                    and other.buyoutAmount > 0
-                    and other.itemLink
-                    and addon.tradeKey(other.itemLink) == addon.tradeKey(quote.link)
-                then
-                    quote.competitor = math.min(quote.competitor or other.buyoutAmount, other.buyoutAmount)
-                end
-            end
-        end
-        if p.onQuote and not quote then
+        local quote, matched = addon.findBuyout(search, key)
+        local result = matched and "Price confirmed. Verify before buying."
+            or "Price not confirmed. Check auctions."
+        if search.onQuote and not quote then
             result = "No verified buyout. Retry."
         end
         self.quote = quote
         pending, self.busy = nil, nil
-        scan.checked = p.item
+        scan.checked = search.item
         scan.message = result
         changed(false)
-        if quote and p.onQuote then
-            p.onQuote(quote)
+        if quote and search.onQuote then
+            search.onQuote(quote)
         end
     end
-    function scan:purchased(q)
+    function scan:purchased(purchase)
         local data = self.data
-        self.quote, self.checked = nil, nil
+        self.quote, self.checked, self.message = nil, nil, nil
         if not data then
             return
         end
-        local key = addon.tradeKey(q.link)
-        if data.prices[key] == q.quote.item.cost then
-            data.prices[key] = q.quote.competitor
+        local key = addon.tradeKey(purchase.link)
+        if data.prices[key] == purchase.quote.item.cost then
+            data.prices[key] = purchase.quote.competitor
         end
         for _, list in ipairs({ data.suffix, data.dip, data.destroy, data.vendor }) do
             for i, row in ipairs(list) do
-                if row.cost == q.quote.item.cost and addon.tradeKey(row.link) == key then
+                if row.cost == purchase.quote.item.cost and addon.tradeKey(row.link) == key then
                     row.purchased = true
                     table.remove(list, i)
                     break

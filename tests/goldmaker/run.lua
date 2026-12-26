@@ -1,4 +1,5 @@
 -- Use the same private namespace and TOC order as the game in each integration test.
+local spec = dofile("tests/support/spec.lua")
 local suites = {
     valuation = false,
     variant = false,
@@ -9,7 +10,10 @@ local suites = {
     panel = true,
     scanner = true,
     trading = true,
+    reconcile = true,
     pricing = true,
+    exit = true,
+    review = true,
 }
 local function run(name)
     local env = setmetatable({}, { __index = _G })
@@ -19,11 +23,22 @@ local function run(name)
         return setfenv(chunk, env)
     end
     env.loadfile = load
+    local finish = spec(env, "goldmaker/" .. name)
     if suites[name] then
-        load("tests/goldmaker/wow_stubs.lua")()
+        -- Keep the runner API but discard client globals between independent cases.
+        local api = {}
+        for key, value in pairs(env) do
+            api[key] = value
+        end
+        env.beforeEach(function()
+            for key in pairs(env) do
+                env[key] = api[key]
+            end
+            load("tests/goldmaker/wow_stubs.lua")()
+        end)
     end
     load("tests/goldmaker/" .. name .. "_test.lua")()
-    print("PASS: goldmaker/" .. name)
+    finish()
 end
 
 local selected = os.getenv("SUITE")

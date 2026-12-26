@@ -35,6 +35,7 @@
 ---@field rate? number Regional rate in basis points
 
 ---@class GMProviders
+---@field outcomes? fun(key:string,day:number):table?
 ---@field group? fun(link:string):string?
 ---@field destroy? fun(id:string):number?
 ---@field samples? fun(db:GMMarket,key:string,lows:table):table,table,boolean
@@ -44,6 +45,7 @@
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field exit? table
 ---@field premium? table
 ---@field commodity? number
 ---@field available? number

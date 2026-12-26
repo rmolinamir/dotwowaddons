@@ -10,36 +10,61 @@ local function call(fn, ...)
     return nil
 end
 
-function addon.tradeKey(link)
-    return addon.variant(link) or link:match("item:(%d+)")
+local function purchaseMatches(request, event, id, quantity)
+    if request.kind ~= "Buy" or request.id ~= id then
+        return false
+    end
+    if request.commodity then
+        return event == "COMMODITY_PURCHASED" and quantity == request.quantity
+    end
+    return event == "AUCTION_HOUSE_PURCHASE_COMPLETED"
+end
+
+-- Creation events carry only an ID and can come from another auction window.
+-- The sell form takes a commodity unit price. Owned rows carry the stack buyout.
+local function postedAuction(request, rows)
+    local key = addon.tradeKey(request.link)
+    local quantity = request.item.quantity or 1
+    local total = request.price * (request.item.commodity and quantity or 1)
+    local match
+    for _, row in ipairs(rows) do
+        if
+            request.created[row.auctionID]
+            and row.status == 0
+            and row.quantity == quantity
+            and row.buyoutAmount == total
+            and key
+            and row.itemLink
+            and addon.tradeKey(row.itemLink) == key
+        then
+            if match then
+                -- A later disappearance cannot tell us which listing was ours.
+                request.ambiguous = true
+                return nil
+            end
+            match = row.auctionID
+        end
+    end
+    return match
 end
 
 -- The application owns a single review and a single outstanding request.
 -- No timer, slash handler or server event can submit a bid.
+---@param port GMTradingPort
 function addon.newTrading(port, market, changed, purchased)
-    local t = { bought = 0, spent = 0 }
+    local trading = { bought = 0, spent = 0 }
     local function report(text)
-        t.message = text
+        trading.message = text
         changed()
         return text
     end
-    local function ledger()
-        local db = market()
-        local who = call(port.character)
-        if not who then
-            return
-        end
-        db.ledger = db.ledger or {}
-        db.ledger[who] = db.ledger[who] or { costs = {}, listings = {}, lost = 0 }
-        return db.ledger[who]
-    end
-    function t:cash()
+    function trading:cash()
         return call(port.cash)
     end
-    function t:history()
-        return ledger()
+    function trading:history()
+        return addon.ledger.forCharacter(market(), call(port.character))
     end
-    function t:discard()
+    function trading:discard()
         if self.review and self.review.commodity or self.pending and self.pending.kind == "Quote" then
             self.review, self.pending = nil, nil
             call(port.cancelQuote)
@@ -49,33 +74,33 @@ function addon.newTrading(port, market, changed, purchased)
         end
         self.review = nil
     end
-    function t:close()
+    function trading:close()
         self:discard()
         self.pending, self.message = nil, nil
     end
-    function t:fail(reason)
+    function trading:fail(reason)
         self:discard()
         return report(reason)
     end
-    local function prepare(q)
-        if t.pending then
+    local function prepare(request)
+        if trading.pending then
             return report("Waiting for server.")
         end
-        t:discard()
-        local cash = t:cash()
-        if not cash or cash < q.charge then
-            if q.commodity then
+        trading:discard()
+        local cash = trading:cash()
+        if not cash or cash < request.charge then
+            if request.commodity then
                 call(port.cancelQuote)
             end
             return report("Insufficient funds.")
         end
-        q.cash = cash
-        q.expires = math.min(port.clock() + 15, q.quote and q.quote.expires or math.huge)
-        q.market = market()
-        t.review = q
+        request.cash = cash
+        request.expires = math.min(port.clock() + 15, request.quote and request.quote.expires or math.huge)
+        request.market = market()
+        trading.review = request
         return report("Review transaction.")
     end
-    function t:buy(quote, source)
+    function trading:buy(quote, source)
         if
             not quote
             or quote.item.purchased
@@ -94,7 +119,7 @@ function addon.newTrading(port, market, changed, purchased)
             source = source,
         })
     end
-    function t:quote(item, count, source)
+    function trading:quote(item, count, source)
         if self.pending or self.review then
             return
         end
@@ -111,7 +136,7 @@ function addon.newTrading(port, market, changed, purchased)
         if not call(port.ready) or (self:cash() or -1) < total then
             return report("Busy or low funds.")
         end
-        local q = {
+        local request = {
             kind = "Quote",
             id = item.commodity,
             quantity = count,
@@ -122,16 +147,16 @@ function addon.newTrading(port, market, changed, purchased)
             commodity = true,
             quote = { item = item },
         }
-        self.pending = q
-        if not pcall(port.requestQuote, q.id, count) then
+        self.pending = request
+        if not pcall(port.requestQuote, request.id, count) then
             self.pending = nil
             return report("Quote unavailable.")
         end
-        if self.pending == q then
+        if self.pending == request then
             return report("Requesting quote...")
         end
     end
-    function t:post(item, duration, price)
+    function trading:post(item, duration, price)
         if
             not price
             or price < 1
@@ -154,7 +179,7 @@ function addon.newTrading(port, market, changed, purchased)
             price = price,
         })
     end
-    function t:cancel(item)
+    function trading:cancel(item)
         local cost = call(port.cancelCost, item.id)
         if not cost or cost < 0 then
             return self:fail("Cannot cancel listing.")
@@ -169,37 +194,37 @@ function addon.newTrading(port, market, changed, purchased)
             quantity = item.quantity,
         })
     end
-    function t:owned()
+    function trading:owned()
         local list = {}
-        for _, r in ipairs(call(port.owned) or {}) do
+        for _, row in ipairs(call(port.owned) or {}) do
             if
-                r.status == 0
-                and r.auctionID
-                and r.itemLink
-                and r.quantity
-                and r.quantity >= 1
-                and r.buyoutAmount
-                and r.buyoutAmount > 0
+                row.status == 0
+                and row.auctionID
+                and row.itemLink
+                and row.quantity
+                and row.quantity >= 1
+                and row.buyoutAmount
+                and row.buyoutAmount > 0
             then
                 list[#list + 1] = {
-                    key = tostring(r.auctionID),
-                    quantity = r.quantity,
-                    id = r.auctionID,
-                    link = r.itemLink,
-                    value = r.buyoutAmount,
-                    cost = call(port.cancelCost, r.auctionID),
-                    bid = r.bidAmount,
+                    key = tostring(row.auctionID),
+                    quantity = row.quantity,
+                    id = row.auctionID,
+                    link = row.itemLink,
+                    value = row.buyoutAmount,
+                    cost = call(port.cancelCost, row.auctionID),
+                    bid = row.bidAmount,
                 }
             end
         end
         return list
     end
-    function t:query()
+    function trading:query()
         call(port.query)
     end
-    function t:bags(duration)
+    function trading:bags(duration)
         local list = {}
-        local book = ledger()
+        local book = self:history()
         local used = {}
         for _, item in ipairs(call(port.bags) or {}) do
             local key = addon.tradeKey(item.link)
@@ -209,6 +234,7 @@ function addon.newTrading(port, market, changed, purchased)
                 purchase = nil
             end
             item.key = item.guid
+            item.costRecord = purchase
             item.cost = purchase and purchase.price
             item.origin = purchase and purchase.source
             item.deposit = call(port.deposit, item, duration)
@@ -216,79 +242,81 @@ function addon.newTrading(port, market, changed, purchased)
         end
         return list
     end
-    local function valid(q)
-        if port.clock() >= q.expires or q.market ~= market() or not call(port.ready) then
+    local function valid(request)
+        if port.clock() >= request.expires or request.market ~= market() or not call(port.ready) then
             return false
         end
-        if (t:cash() or -1) < q.charge then
+        if (trading:cash() or -1) < request.charge then
             return false
         end
-        if q.kind == "Buy" then
-            if q.commodity then
+        if request.kind == "Buy" then
+            if request.commodity then
                 return (call(port.quoteTime) or 0) > 0
             end
-            return port.clock() < q.quote.expires and call(q.quote.valid) == true
-        elseif q.kind == "Post" then
-            local item = call(port.slot, q.item.bag, q.item.slot)
+            return port.clock() < request.quote.expires and call(request.quote.valid) == true
+        elseif request.kind == "Post" then
+            local item = call(port.slot, request.item.bag, request.item.slot)
             return item
-                and item.guid == q.item.guid
-                and item.quantity == q.item.quantity
-                and item.commodity == q.item.commodity
-                and item.link == q.link
-                and call(port.deposit, item, q.duration) == q.charge
+                and item.guid == request.item.guid
+                and item.quantity == request.item.quantity
+                and item.commodity == request.item.commodity
+                and item.link == request.link
+                and call(port.deposit, item, request.duration) == request.charge
         end
-        for _, row in ipairs(t:owned()) do
+        for _, row in ipairs(trading:owned()) do
             if
-                row.id == q.id
-                and row.quantity == q.quantity
-                and row.link == q.link
-                and row.bid == q.bid
-                and row.cost == q.charge
-                and row.value == q.price
+                row.id == request.id
+                and row.quantity == request.quantity
+                and row.link == request.link
+                and row.bid == request.bid
+                and row.cost == request.charge
+                and row.value == request.price
             then
                 return true
             end
         end
         return false
     end
-    function t:confirm()
-        local q = self.review
-        if not q or self.pending then
+    function trading:confirm()
+        local request = self.review
+        if not request or self.pending then
             return
         end
-        if not valid(q) then
+        if not valid(request) then
             return self:fail("Changed or expired. Retry.")
         end
         self.review = nil
-        self.pending = q
-        q.timeout = port.clock() + 20
+        self.pending = request
+        request.timeout = port.clock() + 20
         local ok, warning
-        if q.kind == "Buy" then
-            if q.commodity then
-                ok = pcall(port.buyCommodity, q.id, q.quantity)
+        if request.kind == "Buy" then
+            if request.commodity then
+                ok = pcall(port.buyCommodity, request.id, request.quantity)
             else
-                ok = pcall(port.buy, q.id, q.charge)
+                ok = pcall(port.buy, request.id, request.charge)
             end
-        elseif q.kind == "Post" then
-            ok, warning = pcall(port.post, q.item, q.duration, q.price, q.warning)
+        elseif request.kind == "Post" then
+            request.created, request.queried, request.ambiguous = {}, false, false
+            ok, warning = pcall(port.post, request.item, request.duration, request.price, request.warning)
         else
-            ok = pcall(port.cancel, q.id)
+            ok = pcall(port.cancel, request.id)
         end
-        if self.pending ~= q then
+        -- A synchronous server event may already have settled the request.
+        if self.pending ~= request then
             return
         end
         if not ok then
             self.pending = nil
             return report("Request failed.")
         end
-        if q.kind == "Post" and warning then
-            q.warning = true
-            self.review, self.pending = q, nil
+        if request.kind == "Post" and warning then
+            request.warning = true
+            self.review, self.pending = request, nil
             return report("Confirm posting warning.")
         end
         return report("Waiting for server.")
     end
-    function t:tick()
+    function trading:tick()
         if
             self.review
             and (
@@ -306,22 +334,71 @@ function addon.newTrading(port, market, changed, purchased)
             report("Unconfirmed. Check auctions.")
         end
     end
-    function t:settle(rows, soldStatus)
-        local book = ledger()
-        if not book then
+    local function reconcilePost(rows, book)
+        local request = trading.pending
+        if not request or request.kind ~= "Post" or request.market ~= market() then
             return
         end
-        for _, row in ipairs(rows) do
-            local listing = book.listings[row.auctionID]
-            if listing and row.status == soldStatus and row.bidAmount and row.bidAmount > 0 then
-                if market().house ~= "Neutral" then
-                    book.proceeds = (book.proceeds or 0) + math.floor(row.bidAmount * 95 / 100)
-                end
-                book.listings[row.auctionID] = nil
-            end
+        if port.clock() >= request.timeout then
+            return trading:tick()
+        end
+        if request.ambiguous then
+            return
+        end
+        local id = postedAuction(request, rows)
+        if not id or (book and book.listings[id]) then
+            return
+        end
+        if book then
+            addon.ledger.post(book, id, request)
+        end
+        trading.pending = nil
+        return report("Auction posted.")
+    end
+
+    function trading:settle(rows, soldStatus)
+        local book = self:history()
+        reconcilePost(rows, book)
+        if book then
+            addon.ledger.settle(book, rows, soldStatus, market().house, market().day)
         end
     end
-    function t:event(event, id, extra)
+
+    local function receiveQuote(unitPrice, total)
+        if trading.review and trading.review.commodity then
+            return trading:fail("Quote changed. Retry.")
+        end
+        local request = trading.pending
+        if not request or request.kind ~= "Quote" then
+            return
+        end
+        trading.pending = nil
+        if
+            unitPrice ~= request.quote.item.cost
+            or total ~= request.charge
+            or (call(port.quoteTime) or 0) <= 0
+        then
+            call(port.cancelQuote)
+            return report("Price changed. Retry.")
+        end
+        request.kind = "Buy"
+        return prepare(request)
+    end
+
+    local function recordPurchase(request)
+        trading.bought = trading.bought + (request.quantity or 1)
+        trading.spent = trading.spent + request.charge
+        local book = trading:history()
+        if book then
+            addon.ledger.purchase(book, request)
+        end
+        request.quote.item.purchased = true
+        if purchased then
+            purchased(request)
+        end
+    end
+
+    function trading:event(event, id, extra)
         if event == "COMMODITY_PRICE_UNAVAILABLE" or event == "COMMODITY_PURCHASE_FAILED" then
             if self.review and self.review.commodity or self.pending and self.pending.commodity then
                 self.pending = nil
@@ -330,89 +407,47 @@ function addon.newTrading(port, market, changed, purchased)
             return
         end
         if event == "COMMODITY_PRICE_UPDATED" then
-            if self.review and self.review.commodity then
-                return self:fail("Quote changed. Retry.")
-            end
-            local quote = self.pending
-            if not quote or quote.kind ~= "Quote" then
-                return
-            end
-            self.pending = nil
-            if id ~= quote.quote.item.cost or extra ~= quote.charge or (call(port.quoteTime) or 0) <= 0 then
-                call(port.cancelQuote)
-                return report("Price changed. Retry.")
-            end
-            quote.kind = "Buy"
-            return prepare(quote)
+            return receiveQuote(id, extra)
         end
-        local q = self.pending
+
+        -- A listing can expire or be canceled outside this panel.
+        local request = self.pending
         if event == "AUCTION_HOUSE_AUCTIONS_EXPIRED" or event == "AUCTION_CANCELED" then
-            local book = ledger()
-            local listing = book and book.listings[id]
-            if listing then
-                if listing.cost then
-                    local key = addon.tradeKey(listing.link)
-                    local costs = book.costs[key] or {}
-                    book.costs[key] = costs
-                    costs[#costs + 1] = listing.cost
-                end
-                book.lost = book.lost + listing.deposit
-                book.listings[id] = nil
+            local book = self:history()
+            if book then
+                local expired = event == "AUCTION_HOUSE_AUCTIONS_EXPIRED"
+                addon.ledger.returnListing(book, id, expired and market().day or nil)
             end
         end
-        if not q then
+        if not request then
             return
         end
         if
-            event == "AUCTION_HOUSE_SHOW_ERROR" or (event == "AUCTION_HOUSE_POST_ERROR" and q.kind == "Post")
+            event == "AUCTION_HOUSE_SHOW_ERROR"
+            or (event == "AUCTION_HOUSE_POST_ERROR" and request.kind == "Post")
         then
             self.pending = nil
             return report("Auction error. Check status.")
         end
-        if
-            q.kind == "Buy"
-            and q.id == id
-            and (
-                (not q.commodity and event == "AUCTION_HOUSE_PURCHASE_COMPLETED")
-                or (q.commodity and event == "COMMODITY_PURCHASED" and extra == q.quantity)
-            )
-        then
-            self.bought, self.spent = self.bought + (q.quantity or 1), self.spent + q.charge
-            local book = ledger()
-            local key = addon.tradeKey(q.link)
-            if book and key then
-                local costs = book.costs[key] or {}
-                book.costs[key] = costs
-                costs[#costs + 1] =
-                    { price = q.charge / (q.quantity or 1), quantity = q.quantity or 1, source = q.source }
-            end
-            q.quote.item.purchased = true
-            if purchased then
-                purchased(q)
-            end
+        if purchaseMatches(request, event, id, extra) then
+            recordPurchase(request)
             self.pending = nil
             return report("Purchased. Check mail.")
-        elseif q.kind == "Post" and event == "AUCTION_HOUSE_AUCTION_CREATED" and id and id > 0 then
-            local book = ledger()
-            if book then
-                book.posted = (book.posted or 0) + 1
-                book.listings[id] = { deposit = q.charge, price = q.price, link = q.link }
-                local costs = book.costs[addon.tradeKey(q.link)]
-                if
-                    costs
-                    and costs[1]
-                    and costs[1].price == q.item.cost
-                    and (costs[1].quantity or 1) == (q.item.quantity or 1)
-                then
-                    book.listings[id].cost = table.remove(costs, 1)
-                end
+        elseif request.kind == "Post" and event == "AUCTION_HOUSE_AUCTION_CREATED" and id and id > 0 then
+            if request.created[id] then
+                return
             end
-            self.pending = nil
-            return report("Auction posted.")
-        elseif q.kind == "Cancel" and event == "AUCTION_CANCELED" and q.id == id then
+            request.created[id] = true
+            local result = reconcilePost(call(port.owned) or {}, self:history())
+            if self.pending == request and not request.queried then
+                request.queried = true
+                self:query()
+            end
+            return result
+        elseif request.kind == "Cancel" and event == "AUCTION_CANCELED" and request.id == id then
             self.pending = nil
             return report("Auction canceled.")
         end
     end
-    return t
+    return trading
 end

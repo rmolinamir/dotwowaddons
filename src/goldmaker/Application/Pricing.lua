@@ -26,6 +26,15 @@ function addon.newPricing(ports)
         local externalLows = ports.lows(db, key, link)
         local sold, asks, external = (ports.samples or addon.samples)(db, key, externalLows)
         local result = addon.evaluate(sold, asks, cost, db.house)
+        if result.value and result.margin and ports.outcomes then
+            local sample = ports.outcomes(key, db.day)
+            if sample then
+                result.exit = addon.exitEstimate(result.value, ports.vendor(link), sample)
+                if result.exit then
+                    result.margin = result.exit.breakEven - cost
+                end
+            end
+        end
         result.reference = prices.reference(id, cache)
         if result.reference.price and ports.group then
             local group = ports.group(link)

@@ -42,3 +42,7 @@ function addon.variant(link)
         return id .. ":legacy:" .. legacy, id
     end
 end
+
+function addon.tradeKey(link)
+    return addon.variant(link) or link:match("item:(%d+)")
+end

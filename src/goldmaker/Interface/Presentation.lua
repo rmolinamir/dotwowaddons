@@ -14,6 +14,7 @@ function addon.present(offer)
     end
     return {
         key = offer.key,
+        exit = offer.exit,
         premium = offer.premium,
         commodity = offer.commodity,
         available = offer.available,

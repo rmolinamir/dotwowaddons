@@ -30,11 +30,16 @@ addon.opportunities = addon.newOpportunities({
     search = function()
         return { rows = rows, count = #rows, missing = 0 }
     end,
+    outcomes = function(key)
+        if key == "15283:12722" then
+            return { total = 5, sold = 4, deposit = 1250 }
+        end
+    end,
     vendor = function()
         return 12500
     end,
-    reference = function()
-        return { price = 71000, rate = 4200 }
+    reference = function(id)
+        return { price = ({ ["2589"] = 45, ["9876"] = 11200, ["15283"] = 11900 })[id], rate = 4200 }
     end,
     destroy = function()
         return 22200
@@ -139,7 +144,8 @@ local fake = {
     deposit = function()
         return 1350
     end,
-    post = function(item, _, price)
+    post = function(item, duration, price)
+        assert(#bagRows == 1 and item.guid == bag.guid and duration == 3 and price == 11200)
         bagRows = {}
         owned = { { auctionID = 901, status = 0, itemLink = item.link, quantity = 1, buyoutAmount = price } }
         addon.trading:event("AUCTION_HOUSE_AUCTION_CREATED", 901)
@@ -152,6 +158,7 @@ local fake = {
         return 0
     end,
     cancel = function(id)
+        assert(#owned == 1 and id == 901)
         owned = {}
         addon.trading:event("AUCTION_CANCELED", id)
     end,
