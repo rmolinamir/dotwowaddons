@@ -14,6 +14,9 @@ function addon.present(offer)
     end
     return {
         key = offer.key,
+        premium = offer.premium,
+        commodity = offer.commodity,
+        available = offer.available,
         discount = offer.discount,
         link = offer.link,
         cost = offer.cost,
@@ -36,6 +39,9 @@ function addon.results(mode)
             scan:revalue()
         end
         return { items = scan.data[mode] or {}, count = scan.data.count, missing = scan.data.missing }
+    end
+    if mode == "dip" or mode == "destroy" then
+        return nil, "Run Full Scan or select Scan results."
     end
     local snapshot, reason = addon.opportunities.review(mode)
     if not snapshot then

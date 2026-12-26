@@ -34,7 +34,10 @@ addon.opportunities = addon.newOpportunities({
         return 12500
     end,
     reference = function()
-        return { price = 71000 }
+        return { price = 71000, rate = 4200 }
+    end,
+    destroy = function()
+        return 22200
     end,
     lows = function()
         return { [97] = 31000, [98] = 32500, [99] = 33500 }
@@ -62,6 +65,14 @@ local gear = {
         vendor = 9200,
     },
     { itemLink = rows[1].itemLink, quantity = 1, buyoutAmount = 65099, vendor = 2400 },
+    {
+        itemLink = "|cffffffff|Hitem:2589|h[Linen Cloth]|h|r",
+        commodity = 2589,
+        quantity = 1,
+        available = 20,
+        buyoutAmount = 25,
+        vendor = 13,
+    },
     { itemLink = rows[2].itemLink, quantity = 1, buyoutAmount = 12000, vendor = 13100 },
 }
 function addon.replication()
@@ -83,3 +94,68 @@ function addon.replication()
         end,
     }
 end
+
+-- Never call a trading API from the simulator. Only matching fake server events count.
+for i, row in ipairs(gear) do
+    row.auctionID = 700 + i
+    row.containsOwnerItem = false
+    row.containsAccountItem = false
+end
+local bag = { guid = "fixture", bag = 0, slot = 1, link = gear[1].itemLink }
+local bagRows, owned = { bag }, {}
+local fake = {
+    clock = GetServerTime,
+    character = function()
+        return "sample"
+    end,
+    cash = function()
+        return 900000
+    end,
+    ready = function()
+        return true
+    end,
+    requestQuote = function(id, n)
+        assert(id == 2589)
+        addon.trading:event("COMMODITY_PRICE_UPDATED", 25, 25 * n)
+    end,
+    quoteTime = function()
+        return 10
+    end,
+    cancelQuote = function() end,
+    buyCommodity = function(id, n)
+        assert(id == 2589 and n == 1)
+        addon.trading:event("COMMODITY_PURCHASED", id, n)
+    end,
+    buy = function(id, cost)
+        assert(id == 701 and cost == 3000)
+        addon.trading:event("AUCTION_HOUSE_PURCHASE_COMPLETED", id)
+    end,
+    bags = function()
+        return bagRows
+    end,
+    slot = function()
+        return bag
+    end,
+    deposit = function()
+        return 1350
+    end,
+    post = function(item, _, price)
+        bagRows = {}
+        owned = { { auctionID = 901, status = 0, itemLink = item.link, quantity = 1, buyoutAmount = price } }
+        addon.trading:event("AUCTION_HOUSE_AUCTION_CREATED", 901)
+    end,
+    owned = function()
+        return owned
+    end,
+    query = function() end,
+    cancelCost = function()
+        return 0
+    end,
+    cancel = function(id)
+        owned = {}
+        addon.trading:event("AUCTION_CANCELED", id)
+    end,
+}
+addon.trading = addon.newTrading(fake, addon.market, addon.tradeChanged, function(q)
+    addon.scan:purchased(q)
+end)

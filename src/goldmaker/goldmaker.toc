@@ -8,7 +8,11 @@ Types.lua
 Market/Variant.lua
 Market/History.lua
 Integrations/AuctionDB.lua
+Integrations/Armor.lua
 Integrations/TradeSkillMaster.lua
+Integrations/Trading.lua
+Application/Trading.lua
+Application/Pricing.lua
 Valuation/Vendor.lua
 Valuation/Suffix.lua
 Market/Search.lua
@@ -18,6 +22,9 @@ Application/Opportunities.lua
 Interface/Presentation.lua
 Interface/PanelState.lua
 Interface/Widgets.lua
+Interface/TradeReview.lua
+Interface/Details.lua
+Interface/SaleEditor.lua
 Interface/Panel.lua
 Interface/Commands.lua
 Main.lua

@@ -77,6 +77,9 @@ function addon.sale(db, key, price, auctionID, link)
         return false
     end
     sales[auctionID] = { day = db.day, price = price }
+    if addon.opportunities then
+        addon.opportunities.prices.record(sales[auctionID], link)
+    end
     addon.changedSales[key] = true
     return true
 end
@@ -113,6 +116,9 @@ function addon.undoSale(db)
         return false
     end
     h.sales[db.lastID] = nil
+    if addon.opportunities then
+        addon.opportunities.prices.invalidate()
+    end
     addon.changedSales[db.lastManual] = true
     db.lastManual = nil
     return true
@@ -140,4 +146,30 @@ function addon.samples(db, key, externalLows)
         asks[#asks + 1] = price
     end
     return sold, asks, external
+end
+
+-- Keep at most one completed scan low per hour and per item in Dip Watch.
+function addon.recordDips(db, items, now)
+    local hour = math.floor(now / 3600)
+    local history = db.dips or {}
+    db.dips = history
+    for h in pairs(history) do
+        if h < hour - 24 then
+            history[h] = nil
+        end
+    end
+    local current = history[hour] or {}
+    history[hour] = current
+    for _, item in ipairs(items) do
+        local key = item.key
+        item.previousHour = history[hour - 1] and history[hour - 1][key]
+        local low
+        for h, bucket in pairs(history) do
+            if h < hour and bucket[key] then
+                low = math.min(low or bucket[key], bucket[key])
+            end
+        end
+        item.previousDay = low
+        current[key] = math.min(item.cost, current[key] or item.cost)
+    end
 end

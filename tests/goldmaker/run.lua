@@ -8,6 +8,8 @@ local suites = {
     providers = true,
     panel = true,
     scanner = true,
+    trading = true,
+    pricing = true,
 }
 local function run(name)
     local env = setmetatable({}, { __index = _G })

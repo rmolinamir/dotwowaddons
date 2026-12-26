@@ -8,6 +8,8 @@
 ---@field auctionID? number
 
 ---@class GMSale
+---@field group? string
+---@field base? number
 ---@field day number UTC day of observation
 ---@field price number Gross sale before fees
 
@@ -17,6 +19,8 @@
 ---@field link? string
 
 ---@class GMMarket
+---@field dips? table<number,table<string,number>>
+---@field ledger? table<string,table>
 ---@field items table<string,GMHistory>
 ---@field day number
 ---@field house string
@@ -25,16 +29,24 @@
 ---@field lastID? string
 
 ---@class GMReference
+---@field destroy? number
+---@field destroyChecked? boolean
 ---@field price? number
 ---@field rate? number Regional rate in basis points
 
 ---@class GMProviders
+---@field group? fun(link:string):string?
+---@field destroy? fun(id:string):number?
+---@field samples? fun(db:GMMarket,key:string,lows:table):table,table,boolean
 ---@field search fun(mode:string):table?,string?
 ---@field lows fun(db:GMMarket,key:string,link:string):table<number,number>
 ---@field reference fun(id:string):GMReference
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field premium? table
+---@field commodity? number
+---@field available? number
 ---@field key string
 ---@field link string
 ---@field cost? number
@@ -47,3 +59,23 @@
 ---@field external? boolean
 ---@field reference? GMReference
 ---@field discount number
+
+---@class GMTradingPort
+---@field clock fun():number
+---@field cash fun():number
+---@field character fun():string
+---@field ready fun():boolean
+---@field requestQuote fun(id:number,quantity:number)
+---@field cancelQuote fun()
+---@field quoteTime fun():number
+---@field buyCommodity fun(id:number,quantity:number)
+---@field buy fun(id:number,price:number)
+---@field slot fun(bag:number,slot:number):table?
+---@field bags fun():table[]
+---@field deposit fun(item:table,duration:number):number?
+---@field post fun(item:table,duration:number,price:number,warning:boolean?):boolean?
+---@field dismiss fun()
+---@field query fun()
+---@field owned fun():table[]
+---@field cancelCost fun(id:number):number?
+---@field cancel fun(id:number)

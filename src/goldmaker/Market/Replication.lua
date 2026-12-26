@@ -24,7 +24,8 @@ function addon.replication()
             return nil, true
         end
         if
-            quantity ~= 1
+            not quantity
+            or quantity < 1
             or not cost
             or cost <= 0
             or (owner and owner ~= "")
@@ -36,8 +37,27 @@ function addon.replication()
         if not slot then
             return nil, true
         end
-        if slot == "" or slot == "INVTYPE_NON_EQUIP_IGNORE" then
-            return
+        if slot == "" or slot == "INVTYPE_NON_EQUIP_IGNORE" or quantity > 1 then
+            if not ah.GetItemKeyInfo or not ah.MakeItemKey then
+                return
+            end
+            local info = ah.GetItemKeyInfo(ah.MakeItemKey(id))
+            local _, link, _, _, _, _, _, stack, _, _, price = C_Item.GetItemInfo(id)
+            if not link or not stack then
+                return nil, true
+            end
+            if (info and not info.isCommodity) or (not info and stack <= 1) or cost % quantity ~= 0 then
+                return
+            end
+            return {
+                itemLink = link,
+                quantity = 1,
+                available = quantity,
+                buyoutAmount = cost / quantity,
+                vendor = price,
+                commodity = id,
+            },
+                false
         end
         local link = ah.GetReplicateItemLink(index)
         local price = addon.vendorPrice(link or id)

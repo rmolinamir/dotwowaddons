@@ -1,0 +1,194 @@
+local _, addon = ...
+local W = addon.widgets
+function addon.buildDetails(detail, rail)
+    local title = W.text(detail, 12, 12, 532, "GameFontNormalLarge")
+    local summary = W.text(detail, 12, 41, 532, "GameFontHighlight")
+    local evidence = W.text(detail, 12, 65, 532)
+    local note = W.text(detail, 12, 88, 532)
+    local action = W.text(rail, 10, 12, 125, "GameFontNormal")
+    local help = W.text(rail, 10, 42, 120)
+    help:SetWordWrap(true)
+    local footer = W.text(rail, 10, 248, 120)
+    footer:SetWordWrap(true)
+    return function(state)
+        local post = state.mode == "post"
+        local cancel = state.mode == "cancel"
+        local watch = state.mode == "dip" or state.mode == "destroy"
+        local sales = state.mode == "sales"
+        local vendor = state.mode == "vendor"
+        local suffix = state.mode == "suffix"
+        help:SetShown(not suffix and not post)
+        help:SetText(
+            sales and "Last 30 days in this market. Gross sale prices before fees."
+                or "Verify that a merchant accepts the item before buying."
+        )
+        action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
+        footer:SetText(
+            suffix and "Zero means no cap. Matches appear first."
+                or sales and "Undo removes only the latest manual entry."
+                or "Only profitable buyouts appear here."
+        )
+        if post then
+            action:SetText("Post buyout")
+            footer:SetText("")
+        elseif cancel then
+            action:SetText("My listings")
+            help:SetText("Canceling loses the deposit. Check the cancellation fee.")
+            footer:SetText("Refresh to query active auctions.")
+        elseif watch then
+            action:SetText(state.mode == "dip" and "Dip Watch" or "Disenchant")
+            help:SetText(
+                state.mode == "dip" and "Below TSM base market value after a 5% cut."
+                    or "TSM average material value after a 5% cut. Verify your skill."
+            )
+            footer:SetText("Estimates only. Prices can change.")
+        end
+        local selected = state.selected
+        local empty = state.message
+            or (
+                next(state.skipped) and "Refresh to restore skipped rows."
+                or sales and "No recorded sales."
+                or vendor and "No vendor deals found."
+                or watch and "No deals with available TSM estimates."
+                or "No suffix variants loaded."
+            )
+        if not selected and not sales and not addon.scan.show and state.message == addon.errors.no_search then
+            empty = "Click Full Scan to find gear across auctions."
+            summary:SetText("Or open an individual gear search in the auction house.")
+        else
+            summary:SetText("")
+        end
+        title:SetText(selected and selected.link or empty)
+        evidence:SetText("")
+        note:SetText("")
+        if selected then
+            if post then
+                action:SetText(selected.commodity and "Unit price" or "Post buyout")
+                summary:SetText(
+                    "Cost   "
+                        .. W.money(selected.cost)
+                        .. "     Suggested   "
+                        .. W.money(selected.value)
+                        .. "     Deposit   "
+                        .. W.money(selected.deposit)
+                )
+                evidence:SetText(
+                    selected.reason
+                        .. "     Estimated profit   "
+                        .. W.gain(selected.margin)
+                        .. "     Cash   "
+                        .. W.money(addon.trading:cash())
+                )
+                note:SetText(
+                    (
+                        "x"
+                        .. (selected.quantity or 1)
+                        .. "    "
+                        .. (selected.origin and "Matched " .. selected.origin .. " cost" or "Cost unknown")
+                    )
+                        .. "   •   Edit the buyout on the left. Profit uses the suggested price."
+                )
+            elseif cancel then
+                summary:SetText(
+                    "Buyout   " .. W.money(selected.value) .. "     Cancel fee   " .. W.money(selected.cost)
+                )
+                evidence:SetText(
+                    "Quantity "
+                        .. selected.quantity
+                        .. "     Auction #"
+                        .. selected.id
+                        .. "    Bid   "
+                        .. W.money(selected.bid)
+                )
+            elseif sales then
+                summary:SetText("Gross sale   " .. W.money(selected.value))
+                evidence:SetText(
+                    (selected.manual and "Manual entry" or "Owned auction")
+                        .. "   •   "
+                        .. selected.age
+                        .. " days ago"
+                )
+            else
+                summary:SetText(
+                    "Buy   "
+                        .. W.money(selected.cost)
+                        .. (vendor and "     Vendor   " or watch and "     TSM estimate   " or "     Median sale   ")
+                        .. W.money(selected.value)
+                        .. "     Profit   "
+                        .. W.gain(selected.margin)
+                )
+                if watch then
+                    local rate = selected.reference.rate
+                    evidence:SetText(
+                        (state.mode == "dip" and "TSM DBMarket" or "TSM Destroy")
+                            .. (rate and ("     Regional sale rate %.2f%%"):format(rate / 100) or "")
+                    )
+                    note:SetText("Base item estimate. Confirm the current price before spending.")
+                elseif suffix then
+                    evidence:SetText(
+                        ("Sales: %d    Prior days: %d    Median daily low: %s"):format(
+                            selected.sales,
+                            selected.days,
+                            W.money(selected.floor)
+                        )
+                    )
+                    local base = selected.reference.price
+                    if selected.premium and base then
+                        footer:SetText(
+                            ("Armor group %.2fx base from %d sales."):format(
+                                selected.premium.ratio / 10000,
+                                selected.premium.samples
+                            )
+                        )
+                    end
+                    note:SetText(
+                        (
+                            not selected.value and "Need 3 matching sales"
+                            or not selected.margin and "Neutral market: cut unknown"
+                            or "Includes 5% cut, excludes lost deposits"
+                        )
+                            .. (base and "    TSM base: " .. W.money(base) or "")
+                            .. (selected.external and "    AHDB asks" or "")
+                    )
+                else
+                    evidence:SetText(
+                        "Quantity: " .. selected.quantity .. "     Prices cover the whole listing."
+                    )
+                end
+            end
+        end
+        if selected and suffix and addon.scan.show and addon.scan.data then
+            local listed = addon.scan.data.counts[selected.key]
+            if listed then
+                evidence:SetText(evidence:GetText() .. "    Listed: " .. listed)
+            end
+        end
+        if selected and selected.commodity and not post then
+            note:SetText(
+                "Per unit   •   "
+                    .. selected.available
+                    .. " scanned at this price. Buy requests a fresh quote."
+            )
+        end
+        if selected and state.mode == "dip" then
+            local prev = selected.previousDay
+            if state.window == 1 then
+                prev = selected.previousHour
+            end
+            footer:SetText("Prior " .. state.window .. "h low: " .. W.money(prev))
+        end
+        if sales then
+            local book = addon.trading:history()
+            if book then
+                help:SetText(
+                    "Gross sales, 30 days.\n\nTracked posts: "
+                        .. (book.posted or 0)
+                        .. "\nLost deposits: "
+                        .. W.money(book.lost)
+                        .. "\nSale proceeds: "
+                        .. W.money(book.proceeds or 0)
+                )
+            end
+        end
+    end
+end

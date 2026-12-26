@@ -28,6 +28,13 @@ local function describe(e)
     if cost and e.floor then
         parts[#parts + 1] = ("%.0f%% of prior low median"):format(100 * cost / e.floor)
     end
+    if e.premium and base then
+        parts[#parts + 1] = ("armor group %.2fx (%d sales), indicative %s"):format(
+            e.premium.ratio / 10000,
+            e.premium.samples,
+            money(math.floor(base * e.premium.ratio / 10000))
+        )
+    end
     local margin = e.margin
     if e.value then
         parts[#parts + 1] = "median sold " .. money(e.value)
@@ -87,7 +94,46 @@ SLASH_GOLDMAKER2 = "/ahsniper"
 SlashCmdList.GOLDMAKER = function(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$")
     local mode, index = (msg or ""):match("^check (%a+) (%d+)$")
-    if (mode == "vendor" or mode == "suffix") and index then
+    if msg == "dip" or msg == "destroy" or msg == "bags" or msg == "owned" then
+        local state = addon.newPanelState()
+        state:refresh(msg == "bags" and "post" or msg == "owned" and "cancel" or msg)
+        print(
+            "goldmaker: " .. (state.selected and (#state.items .. " rows") or state.message or "No matches.")
+        )
+        for i = 1, math.min(#state.items, 5) do
+            local row = state.items[i]
+            local source = msg == "dip" and "DBMarket"
+                or msg == "destroy" and "Destroy"
+                or msg == "bags" and "Suggested"
+                or "Listed"
+            print(
+                ("%d. %s / %s %s / %s %s%s"):format(
+                    i,
+                    row.link,
+                    msg == "owned" and "Cancel fee" or "Cost",
+                    money(row.cost),
+                    source,
+                    money(row.value),
+                    row.deposit and (" / Deposit " .. money(row.deposit)) or ""
+                )
+            )
+        end
+        return
+    end
+    if msg == "ledger" then
+        local trade = addon.trading
+        local book = trade:history() or {}
+        return print(
+            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s"):format(
+                trade.bought,
+                money(trade.spent),
+                book.posted or 0,
+                money(book.proceeds or 0),
+                money(book.lost or 0)
+            )
+        )
+    end
+    if (mode == "dip" or mode == "destroy" or mode == "vendor" or mode == "suffix") and index then
         if not addon.scan.show then
             return print("Select scan results first.")
         end

@@ -4,10 +4,15 @@ local _, addon = ...
 function addon.newPanelState()
     local state = {
         mode = "suffix",
+        window = 1,
+        origin = "all",
         pageSize = 6,
+        duration = 3,
+        undercut = 0,
         minSales = 3,
         minROI = 60,
-        maxGold = 0,
+        maxBuy = 0,
+        maxPost = 0,
         skipped = {},
         items = {},
         page = 1,
@@ -16,14 +21,19 @@ function addon.newPanelState()
     function state:filter()
         local matches, others = {}, {}
         for _, item in ipairs(self.source or {}) do
-            if not self.skipped[item.key] then
+            if
+                not item.purchased
+                and not self.skipped[item.key]
+                and (self.mode ~= "post" or self.origin == "all" or (item.origin or "other") == self.origin)
+            then
                 local passes = self.mode ~= "suffix"
                     or (
                         item.roi
                         and item.roi >= self.minROI
                         and item.sales
                         and item.sales >= self.minSales
-                        and (self.maxGold == 0 or (item.cost and item.cost <= self.maxGold * 10000))
+                        and (self.maxPost == 0 or (item.value and item.value <= self.maxPost))
+                        and (self.maxBuy == 0 or (item.cost and item.cost <= self.maxBuy))
                     )
                 local section = passes and matches or others
                 section[#section + 1] = item
@@ -45,7 +55,17 @@ function addon.newPanelState()
     function state:refresh(mode)
         self.mode = mode or self.mode
         self.source, self.message, self.missing = {}, nil, 0
-        if self.mode == "sales" then
+        if self.mode == "post" then
+            self.source = addon.trading:bags(self.duration)
+            local prices = addon.scan.data and addon.scan.data.prices
+            for _, item in ipairs(self.source) do
+                addon.opportunities.prices.plan(item, addon.market(), prices, self.undercut)
+            end
+            self.message = "No eligible items in your bags."
+        elseif self.mode == "cancel" then
+            self.source = addon.trading:owned()
+            self.message = "No active buyouts."
+        elseif self.mode == "sales" then
             self.source = addon.saleHistory(addon.market())
         else
             local result, message = addon.results(self.mode)

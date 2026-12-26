@@ -3,22 +3,8 @@ local _, addon = ...
 -- Providers can independently supply daily asks, base-item statistics and vendor prices.
 ---@param sources GMProviders
 function addon.newOpportunities(sources)
-    local service = {}
-
-    ---@return GMOpportunity
-    function service.inspect(db, key, id, link, cost, cache)
-        local lows = sources.lows(db, key, link)
-        local sold, asks, external = addon.samples(db, key, lows)
-        local result = addon.evaluate(sold, asks, cost, db.house)
-        cache = cache or {}
-        cache[id] = cache[id] or sources.reference(id)
-        result.reference = cache[id]
-        result.external = external
-        result.link = link
-        result.key = key
-        result.cost = cost
-        return result
-    end
+    local service = { prices = addon.newPricing(sources) }
+    service.inspect = service.prices.estimate
 
     local function suffix(db, rows)
         local lowest, cache, results = {}, {}, {}

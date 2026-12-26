@@ -13,7 +13,7 @@ Open the [project guide](README.md) and the player guide under `docs/<name>/` be
 
 - Keep pricing in integer copper. Preserve the distinction between daily asks, confirmed sales and base-item references. Never infer a sale from a missing auction.
 - Pass optional providers to the application at startup. Keep unavailable values unknown. Test each integration when it is absent, unavailable and returning a result.
-- Keep the panel and slash commands on the shared presentation model. Keep execution of trades in the player's auction tool.
+- Keep the panel and slash commands on the shared presentation model. Only submit a transaction from the visible confirmation button. Keep slash commands, scroll handlers, timers and event callbacks free of trade submission. Inject pricing and trading ports at startup, and use a fake trading adapter in browser tests.
 - For visible changes, consult the [design references](docs/goldmaker/README.md#design-references-for-future-revisions). Distinguish a design preview, simulated tests and a real Forever run in your report.
 
 ## Checks

@@ -1,17 +1,57 @@
 local _, addon = ...
 addon.opportunities = addon.newOpportunities({
     lows = addon.externalLows,
+    samples = addon.samples,
+    group = addon.armorGroup,
+    destroy = addon.destroyReference,
     reference = addon.baseReference,
     vendor = addon.vendorPrice,
     search = addon.search,
 })
 local events = CreateFrame("Frame")
+local function schedule()
+    local trade = addon.trading
+    local active = addon.scan.busy or trade.pending or trade.review
+    events:SetScript("OnUpdate", active and function()
+        addon.scan:tick()
+        trade:tick()
+    end or nil)
+end
+function addon.tradeChanged()
+    schedule()
+    addon.updateTrade()
+end
+addon.trading = addon.newTrading(
+    addon.blizzardTrading(),
+    function()
+        return addon.market()
+    end,
+    addon.tradeChanged,
+    function(q)
+        addon.scan:purchased(q)
+    end
+)
+local tradeEvents = {
+    "COMMODITY_PRICE_UPDATED",
+    "COMMODITY_PURCHASED",
+    "COMMODITY_PURCHASE_FAILED",
+    "COMMODITY_PRICE_UNAVAILABLE",
+    "AUCTION_HOUSE_PURCHASE_COMPLETED",
+    "AUCTION_HOUSE_SHOW_ERROR",
+    "AUCTION_HOUSE_POST_ERROR",
+    "AUCTION_HOUSE_AUCTION_CREATED",
+    "AUCTION_CANCELED",
+    "AUCTION_HOUSE_AUCTIONS_EXPIRED",
+}
+for _, event in ipairs(tradeEvents) do
+    events:RegisterEvent(event)
+end
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
 events:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 events:RegisterEvent("OWNED_AUCTIONS_UPDATED")
-events:SetScript("OnEvent", function(self, event, key)
+events:SetScript("OnEvent", function(self, event, key, extra)
     if event == "REPLICATE_ITEM_LIST_UPDATE" then
         return addon.scan:received()
     end
@@ -28,7 +68,9 @@ events:SetScript("OnEvent", function(self, event, key)
             and Enum.AuctionStatus
             and Enum.AuctionStatus.Sold
         then
-            addon.recordOwned(C_AuctionHouse.GetOwnedAuctions(), Enum.AuctionStatus.Sold)
+            local rows = C_AuctionHouse.GetOwnedAuctions()
+            addon.recordOwned(rows, Enum.AuctionStatus.Sold)
+            addon.trading:settle(rows, Enum.AuctionStatus.Sold)
             addon.invalidatePanel()
         end
         return
@@ -45,12 +87,15 @@ events:SetScript("OnEvent", function(self, event, key)
                 addon.observe(db, ah.GetItemSearchResultInfo(key, i))
             end
         end
-    else
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        addon.trading:close()
         addon.house = nil
         addon.scan:close()
         self:SetScript("OnUpdate", nil)
         addon.lastKey = nil
         addon.auctionWindow(false)
+    else
+        addon.trading:event(event, key, extra)
     end
 end)
 
@@ -58,7 +103,5 @@ addon.scan = addon.newScanner(function()
     return addon.replication()
 end, function(refresh)
     addon.scanChanged(refresh)
-    events:SetScript("OnUpdate", addon.scan.busy and function()
-        addon.scan:tick()
-    end or nil)
+    schedule()
 end)

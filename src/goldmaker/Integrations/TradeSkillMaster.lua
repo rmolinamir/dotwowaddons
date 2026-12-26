@@ -13,3 +13,7 @@ end
 function addon.baseReference(id)
     return { price = tsm(id, "dbmarket"), rate = tsm(id, "10000 * dbregionsalerate") }
 end
+
+function addon.destroyReference(id)
+    return tsm(id, "destroy")
+end

@@ -13,7 +13,7 @@ function GoldmakerRead(tag)
     for _,c in ipairs({f:GetChildren()}) do if c:IsShown() then visit(c) end end
   end
   for _,f in ipairs({UIParent:GetChildren()}) do
-    if f:IsShown() and math.abs(f:GetWidth()-730)<1 and math.abs(f:GetHeight()-457)<1 then visit(f) end
+    if f:IsShown() and math.abs(f:GetWidth()-730)<1 and math.abs(f:GetHeight()-500)<1 then visit(f) end
   end
   print("GM_BEGIN"..tag,table.concat(lines," ~ "),"GM_END"..tag)
 end`.replace(/\s+/g,' ');
@@ -67,7 +67,7 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
     const box = await canvas.boundingBox();
     const scale = Math.min(box.width / 2560, box.height / 1440);
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-    return { cx, cy, scale, x:cx+(1280-730-18)*scale, y:cy-457*scale/2 };
+    return { cx, cy, scale, x:cx+(1280-730-18)*scale, y:cy-500*scale/2 };
   }
   async function click(dx,dy) {
     const {x,y,scale} = await geometry();
@@ -78,7 +78,7 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
     const path=info.outputPath(name+'.png');
     await page.mouse.move(10,10);
     await page.waitForTimeout(800); // allow streamed textures to settle
-    await page.screenshot({path,clip:{x:x-5,y:y-5,width:730*scale+10,height:457*scale+10}});
+    await page.screenshot({path,clip:{x:x-5,y:y-5,width:730*scale+10,height:500*scale+10}});
     await info.attach(name,{path,contentType:'image/png'});
   }
   await test.step('Load unmodified ZIP and check empty state', async () => {
@@ -133,13 +133,37 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
   });
   await test.step('Scan multiple items and recheck a selected buyout', async () => {
     await click(520,30);
-    await expect.poll(read, {timeout:30000}).toContain('Scanned 3 listings');
+    await expect.poll(read, {timeout:30000}).toContain('Scanned 4 listings');
     const vendor=await read();
     expect(vendor).toContain('Travel Boots of the Bear');
     expect(vendor).toContain('Lunar Wand of the Eagle');
     await click(420,431);
     expect(await read()).toContain('Price confirmed');
     await capture('scan');
+    await click(335,431);
+    await capture('buy');
+    await click(300,357);
+    expect(await read()).toContain('Bought 0');
+    await click(335,431);
+    await click(125,357);
+    expect(await read()).toContain('Bought 1');
+    await click(70,470);
+    expect(await read()).toContain('TSM DBMarket');
+    await capture('dip');
+    await click(335,431);
+    await click(125,357);
+    expect(await read()).toContain('Bought 2');
+    await click(162,470);
+    expect(await read()).toContain('TSM Destroy');
+    await click(270,470);
+    await capture('post');
+    await click(335,431);
+    await click(125,357);
+    expect(await read()).toContain('Auction posted');
+    await click(370,470);
+    await click(335,431);
+    await click(125,357);
+    expect(await read()).toContain('Auction canceled');
     await click(310,30);
     expect(await read()).toContain('435%');
     await click(82,399);

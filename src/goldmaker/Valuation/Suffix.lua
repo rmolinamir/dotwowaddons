@@ -38,6 +38,27 @@ function addon.evaluate(sold, asks, cost, house)
     }
 end
 
+function addon.premiums(db)
+    local groups = {}
+    for _, history in pairs(db.items) do
+        for _, sale in pairs(history.sales) do
+            if sale.group and sale.base and sale.base > 0 then
+                groups[sale.group] = groups[sale.group] or {}
+                local list = groups[sale.group]
+                list[#list + 1] = math.floor(sale.price * 10000 / sale.base)
+            end
+        end
+    end
+    local model = {}
+    for group, list in pairs(groups) do
+        local ratio = median(list)
+        if ratio then
+            model[group] = { ratio = ratio, samples = #list }
+        end
+    end
+    return model
+end
+
 function addon.rank(a, b)
     local am, bm = a.margin or 0, b.margin or 0
     if am ~= bm then

@@ -7,6 +7,7 @@ function addon.newScanner(provider, changed)
     local job, pending, nextRequest, nextCheck
     local function notify(message, refresh)
         scan.checked = nil
+        scan.quote = nil
         scan.message = message
         changed(refresh)
         return message
@@ -17,6 +18,7 @@ function addon.newScanner(provider, changed)
     end
     function scan:close()
         self.checked = nil
+        self.quote = nil
         job, pending, self.busy, self.data, self.message, self.show = nil, nil, nil, nil, nil, nil
     end
     function scan:start()
@@ -46,6 +48,10 @@ function addon.newScanner(provider, changed)
             index = 0,
             missing = 0,
             vendor = {},
+            dip = {},
+            destroy = {},
+            prices = {},
+            counts = {},
             suffix = {},
             cache = {},
         }
@@ -84,7 +90,7 @@ function addon.newScanner(provider, changed)
             return
         end
         local gain = addon.vendorProfit(row, row.vendor)
-        if gain then
+        if gain and not row.commodity then
             j.vendor[#j.vendor + 1] = addon.present({
                 key = tostring(index),
                 link = link,
@@ -95,7 +101,12 @@ function addon.newScanner(provider, changed)
                 discount = 0,
             })
         end
-        local key = addon.variant(link)
+        local key = addon.tradeKey(link)
+        j.counts[key] = (j.counts[key] or 0) + 1
+        if row.commodity and j.lowest[key] and j.lowest[key].buyoutAmount == cost then
+            j.lowest[key].available = j.lowest[key].available + row.available
+            return
+        end
         if key and (not j.lowest[key] or j.lowest[key].buyoutAmount > cost) then
             if not j.lowest[key] then
                 j.keys[#j.keys + 1] = key
@@ -104,10 +115,20 @@ function addon.newScanner(provider, changed)
         end
     end
     local function finish(j)
-        for _, list in ipairs({ j.vendor, j.suffix }) do
+        addon.recordDips(addon.market(), j.dip, GetServerTime())
+        for _, list in ipairs({ j.vendor, j.suffix, j.dip, j.destroy }) do
             table.sort(list, addon.rank)
         end
-        scan.data = { vendor = j.vendor, suffix = j.suffix, missing = j.missing, count = j.count }
+        scan.data = {
+            dip = j.dip,
+            destroy = j.destroy,
+            prices = j.prices,
+            counts = j.counts,
+            vendor = j.vendor,
+            suffix = j.suffix,
+            missing = j.missing,
+            count = j.count,
+        }
         scan.show = true
         job, scan.busy = nil, nil
         notify(("Scanned %d listings. %d incomplete."):format(j.count, j.missing), true)
@@ -180,19 +201,41 @@ function addon.newScanner(provider, changed)
             end
             local row = j.lowest[key]
             j.lowest[key] = nil
+            j.prices[key] = row.buyoutAmount
+            addon.opportunities.prices.watch(db, row, j.cache, j)
+            if row.commodity then
+                local gain = addon.vendorProfit(row, row.vendor)
+                if gain then
+                    j.vendor[#j.vendor + 1] = addon.present({
+                        key = key,
+                        link = row.itemLink,
+                        commodity = row.commodity,
+                        available = row.available,
+                        cost = row.buyoutAmount,
+                        value = row.vendor,
+                        margin = gain,
+                        discount = 0,
+                    })
+                end
+            end
             local _, id = addon.observe(db, row)
-            j.suffix[#j.suffix + 1] = addon.present(
-                addon.opportunities.inspect(db, key, id, row.itemLink, row.buyoutAmount, j.cache)
-            )
+            if id then
+                j.suffix[#j.suffix + 1] = addon.present(
+                    addon.opportunities.inspect(db, key, id, row.itemLink, row.buyoutAmount, j.cache)
+                )
+            end
         end
         notify("Valued " .. #j.suffix .. " variants")
     end
 
-    function scan:check(item)
+    function scan:check(item, onQuote)
         if self.busy then
             return self.message
         end
-        if not item or not self.show then
+        if item and item.commodity then
+            return notify("Use Buy for a live quote.")
+        end
+        if not item or not addon.house or item.purchased then
             return notify("Select a scan result first.")
         end
         local api = provider()
@@ -204,7 +247,7 @@ function addon.newScanner(provider, changed)
         if (nextCheck and now < nextCheck) or (api.ready and not api.ready()) then
             return notify("Retry shortly.")
         end
-        pending = { api = api, item = item, id = id, start = now }
+        pending = { api = api, item = item, id = id, start = now, onQuote = onQuote }
         self.busy = true
         nextCheck = now + 1
         notify("Checking listing...")
@@ -220,25 +263,101 @@ function addon.newScanner(provider, changed)
             return
         end
         local variant = addon.variant(p.item.link)
-        local result = "Price not confirmed. Check auctions."
-        for _, row in ipairs(p.api.results(key)) do
-            if
-                row.itemLink
+        local function matches(row)
+            return row.itemLink
                 and not row.containsOwnerItem
                 and not row.containsAccountItem
                 and row.quantity == 1
                 and row.buyoutAmount == p.item.cost
+                and row.buyoutAmount > 0
                 and addon.variant(row.itemLink) == variant
-                and (variant or row.itemLink == p.item.link)
-            then
+                and (variant ~= nil or row.itemLink == p.item.link)
+        end
+        local quote
+        local rows = p.api.results(key)
+        local result = "Price not confirmed. Check auctions."
+        for _, row in ipairs(rows) do
+            if matches(row) then
                 result = "Price confirmed. Verify before buying."
-                break
+                if
+                    row.auctionID
+                    and row.auctionID > 0
+                    and row.containsOwnerItem == false
+                    and row.containsAccountItem == false
+                then
+                    local id, link = row.auctionID, row.itemLink
+                    quote = {
+                        item = p.item,
+                        id = id,
+                        price = row.buyoutAmount,
+                        link = link,
+                        expires = GetServerTime() + 15,
+                        valid = function()
+                            for _, live in ipairs(p.api.results(key)) do
+                                if
+                                    live.auctionID == id
+                                    and live.itemLink == link
+                                    and live.containsOwnerItem == false
+                                    and live.containsAccountItem == false
+                                    and matches(live)
+                                then
+                                    return true
+                                end
+                            end
+                            return false
+                        end,
+                    }
+                    break
+                end
             end
         end
+        if quote then
+            for _, other in ipairs(rows) do
+                if
+                    other.auctionID ~= quote.id
+                    and not other.containsOwnerItem
+                    and not other.containsAccountItem
+                    and other.quantity == 1
+                    and other.buyoutAmount
+                    and other.buyoutAmount > 0
+                    and other.itemLink
+                    and addon.tradeKey(other.itemLink) == addon.tradeKey(quote.link)
+                then
+                    quote.competitor = math.min(quote.competitor or other.buyoutAmount, other.buyoutAmount)
+                end
+            end
+        end
+        if p.onQuote and not quote then
+            result = "No verified buyout. Retry."
+        end
+        self.quote = quote
         pending, self.busy = nil, nil
         scan.checked = p.item
         scan.message = result
         changed(false)
+        if quote and p.onQuote then
+            p.onQuote(quote)
+        end
+    end
+    function scan:purchased(q)
+        local data = self.data
+        self.quote, self.checked = nil, nil
+        if not data then
+            return
+        end
+        local key = addon.tradeKey(q.link)
+        if data.prices[key] == q.quote.item.cost then
+            data.prices[key] = q.quote.competitor
+        end
+        for _, list in ipairs({ data.suffix, data.dip, data.destroy, data.vendor }) do
+            for i, row in ipairs(list) do
+                if row.cost == q.quote.item.cost and addon.tradeKey(row.link) == key then
+                    row.purchased = true
+                    table.remove(list, i)
+                    break
+                end
+            end
+        end
     end
     return scan
 end

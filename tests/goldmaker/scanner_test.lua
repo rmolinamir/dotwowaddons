@@ -42,6 +42,9 @@ function ah.GetReplicateItemLink(i)
     return sample[i + 1][1] or nil
 end
 function C_Item.GetItemInfoInstant(i)
+    if type(i) == "string" then
+        return 123, nil, nil, "INVTYPE_HEAD"
+    end
     return i, nil, nil, sample[i][6] or "INVTYPE_HEAD"
 end
 local ready = false
@@ -124,3 +127,39 @@ run("scan", "Waiting")
 frame:OnEvent("AUCTION_HOUSE_CLOSED")
 frame:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
 assert(not scan.busy and not scan.show and not scan.data and not frame.OnUpdate)
+
+-- One purchase must not leave a second copy of that listing in another strategy.
+local purchased = { link = wolf, cost = 15 }
+local variant = addon.variant(wolf)
+scan.data = {
+    prices = { [variant] = 15 },
+    vendor = { purchased },
+    suffix = { { link = wolf, cost = 15 } },
+    dip = { { link = wolf, cost = 15 } },
+    destroy = {},
+}
+scan:purchased({ link = wolf, quote = { item = purchased, competitor = 23 } })
+assert(
+    scan.data.prices[variant] == 23
+        and #scan.data.vendor == 0
+        and #scan.data.dip == 0
+        and #scan.data.suffix == 0
+)
+-- The replication feed gives a stack total. Show an exact unit price only.
+function ah.GetReplicateItemInfo()
+    return nil, nil, 4, nil, nil, nil, nil, nil, nil, 100, nil, nil, nil, nil, nil, 0, 42
+end
+function ah.MakeItemKey(id)
+    return { itemID = id }
+end
+function ah.GetItemKeyInfo()
+    return { isCommodity = true }
+end
+function C_Item.GetItemInfoInstant()
+    return 42, nil, nil, ""
+end
+function C_Item.GetItemInfo()
+    return "Cloth", "item:42", nil, nil, nil, nil, nil, 20, nil, nil, 12
+end
+local mat = addon.replication().read(0)
+assert(mat.buyoutAmount == 25 and mat.available == 4 and mat.commodity == 42)

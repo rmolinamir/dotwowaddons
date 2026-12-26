@@ -3,7 +3,7 @@ local W = addon.widgets
 local panel, launcher
 local state = addon.newPanelState()
 local function build()
-    local f = W.box(UIParent, nil, nil, 730, 457, true)
+    local f = W.box(UIParent, nil, nil, 730, 500, true)
     f:SetPoint("RIGHT", UIParent, "RIGHT", -18, 0)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
@@ -23,18 +23,14 @@ local function build()
     local rail = W.box(f, 13, 53, 142, 364)
     local detail = W.box(f, 159, 53, 557, 114)
     local list = W.box(f, 159, 170, 557, 247)
-    local title = W.text(detail, 12, 12, 532, "GameFontNormalLarge")
-    local summary = W.text(detail, 12, 41, 532, "GameFontHighlight")
-    local evidence = W.text(detail, 12, 65, 532)
-    local note = W.text(detail, 12, 88, 532)
-    local status = W.text(f, 20, 428, 360)
+    local details = addon.buildDetails(detail, rail)
+    local status = W.text(f, 20, 428, 276)
     local headings = {}
     for i, x in ipairs({ 17, 241, 359, 489 }) do
         headings[i] = W.text(list, x, 10, i == 4 and 58 or 108, "GameFontNormal")
     end
     local page = W.text(list, 240, 218, 90)
     local rows, tabs = {}, {}
-    local action = W.text(rail, 10, 12, 125, "GameFontNormal")
     local filters = CreateFrame("Frame", nil, rail)
     filters:SetAllPoints()
     local fields = {}
@@ -44,108 +40,100 @@ local function build()
         box:SetText(tostring(state[key]))
         fields[key] = box
     end
-    field("maxGold", "Max gold (0 = any)", 40)
-    field("minROI", "Min profit (%)", 92)
-    field("minSales", "Min sales", 144)
-    local help = W.text(rail, 10, 42, 120)
-    help:SetWordWrap(true)
-    local footer = W.text(rail, 10, 248, 120)
-    footer:SetWordWrap(true)
-    local previous, nextPage, skip, undo, record, scanButton, scope, check
+    local function limit(label, y)
+        W.text(filters, 10, y, 122):SetText(label)
+        local g = W.number(filters, 10, y + 15, 48, 5)
+        local s = W.number(filters, 60, y + 15, 34, 2)
+        local c = W.number(filters, 96, y + 15, 34, 2)
+        for _, box in ipairs({ g, s, c }) do
+            box:SetText("0")
+        end
+        return function()
+            g:ClearFocus()
+            s:ClearFocus()
+            c:ClearFocus()
+            return (tonumber(g:GetText()) or 0) * 10000
+                + (tonumber(s:GetText()) or 0) * 100
+                + (tonumber(c:GetText()) or 0)
+        end
+    end
+    local buyCap = limit("Buy cap   g / s / c", 34)
+    local postCap = limit("Resale cap   g / s / c", 78)
+    field("minROI", "Min profit (%)", 122)
+    field("minSales", "Min sales", 166)
+    local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
+    local totals = W.text(f, 432, 466, 278, "GameFontNormalSmall")
+    f.dialog = addon.tradeDialog(f)
     local progress = W.text(rail, 10, 304, 122, "GameFontNormalSmall")
     progress:SetWordWrap(true)
     function f:ScanStatus()
         local scan = addon.scan
+        local trade = addon.trading
+        local inventory = state.mode == "post" or state.mode == "cancel"
+        local offers = not inventory and state.mode ~= "sales"
+        local cash = trade:cash()
+        local share = cash
+            and cash > 0
+            and state.selected
+            and offers
+            and state.selected.cost
+            and state.selected.cost * 100 / cash
+        totals:SetText(
+            "Bought "
+                .. trade.bought
+                .. "   Spent "
+                .. W.money(trade.spent)
+                .. (share and ("   %.1f%% of cash"):format(share) or "")
+        )
+        buy:SetShown(state.mode ~= "sales")
+        buy:SetText(state.mode == "post" and "Post" or state.mode == "cancel" and "Cancel" or "Buy")
+        buy:SetEnabled(
+            not trade.pending
+                and not scan.busy
+                and state.selected ~= nil
+                and addon.house ~= nil
+                and (inventory or state.selected.quantity == 1)
+        )
+        scanButton:SetEnabled(not trade.pending)
         scanButton:SetText(scan.busy and "Stop" or "Full Scan")
-        scope:SetShown(scan.data ~= nil and state.mode ~= "sales")
+        scope:SetShown(scan.data ~= nil and offers)
         scope:SetText(scan.show and "Last search" or "Scan results")
-        check:SetShown(scan.show == true and state.mode ~= "sales")
-        check:SetEnabled(not scan.busy and state.selected ~= nil)
+        local commodity = offers and state.selected and state.selected.commodity
+        quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
+        quantity:SetShown(commodity ~= nil and commodity ~= false)
+        check:SetShown(offers and not commodity)
+        check:SetEnabled(not trade.pending and not scan.busy and state.selected ~= nil)
         progress:SetText(
-            scan.checked and scan.checked ~= state.selected and "Select a deal and click Check."
+            trade.message
+                or scan.checked and scan.checked ~= state.selected and "Select a deal and click Check."
                 or scan.message
                 or "Full Scan finds gear across auctions."
         )
     end
+    local window, origin
     local function render()
-        local vendor = state.mode == "vendor"
+        local post = state.mode == "post"
+        local cancel = state.mode == "cancel"
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
         for mode, tab in pairs(tabs) do
             tab:SetEnabled(mode ~= state.mode)
         end
         filters:SetShown(suffix)
-        help:SetShown(not suffix)
-        help:SetText(
-            sales and "Last 30 days in this market. Gross sale prices before fees."
-                or "Verify that a merchant accepts the item before buying."
-        )
-        action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
-        footer:SetText(
-            suffix and "Matches appear first. Other variants stay visible for review."
-                or sales and "Undo removes only the latest manual entry."
-                or "Only profitable buyouts appear here."
-        )
+        postControls:SetShown(post)
+        if post then
+            postControls:display(state.selected)
+        end
         local selected = state.selected
-        local empty = state.message
-            or (
-                next(state.skipped) and "Refresh to restore skipped rows."
-                or sales and "No recorded sales."
-                or vendor and "No vendor deals found."
-                or "No suffix variants loaded."
-            )
-        if not selected and not sales and not addon.scan.show and state.message == addon.errors.no_search then
-            empty = "Click Full Scan to find gear across auctions."
-            summary:SetText("Or open an individual gear search in the auction house.")
-        else
-            summary:SetText("")
-        end
-        title:SetText(selected and selected.link or empty)
-        evidence:SetText("")
-        note:SetText("")
-        if selected then
-            if sales then
-                summary:SetText("Gross sale   " .. W.money(selected.value))
-                evidence:SetText(
-                    (selected.manual and "Manual entry" or "Owned auction")
-                        .. "   •   "
-                        .. selected.age
-                        .. " days ago"
-                )
-            else
-                summary:SetText(
-                    "Buy   "
-                        .. W.money(selected.cost)
-                        .. (vendor and "     Vendor   " or "     Median sale   ")
-                        .. W.money(selected.value)
-                        .. "     Profit   "
-                        .. W.gain(selected.margin)
-                )
-                if suffix then
-                    evidence:SetText(
-                        ("Sales: %d    Prior days: %d    Median daily low: %s"):format(
-                            selected.sales,
-                            selected.days,
-                            W.money(selected.floor)
-                        )
-                    )
-                    local base = selected.reference.price
-                    note:SetText(
-                        (
-                            not selected.value and "Need 3 matching sales"
-                            or not selected.margin and "Neutral market: cut unknown"
-                            or "Includes 5% cut, excludes lost deposits"
-                        ) .. (base and "    TSM base: " .. W.money(base) or "")
-                    )
-                else
-                    evidence:SetText(
-                        "Quantity: " .. selected.quantity .. "     Prices cover the whole listing."
-                    )
-                end
-            end
-        end
+        details(state)
+        window:SetShown(state.mode == "dip")
+        window:SetText("History " .. state.window .. "h")
+        origin:SetShown(post)
+        origin:SetText("From: " .. state.origin)
         f:ScanStatus()
-        local labels = sales and { "Item", "Source", "Gross sale", "Age" }
+        local labels = post and { "Item", "Cost", "Suggested", "ROI" }
+            or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
+            or sales and { "Item", "Source", "Gross sale", "Age" }
             or { "Item", "Buyout", "Profit", "ROI" }
         for i, label in ipairs(labels) do
             headings[i]:SetText(label)
@@ -158,9 +146,19 @@ local function build()
             if item then
                 row.name:SetText(item.link)
                 row.price:SetText(sales and (item.manual and "Manual" or "Auto") or W.money(item.cost))
-                row.profit:SetText(sales and W.money(item.value) or W.gain(item.margin))
+                if cancel then
+                    row.price:SetText(W.money(item.value))
+                end
+                row.profit:SetText(
+                    cancel and W.money(item.cost)
+                        or (post or sales) and W.money(item.value)
+                        or W.gain(item.margin)
+                )
                 row.roi:SetText(
-                    sales and (item.age .. "d") or item.roi and ("%.0f%%"):format(item.roi) or "—"
+                    cancel and W.money(item.bid)
+                        or sales and (item.age .. "d")
+                        or item.roi and ("%.0f%%"):format(item.roi)
+                        or "—"
                 )
                 row.mark:SetShown(index <= state.matches and suffix)
                 row.bg:SetShown(item == selected)
@@ -176,13 +174,17 @@ local function build()
         skip:SetEnabled(selected ~= nil)
         undo:SetShown(sales)
         undo:SetEnabled(selected ~= nil and selected.undoable == true)
-        local context = sales and "My sales" or addon.scan.show and "Scan results" or "Latest item search"
+        local context = post and "Bags"
+            or cancel and "Active"
+            or sales and "My sales"
+            or addon.scan.show and "Scan results"
+            or "Latest item search"
         status:SetText(
             context
-                .. "    •    "
+                .. "  •  "
                 .. #state.items
                 .. " rows"
-                .. (suffix and "    •    " .. state.matches .. " match filters" or "")
+                .. (suffix and "  •  " .. state.matches .. " match filters" or "")
                 .. (state.missing > 0 and "    •    " .. state.missing .. " incomplete" or "")
         )
     end
@@ -203,6 +205,7 @@ local function build()
         )
     end
     scanButton = W.button(f, 465, 18, 116, "Full Scan", function()
+        addon.trading.message = nil
         if addon.scan.busy then
             addon.scan:stop()
         else
@@ -217,9 +220,61 @@ local function build()
         f:Refresh()
     end)
     check = W.button(f, 377, 419, 90, "Check", function()
+        addon.trading.message = nil
         addon.scan:check(state.selected)
     end)
+    buy = W.button(f, 298, 419, 75, "Buy", function()
+        local item, mode = state.selected, state.mode
+        local trade = addon.trading
+        if not item or not addon.house or trade.pending or trade.review or addon.scan.busy then
+            return
+        end
+        if mode == "post" then
+            return trade:post(item, state.duration, postControls:price())
+        end
+        if mode == "cancel" then
+            return trade:cancel(item)
+        end
+        trade.message = nil
+        if item.commodity then
+            return trade:quote(item, tonumber(quantity:GetText()), mode)
+        end
+        local checked = addon.scan.quote
+        if checked and checked.item == item and checked.expires > GetServerTime() then
+            addon.scan.quote = nil
+            return trade:buy(checked, mode)
+        end
+        addon.scan:check(item, function(quote)
+            if
+                f:IsShown()
+                and not f.editor:IsShown()
+                and state.selected == item
+                and state.mode == mode
+                and addon.house
+            then
+                trade:buy(quote, mode)
+            end
+        end)
+    end)
+    for i, mode in ipairs({ "dip", "destroy", "post", "cancel" }) do
+        tabs[mode] = W.button(
+            f,
+            18 + (i - 1) * 102,
+            458,
+            100,
+            ({ "Dip Watch", "Disenchant", "Post", "Cancel" })[i],
+            function()
+                if mode == "cancel" then
+                    addon.trading:query()
+                end
+                f:Refresh(mode)
+            end
+        )
+    end
     W.button(f, 587, 18, 95, "Refresh", function()
+        if state.mode == "cancel" then
+            addon.trading:query()
+        end
         f:Refresh()
     end)
     W.button(filters, 10, 214, 110, "Apply", function()
@@ -227,6 +282,7 @@ local function build()
             state[key] = tonumber(box:GetText()) or 0
             box:ClearFocus()
         end
+        state.maxBuy, state.maxPost = buyCap(), postCap()
         state.minSales = math.max(3, state.minSales)
         fields.minSales:SetText(tostring(state.minSales))
         state:filter()
@@ -271,63 +327,8 @@ local function build()
         state:select(state.page * state.pageSize + 1)
         render()
     end)
-    local editor = W.box(f, 0, 0, 730, 457, false)
-    f.editor = editor
-    editor:SetFrameLevel(f:GetFrameLevel() + 12)
-    local surface = editor:CreateTexture(nil, "BORDER")
-    surface:SetPoint("TOPLEFT", 5, -5)
-    surface:SetPoint("BOTTOMRIGHT", -5, 5)
-    surface:SetColorTexture(0.055, 0.045, 0.04, 1)
-    editor:EnableMouse(true)
-    editor:Hide()
-    W.text(editor, 48, 70, 620, "GameFontNormalLarge"):SetText("Record a missing sale")
-    local target = W.text(editor, 48, 113, 620, "GameFontHighlightLarge")
-    W.text(editor, 48, 157, 620)
-        :SetText(
-            "Only enter a completed sale that is missing from My sales. Enter the gross price before fees."
-        )
-    W.text(editor, 48, 200, 120, "GameFontNormal"):SetText("Gold")
-    W.text(editor, 200, 200, 90, "GameFontNormal"):SetText("Silver")
-    W.text(editor, 320, 200, 90, "GameFontNormal"):SetText("Copper")
-    local gold = W.number(editor, 48, 224, 120, 7)
-    local silver = W.number(editor, 200, 224, 90, 2)
-    local copper = W.number(editor, 320, 224, 90, 2)
-    local hint = W.text(editor, 48, 269, 620)
-    local pending
-    record = W.button(f, 471, 419, 136, "Record sale", function()
-        pending = state.selected
-        if not pending then
-            return
-        end
-        target:SetText(pending.link)
-        for _, box in ipairs({ gold, silver, copper }) do
-            box:SetText("")
-        end
-        hint:SetText("Record in " .. addon.market().house .. " for today.")
-        editor:Show()
-        gold:SetFocus()
-    end)
-    W.button(editor, 48, 308, 100, "Save", function()
-        local amount = (tonumber(gold:GetText()) or 0) * 10000
-            + (tonumber(silver:GetText()) or 0) * 100
-            + (tonumber(copper:GetText()) or 0)
-        if amount <= 0 or amount > 100000000000 then
-            hint:SetText("Enter a positive sale price up to 10,000,000 gold.")
-            return
-        end
-        if not pending then
-            return
-        end
-        addon.manualSale(addon.market(), pending.key, amount, pending.link)
-        pending = nil
-        editor:Hide()
-        f:Refresh("sales")
-    end)
-    W.button(editor, 158, 308, 100, "Cancel", function()
-        pending = nil
-        editor:Hide()
-        f:Refresh()
-    end)
+    local editor
+    editor, record = addon.saleEditor(f, state)
     skip = W.button(f, 615, 419, 92, "Skip", function()
         state:skip()
         render()
@@ -338,8 +339,72 @@ local function build()
             f:Refresh()
         end
     end)
+    quantityLabel = W.text(rail, 10, 160, 120, "GameFontNormal")
+    quantityLabel:SetText("Quantity")
+    quantity = W.number(rail, 10, 180, 110, 6)
+    quantity:SetText("1")
+    postControls = addon.postControls(rail, state, function(mode)
+        f:Refresh(mode)
+    end)
+    window = W.button(rail, 10, 119, 122, "History 1h", function()
+        state.window = state.window == 1 and 24 or 1
+        render()
+    end)
+    local nextOrigin = {
+        all = "suffix",
+        suffix = "dip",
+        dip = "vendor",
+        vendor = "destroy",
+        destroy = "other",
+        other = "all",
+    }
+    origin = W.button(rail, 10, 237, 122, "From: all", function()
+        state.origin = nextOrigin[state.origin]
+        state:filter()
+        render()
+    end)
+    function f:TradeChanged()
+        local trade = addon.trading
+        self.dialog:showReview(trade.review)
+        if
+            not trade.review
+            and not trade.pending
+            and (
+                state.mode == "post"
+                or state.mode == "cancel"
+                or (state.selected and state.selected.purchased)
+            )
+        then
+            if state.selected and state.selected.purchased then
+                state:filter()
+                render()
+            else
+                self:Refresh()
+            end
+        else
+            self:ScanStatus()
+        end
+    end
+    if list.EnableMouseWheel then
+        list:EnableMouseWheel(true)
+        list:SetScript("OnMouseWheel", function(_, delta)
+            if f.dialog:IsShown() or editor:IsShown() or not state.selected then
+                return
+            end
+            for i, row in ipairs(state.items) do
+                if row == state.selected then
+                    state:select(math.max(1, math.min(#state.items, i + (delta > 0 and -1 or 1))))
+                    render()
+                    break
+                end
+            end
+        end)
+    end
     f:SetScript("OnHide", function()
-        pending = nil
+        if addon.trading.review or (addon.trading.pending and addon.trading.pending.kind == "Quote") then
+            addon.trading:fail("Review closed.")
+        end
+        f.dialog:Hide()
         editor:Hide()
         f:SetScript("OnUpdate", nil)
         state:clear()
@@ -410,7 +475,7 @@ function addon.auctionWindow(open)
 end
 
 function addon.scanChanged(refresh)
-    if panel and panel:IsShown() and not panel.editor:IsShown() then
+    if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         if refresh then
             panel:Refresh(#addon.scan.data.vendor > 0 and "vendor" or "suffix")
         else
@@ -420,13 +485,13 @@ function addon.scanChanged(refresh)
 end
 
 function addon.invalidatePanel()
-    if addon.scan.show and state.mode ~= "sales" then
+    if addon.scan.show and state.mode ~= "sales" and state.mode ~= "cancel" then
         return
     end
-    if panel and panel:IsShown() and not panel.editor:IsShown() then
+    if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
-            if not self.editor:IsShown() then
+            if not self.editor:IsShown() and not self.dialog:IsShown() then
                 self:Refresh()
             end
         end)
@@ -434,7 +499,13 @@ function addon.invalidatePanel()
 end
 
 function addon.refreshScope()
-    if panel and panel:IsShown() and not panel.editor:IsShown() then
+    if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         panel:Refresh()
+    end
+end
+
+function addon.updateTrade()
+    if panel and panel:IsShown() then
+        panel:TradeChanged()
     end
 end
