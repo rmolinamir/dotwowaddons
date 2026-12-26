@@ -148,5 +148,6 @@ export async function openGoldmaker(page: Page) {
     enterGold,
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: () => lua("/goldmaker ui"),
+    visitMerchant: () => lua("GoldmakerVisitMerchant()"),
   };
 }
