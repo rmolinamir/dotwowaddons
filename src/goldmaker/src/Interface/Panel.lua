@@ -157,6 +157,10 @@ local function build()
         for i, row in ipairs(rows) do
             local index = (state.page - 1) * state.pageSize + i
             local item = state.items[index]
+            -- Scrolling can replace the item without another pointer event.
+            if row.item ~= item and GameTooltip and GameTooltip:IsOwned(row) then
+                GameTooltip:Hide()
+            end
             row:SetShown(item ~= nil)
             row.item = item
             if item then
@@ -333,6 +337,12 @@ local function build()
             if self.item and self.item.link:find("item:", 1, true) then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetHyperlink(self.item.link)
+                local lines = addon.marketLines(self.item.link, W.money)
+                if lines then
+                    for _, line in ipairs(lines) do
+                        GameTooltip:AddLine(line)
+                    end
+                end
                 GameTooltip:Show()
             end
         end)

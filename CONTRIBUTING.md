@@ -45,7 +45,7 @@ Use `beforeEach` above the cases that need fresh data. Prefer specific checks su
 
 ### Browser stories
 
-Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 24 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
+Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 26 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
 
 Group stories by player goal. Start each `it` with a fresh browser context and the smallest fixture it needs. The test must pass on its own and in any order. For example, [material shopping](src/goldmaker/tests/functional/materials.spec.ts) tests filtering separately from purchasing. A purchase starts with zero bought and checks the quantity after confirmation.
 

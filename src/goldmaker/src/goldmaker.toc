@@ -6,6 +6,7 @@
 
 Types.lua
 Market/Variant.lua
+Market/Asks.lua
 Market/Buyout.lua
 Market/Outcomes.lua
 Market/Turnover.lua
@@ -23,6 +24,9 @@ Application/Sales.lua
 Valuation/Materials.lua
 Valuation/Exit.lua
 Valuation/Vendor.lua
+Valuation/Resale.lua
+Integrations/Merchant.lua
+Application/Resale.lua
 Valuation/Suffix.lua
 Integrations/Search.lua
 Integrations/Replication.lua
@@ -31,6 +35,7 @@ Application/Opportunities.lua
 Interface/Presentation.lua
 Interface/PanelState.lua
 Interface/Widgets.lua
+Interface/Merchant.lua
 Interface/TradeReview.lua
 Interface/Details.lua
 Interface/SaleEditor.lua

@@ -44,18 +44,21 @@ export async function openForever(page: Page, addon: string) {
   const gone = (value: string) =>
     body.filter({ hasText: value }).waitFor({ state: "detached", timeout: 90_000 });
 
+  // Each welcome prompt appears once. Retire its handler before the canvas interactions.
   for (const name of ["Skip", "Later"]) {
     await page.addLocatorHandler(
       page.getByRole("button", { name, exact: true }).first(),
       (button) => button.click(),
-      { times: 4 },
+      { times: 1 },
     );
   }
 
   async function healthy() {
-    await visible(/Forever · 1\.60\.1\.\d+/);
-    await text("0 errors").waitFor();
-    await text("0 missing APIs").waitFor();
+    await Promise.all([
+      visible(/Forever · 1\.60\.1\.\d+/),
+      text("0 errors").waitFor(),
+      text("0 missing APIs").waitFor(),
+    ]);
   }
 
   async function lua(command: string) {
@@ -78,6 +81,7 @@ export async function openForever(page: Page, addon: string) {
 
     await text("/reload").click();
     await gone("Reload required");
+
     await visible(/loaded in [\d.]+ s/, 90_000);
     await gone("Reloading UI");
     await healthy();

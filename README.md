@@ -10,11 +10,13 @@ Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/
 
 ## Contribute
 
+Read the [architecture decisions](docs/adr/README.md) before you change packaging, runtime boundaries, pricing, trading, testing or CI.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AGENTS.md) for repository conventions. GitHub includes forms for [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml), plus a [pull request template](.github/pull_request_template.md).
 
 ## Develop
 
-Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. CI uses mise 2026.10.19.
+Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. Both CI workflows pin the same mise release.
 
 ```sh
 mise trust
@@ -38,7 +40,7 @@ Mise pins GNU Make, Python, Node, pnpm, Lua and its compiler, StyLua, wowlua-ls 
 | `make format-check` | Report formatting drift without changing source files |
 | `make test` | Run Lua unit tests, including mocked game APIs |
 | `make unit` | Run Lua and tooling unit tests |
-| `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 24 |
+| `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 26 |
 | `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
 | `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
 | `make ci` | Run tooling regression tests and build all add-ons |
@@ -91,7 +93,7 @@ Close Chromium to exit. Run the command again after editing Lua to rebuild and r
 
 After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Vitest runs up to two spec files in parallel locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Vitest runs up to two spec files in parallel locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Tests use a smaller canvas for faster rendering. Use `UIFOREVER_HD=1 make functional` for player guide screenshots. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 

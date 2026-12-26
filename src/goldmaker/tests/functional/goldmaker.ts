@@ -9,6 +9,7 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
+  firstRow: [250, 211],
   thirdRow: [250, 271],
   next: [663, 394],
   skip: [660, 431],
@@ -69,7 +70,7 @@ export async function openGoldmaker(page: Page) {
   }
 
   // Fit mode letterboxes the 2560 x 1440 game surface inside the browser canvas.
-  async function geometry() {
+  async function measureCanvas() {
     const box = await canvas.boundingBox();
     if (!box) {
       throw new Error("UIForever game canvas has no size");
@@ -82,10 +83,25 @@ export async function openGoldmaker(page: Page) {
     return { box, cx, cy, scale, x: cx + (1280 - 730 - 18) * scale, y: cy - (500 * scale) / 2 };
   }
 
+  // The viewport and console stay fixed for the lifetime of a story.
+  let layout: ReturnType<typeof measureCanvas> | undefined;
+
+  function geometry() {
+    layout ??= measureCanvas();
+
+    return layout;
+  }
+
   async function click(control: keyof typeof controls) {
     const [dx, dy] = controls[control];
-    const { box, x, y, scale } = await geometry();
-    await canvas.click({ position: { x: x + dx * scale - box.x, y: y + dy * scale - box.y } });
+    const { x, y, scale } = await geometry();
+    await page.mouse.click(x + dx * scale, y + dy * scale);
+  }
+
+  async function hoverFirstRow() {
+    const [dx, dy] = controls.firstRow;
+    const { x, y, scale } = await geometry();
+    await page.mouse.move(x + dx * scale, y + dy * scale);
   }
 
   async function searchMaterial(id: string) {
@@ -139,5 +155,8 @@ export async function openGoldmaker(page: Page) {
     enterGold,
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: () => lua("/goldmaker ui"),
+    hoverFirstRow,
+    priorNeutralScan: () => lua("GoldmakerPriorNeutralScan()"),
+    visitMerchant: () => lua("GoldmakerVisitMerchant()"),
   };
 }

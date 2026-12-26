@@ -2,7 +2,7 @@ local _, addon = ...
 
 -- Build a new snapshot off-screen. Stopping or timing out retains the previous completed scan.
 function addon.newScanner(provider, changed)
-    local scan = {}
+    local scan = { markets = {} }
     local scanInterval, waitLimit, checkLimit = 900, 120, 15
     local job, pending, nextRequest, nextCheck
     local function notify(message, refresh)
@@ -42,6 +42,8 @@ function addon.newScanner(provider, changed)
         job = {
             api = api,
             start = now,
+            house = addon.house,
+            asks = {},
             lowest = {},
             levels = {},
             materials = {},
@@ -91,6 +93,13 @@ function addon.newScanner(provider, changed)
         if not id then
             return
         end
+        local key = addon.tradeKey(link)
+        if not snapshot.asks[key] or cost < snapshot.asks[key] then
+            snapshot.asks[key] = cost
+        end
+        if row.resaleOnly then
+            return
+        end
         local gain = addon.vendorProfit(row, row.vendor)
         if gain and not row.commodity then
             snapshot.vendor[#snapshot.vendor + 1] = addon.present({
@@ -103,7 +112,6 @@ function addon.newScanner(provider, changed)
                 discount = 0,
             })
         end
-        local key = addon.tradeKey(link)
         snapshot.counts[key] = (snapshot.counts[key] or 0) + 1
         if row.commodity then
             local levels = snapshot.levels[key] or {}
@@ -145,6 +153,9 @@ function addon.newScanner(provider, changed)
             missing = snapshot.missing,
             count = snapshot.count,
         }
+        -- Keep one completed price index per house for this session.
+        scan.latest = { asks = snapshot.asks, at = snapshot.start, house = snapshot.house }
+        scan.markets[snapshot.house] = scan.latest
         scan.show = true
         job, scan.busy = nil, nil
         notify(summary(snapshot), true)

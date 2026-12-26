@@ -18,5 +18,8 @@ function GoldmakerRead(tag)
             visit(f)
         end
     end
+    if GameTooltip and GameTooltip:IsShown() then
+        visit(GameTooltip)
+    end
     print("GM_BEGIN" .. tag, table.concat(lines, " ~ "), "GM_END" .. tag)
 end

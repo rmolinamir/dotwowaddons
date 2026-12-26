@@ -161,3 +161,36 @@ it("anchors to Blizzard when visible and falls back when hidden", function()
     AuctionHouseFrame:Hide()
     expect(button.shown).toBeFalsy()
 end)
+
+it("clears the old tooltip when a search replaces a hovered item", function()
+    frame:OnEvent("AUCTION_HOUSE_SHOW")
+    click("goldmaker")
+    local panel = find("Refresh").parent
+    rows = { auction(wolf, 1, 10) }
+    frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+    panel.scripts.OnUpdate(panel)
+
+    local hovered
+    for _, row in ipairs(objects) do
+        if row.item and row.item.link == wolf then
+            hovered = row
+            break
+        end
+    end
+    expect(hovered).toBeTruthy()
+    GameTooltip = {
+        IsOwned = function(_, row)
+            return row == hovered
+        end,
+        Hide = function(self)
+            self.hidden = true
+        end,
+    }
+
+    rows = { auction(bear, 1, 20) }
+    frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+    panel.scripts.OnUpdate(panel)
+
+    expect(hovered.item.link).toBe(bear)
+    expect(GameTooltip.hidden).toBeTruthy()
+end)
