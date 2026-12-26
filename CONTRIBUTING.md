@@ -10,6 +10,33 @@ Search existing issues first. For a bug, include a small reproduction. For a fea
 
 Keep one independently testable change per pull request. If a change spans several layers, explain which behavior to follow first. For example, a pricing change can start with a failing fixture, then the calculation, then how the panel displays it. Explain new dependencies and the behavior when they are missing.
 
+## Keep code readable
+
+Use the names players see for actions and the units the API expects for values. Use names such as `unitPrice`, `quantity` and `totalCopper` when two prices could be confused. Give each function one job. Use early returns for missing data and name checks that combine several conditions. Explain why an unusual check exists, especially for delayed events or stale prices.
+
+Keep rules in plain Lua. Pass the functions that talk to WoW or another add-on into the application at startup. These functions form a port. A production adapter calls the real API. A test adapter returns controlled values and records requests. Keep frame layout, application decisions and API calls separate. For a new feature, start with the smallest module that owns the decision. Share code across products only when they have the same requirements.
+
+Before submitting, read the diff as a reviewer. Remove dead branches, duplicate calculations, temporary diagnostics and unrelated changes. Trace one successful action and one failed action from the player input through the result. Keep refactoring separate from behavior changes so a reviewer can tell which changed the result.
+
+## Write tests people can read
+
+Use the Lua 5.1 helpers in [tests/support/spec.lua](tests/support/spec.lua). The syntax follows [Vitest](https://vitest.dev/api/). A case should explain one outcome even when the reader sees only its name in CI.
+
+```lua
+describe("vendor profit", function()
+    it("subtracts the stack buyout once", function()
+        local stack = { quantity = 4, buyoutAmount = 98 }
+        expect(pricing.vendorProfit(stack, 26)).toBe(6)
+    end)
+end)
+```
+
+Use `beforeEach` above the cases that need fresh data. Prefer specific checks such as `toBe`, `toContain` and `toBeNil`. Use `.not_` to negate a matcher because Lua reserves `not`. Keep each case independent. For a sequence of events that belongs together, keep all steps in one case. Cover missing data, boundary values and failure paths. Keep fake APIs out of runtime files.
+
+Use TypeScript for Playwright. Run `make functional-check` with Node 24 for a local type and style check. Use `npm --prefix tests/functional run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
+
+Keep browser setup in `uiforever.ts`, canvas measurements in the add-on driver and player actions in the spec. Click named controls and assert what the player sees. Wait for a visible outcome before continuing. Use simulated trades only. Run `make functional` to exercise the full browser flow.
+
 ## Validate
 
 1. Add a regression case for a bug. Record whether it failed on the original code. Use pure Lua tests for rules and simulated WoW globals for event handling.

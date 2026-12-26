@@ -18,6 +18,8 @@ Open the [project guide](README.md) and the player guide under `docs/<name>/` be
 
 ## Checks
 
+Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Keep browser specs in strict TypeScript. Run `make functional-check` for browser tooling changes.
+
 For panel changes, run `make functional` to check the rendered controls in UIForever. Keep simulator fixtures out of the game ZIP.
 
 Run a focused regression test while editing, then `make format ADDON=goldmaker` for Lua changes and `make ci` from the root. Substitute the affected add-on name where appropriate. Do not edit generated ZIPs or downloaded tools. Include the exact checks, outcomes and remaining client checks in the handoff. See [CONTRIBUTING.md](CONTRIBUTING.md).
