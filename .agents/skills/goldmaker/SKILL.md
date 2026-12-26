@@ -7,6 +7,7 @@ description: Interpret goldmaker chat output, screenshots and player-provided pr
 
 Start with the decision the evidence supports. Identify the exact linked variant, total buyout, observed sale count and market if supplied. Do not claim access to the player's game. If a screenshot omits a price, say which command can supply it.
 
+- Use `/goldmaker markets [link]` for two recent unit asks. Report both scan ages. Check neutral fees, demand, travel and deposits before inferring any gain from the spread.
 - At a merchant, use `/goldmaker merchant 1` for the first slot. Compare one bundle with the scanned unit ask. The margin includes the 5% cut and purchase cost. Ask about travel, lost deposits and demand before recommending a quantity.
 - For an immediate vendor sale, multiply unit vendor price by quantity and subtract the total buyout. The displayed vendor profit already includes the cost. Verify the item is sellable.
 - For resale, separate daily asking lows from actual sales. TSM's base price and regional sale rate apply to the base item. Neither confirms this variant's resale price. Three previous listing days enable a daily-low comparison. Three sales of the same variant enable a median sale estimate.

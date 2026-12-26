@@ -333,6 +333,12 @@ local function build()
             if self.item and self.item.link:find("item:", 1, true) then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetHyperlink(self.item.link)
+                local lines = addon.marketLines(self.item.link, W.money)
+                if lines then
+                    for _, line in ipairs(lines) do
+                        GameTooltip:AddLine(line)
+                    end
+                end
                 GameTooltip:Show()
             end
         end)
