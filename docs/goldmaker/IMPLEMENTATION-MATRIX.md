@@ -68,3 +68,13 @@ The Lua suites replay two identical items posted out of order, an unrelated crea
 ## Materials browser check
 
 UIForever 1.60.1.71542 passed the Chromium run with simulated auctions, providers and trades. Four Linen Cloth stacks produced three price levels. Filtering by item ID 2589 removed Wool Cloth. With 35 tracked units over seven days, **Use 1 day** populated five units. The review showed five at 25 copper. Confirmation raised the bought count from one to six and spending from 30 silver to 31 silver 25 copper. Posting, backing out, confirming and canceling still worked. Live price feeds, partial fills and ownership updates remain in-game checks.
+
+## Merchant resale
+
+The [Forever merchant UI](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/MerchantFrame.lua#L617-L625) uses separate methods for stock and buybacks.
+The adapter reads [merchant data](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) and the binding type.
+Lua tests cover stock eligibility, recipe prices, scan age, fees and market isolation.
+UIForever renders the estimate with fake stock. It bypasses the live merchant hook.
+
+In Forever, compare a bundle price with the tooltip and chat. Check a limited recipe and a sold out slot.
+Switch to buyback and confirm the estimate disappears. Check a reload and a neutral scan.

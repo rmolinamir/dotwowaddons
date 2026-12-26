@@ -101,6 +101,24 @@ SLASH_GOLDMAKER1 = "/goldmaker"
 SLASH_GOLDMAKER2 = "/ahsniper"
 SlashCmdList.GOLDMAKER = function(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$") or ""
+    local slot = msg:match("^merchant (%d+)$")
+    if slot then
+        local quote = addon.reviewMerchant(tonumber(slot))
+        if not quote then
+            return print("No merchant estimate. Check the slot and run a recent faction Full Scan.")
+        end
+        local sign = quote.margin < 0 and "-" or "+"
+        return print(
+            ("%s / ask each %s (%dm ago) / if %d sell after 5%% cut %s%s before lost deposits and travel"):format(
+                quote.link,
+                money(quote.ask),
+                quote.minutes,
+                quote.units,
+                sign,
+                money(math.abs(quote.margin))
+            )
+        )
+    end
     local mode, index = (msg or ""):match("^check (%a+) (%d+)$")
     if msg == "materials" or msg:match("^materials%s") then
         local query = msg:match("^materials%s*(.*)")

@@ -112,3 +112,8 @@ end, function(refresh)
     addon.scanChanged(refresh)
     schedule()
 end)
+
+addon.reviewMerchant = addon.newResale(addon.merchantOffer, addon.scan, function()
+    return UnitFactionGroup("player")
+end, GetServerTime)
+addon.installMerchantTooltip(addon.reviewMerchant)
