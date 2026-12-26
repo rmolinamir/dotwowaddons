@@ -1,6 +1,6 @@
 [
-  { "label": "Add-ons: lint", "command": "make lint" },
-  { "label": "Add-ons: test", "command": "make test" },
-  { "label": "Add-ons: build all", "command": "make build" },
-  { "label": "Add-ons: run CI", "command": "make ci" }
+  { "label": "Add-ons: lint", "command": "mise exec -- make lint" },
+  { "label": "Add-ons: test", "command": "mise exec -- make test" },
+  { "label": "Add-ons: build all", "command": "mise exec -- make build" },
+  { "label": "Add-ons: run CI", "command": "mise exec -- make ci" }
 ]

@@ -1,5 +1,7 @@
 # Local toolchains and third-party skill copies (keep skills-lock.json)
 /.tools/
+/mise.local.toml
+/.mise.local.toml
 /.claude/skills/
 /.claude/settings.local.json
 

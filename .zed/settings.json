@@ -4,8 +4,8 @@
       "format_on_save": "on",
       "formatter": {
         "external": {
-          "command": "./.tools/stylua",
-          "arguments": ["--verify", "--stdin-filepath", "{buffer_path}", "-"]
+          "command": "mise",
+          "arguments": ["exec", "--", "stylua", "--verify", "--stdin-filepath", "{buffer_path}", "-"]
         }
       },
       "tab_size": 4

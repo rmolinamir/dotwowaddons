@@ -14,18 +14,23 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AG
 
 ## Develop
 
-Open the repository root. On Linux, WSL or macOS (x86-64 or arm64), install Make, Python 3.9+, curl, tar and a C toolchain. On Debian or Ubuntu, `build-essential` supplies Make and the compiler.
+Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. CI uses mise 2026.10.19.
 
 ```sh
-make setup
-make ci
+mise trust
+mise install --locked make
+mise exec -- make setup
+mise exec -- make ci
 ```
 
-Setup downloads checksum-pinned tools into the ignored `.tools/` folder. The first build also runs setup automatically. WoW loads Lua source in TOC order. The syntax check uses `luac -p` and ships no bytecode.
+With mise activated in your shell, use the shorter `make` commands below. Otherwise prefix them with `mise exec --`. The first install bootstraps GNU Make itself. Setup installs only the seven project tools so unrelated global mise tools do not need entries in [mise.lock](mise.lock).
+
+Mise pins GNU Make, Python, Node, Lua and its compiler, StyLua, wowlua-ls and GitHub CLI. Make and Lua use prebuilt packages. The lockfile includes checksums for x86-64 and arm64 on Linux and macOS. npm ships with Node. The [npm lockfile](tests/functional/package-lock.json) pins the Playwright and TypeScript packages. Playwright installs its matching Chromium build. WoW loads Lua source in TOC order. The syntax check uses `luac -p` and ships no bytecode.
 
 | Command | Purpose |
 |---|---|
 | `make` | List commands |
+| `make setup` | Install locked project tools with mise |
 | `make check` | Validate manifests, declared files and package boundaries |
 | `make syntax` | Parse runtime and test files with Lua 5.1 |
 | `make lint` | Run Forever-aware diagnostics on game code |
@@ -46,7 +51,7 @@ Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `
 - **Zed** — Install [Lua](https://zed.dev/extensions/lua) for highlighting and LuaLS, plus [World of Warcraft TOC](https://zed.dev/extensions/wow-toc) for manifests. Standard LuaLS reads `.luarc.json`. Run `make setup` before saving Lua buffers. Zed uses local StyLua on save and provides Make tasks. Run `make lint` for Forever API checks.
 - **Optional WoW completions in Zed** — [TradeSkillMaster’s Zed extension](https://github.com/TradeSkillMaster/wowlua-ls-zed) has public source. At the time of review it was absent from the [Zed registry](https://github.com/zed-industries/extensions/blob/main/extensions.toml). Follow its **Install Dev Extension** instructions. Only after it loads, use the extension’s Lua language server selection to disable duplicate LuaLS diagnostics.
 - **VS Code** — Install the workspace recommendations for [wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls) and [StyLua](https://github.com/JohnnyMorganz/StyLua). If another Lua server reports duplicate errors, disable that server for this workspace.
-- **Other editors** — Use `.tools/wowlua_ls` over stdio. Each add-on owns a `.wowluarc.json` for its target and optional globals. Keep test mocks outside the game workspace diagnostics. Static checks can miss misspelled methods on dynamic tables. Keep adapter tests and verify actual behavior in the client.
+- **Other editors** — Use `mise exec -- wowlua_ls` over stdio. Each add-on owns a `.wowluarc.json` for its target and optional globals. Keep test mocks outside the game workspace diagnostics. Static checks can miss misspelled methods on dynamic tables. Keep adapter tests and verify actual behavior in the client.
 
 ### Libraries
 
@@ -60,9 +65,9 @@ Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make
 
 ### Browser functional tests
 
-Install Node.js 24 and npm, then run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
+After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `tests/functional/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. This run is separate from push and pull request checks because it depends on a hosted simulator. Check real auction events, saved data across reloads and companion add-ons in the game.
+Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `tests/functional/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 
