@@ -14,7 +14,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AG
 
 ## Develop
 
-Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. CI uses mise 2026.10.19.
+Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. Both CI workflows pin the same mise release.
 
 ```sh
 mise trust
@@ -38,7 +38,7 @@ Mise pins GNU Make, Python, Node, pnpm, Lua and its compiler, StyLua, wowlua-ls 
 | `make format-check` | Report formatting drift without changing source files |
 | `make test` | Run Lua unit tests, including mocked game APIs |
 | `make unit` | Run Lua and tooling unit tests |
-| `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 24 |
+| `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 26 |
 | `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
 | `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
 | `make ci` | Run tooling regression tests and build all add-ons |
