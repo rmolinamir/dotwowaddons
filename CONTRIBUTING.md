@@ -6,9 +6,9 @@ Start with the [setup instructions](README.md#develop) and [project conventions]
 
 Run `make guard-main` once per clone. This installs a local pre-push hook that rejects updates and deletions of `main` across worktrees. It preserves existing hooks. A local hook cannot prevent pushes from another clone or edits on GitHub.
 
-Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 tools/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, a successful pull request run of `check.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
+Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 tools/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, successful pull request runs of `check.yml` and `functional.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
 
-The private repository's current plan does not support server-side protection. If that changes, an administrator can review [the policy](.github/main-protection.json) and apply it with `gh api -X PUT repos/rmolinamir/dotwowaddons/branches/main/protection --input .github/main-protection.json`. This replaces existing protection. It requires a PR, the GitHub Actions unit check, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer.
+The private repository's current plan does not support server-side protection. If that changes, an administrator can review [the policy](.github/main-protection.json) and apply it with `gh api -X PUT repos/rmolinamir/dotwowaddons/branches/main/protection --input .github/main-protection.json`. This replaces existing protection. It requires a PR, the GitHub Actions unit and functional checks, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer.
 
 ## Pick one player problem
 
@@ -44,6 +44,10 @@ Use `beforeEach` above the cases that need fresh data. Prefer specific checks su
 Use TypeScript for Playwright. Run `make functional-check` with Node 24 for a local type and style check. Use `npm --prefix tests/functional run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
 
 Keep browser setup in `uiforever.ts`, canvas measurements in the add-on driver and player actions in the spec. Click named controls and assert what the player sees. Wait for a visible outcome before continuing. Use simulated trades only. Run `make functional` to exercise the full browser flow.
+
+## Update tools
+
+Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm64,macos-x64,macos-arm64` and review the generated checksums and URLs. Commit both files together. For a new tool, add its name to the scoped install in `make setup`. Keep the mise action and runtime versions aligned in both workflows. Use npm inside `tests/functional` for browser dependencies and commit its lockfile.
 
 ## Validate
 

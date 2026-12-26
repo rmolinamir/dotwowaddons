@@ -1,16 +1,14 @@
 .DEFAULT_GOAL := help
 PYTHON ?= python3
-export LUA ?= $(CURDIR)/.tools/lua
-export LUAC ?= $(CURDIR)/.tools/luac
-export WOWLUA_LS ?= $(CURDIR)/.tools/wowlua_ls
-export STYLUA ?= $(CURDIR)/.tools/stylua
+export LUA ?= lua
+export LUAC ?= luac
 export ADDON
 RUN = $(PYTHON) tools/addons.py $@ $(if $(ADDON),"$$ADDON")
 
 .PHONY: help setup new check syntax lint format format-check test test-tools build package ci clean unit functional functional-setup functional-check
 help:
 	@echo "make guard-main              Install the local direct-push guard"
-	@echo 'make setup                   Install local Lua, WoW language tools and StyLua'
+	@echo 'make setup                   Install the locked mise toolchain'
 	@echo 'make new ADDON=bagnotes      Scaffold an independent add-on'
 	@echo 'make check                   Validate manifests and runtime files'
 	@echo 'make syntax | lint           Parse Lua or check WoW APIs'
@@ -25,17 +23,18 @@ help:
 	@echo 'Use ADDON=goldmaker to scope builds or individual checks.'
 
 setup:
-	@$(PYTHON) tools/setup.py
+	@mise install --locked make node python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
 
 new check clean:
 	@$(RUN)
 
-syntax lint test format format-check: | setup
+syntax lint test format format-check:
 	@$(RUN)
 
-test-tools: | setup
+test-tools:
 	@$(PYTHON) tests/tooling.py
 	@$(PYTHON) tests/branch_policy.py
+	@$(PYTHON) tests/toolchain.py
 
 build: check syntax lint format-check test
 	@$(PYTHON) tools/addons.py package $(if $(ADDON),"$$ADDON")

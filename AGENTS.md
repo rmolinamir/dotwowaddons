@@ -4,7 +4,7 @@ Open the [project guide](README.md) and the player guide under `docs/<name>/` be
 
 ## Pull requests
 
-Push topic branches and open pull requests into `main`. Never push directly to `main`. Inspect the diff and resolve review feedback. Use `python3 tools/merge.py NUMBER` only for authorized changes after all checks pass. Never override a failed, stale or missing check.
+Push topic branches and open pull requests into `main`. Never push directly to `main`. Inspect the diff and resolve review feedback. Use `python3 tools/merge.py NUMBER` only for authorized changes after the unit and UIForever PR workflows and all other checks pass. Never override a failed, stale or missing check.
 
 ## Runtime
 
@@ -21,6 +21,8 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 - For visible changes, consult the [design references](docs/goldmaker/README.md#design-references-for-future-revisions). Distinguish a design preview, simulated tests and a real Forever run in your report.
 
 ## Checks
+
+Use the locked mise toolchain. Run `mise exec -- make setup` after installing mise and GNU Make. Prefix Make commands with `mise exec --` when shell activation is unavailable.
 
 Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Keep browser specs in strict TypeScript. Run `make functional-check` for browser tooling changes.
 

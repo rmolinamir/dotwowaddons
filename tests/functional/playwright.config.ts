@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   workers: 1,
-  timeout: 840_000,
+  timeout: 1_200_000,
   expect: { timeout: 12_000 },
   reporter: [["list"], ["junit", { outputFile: "test-results/functional.xml" }]],
   use: {

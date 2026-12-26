@@ -1,0 +1,8 @@
+[tools]
+make = "4.4.1"
+node = "24.22.1"
+python = "3.14.4"
+"conda:lua" = "5.1.5"
+stylua = "2.7.0"
+gh = "2.108.0"
+"github:TradeSkillMaster/wowlua-ls" = { version = "1.1.1", bin = "wowlua_ls" }

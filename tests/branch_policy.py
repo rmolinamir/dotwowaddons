@@ -9,16 +9,20 @@ from merge import checked_head
 
 UNIT = dict(__typename="CheckRun", name="unit", workflowName="Check add-ons",
             status="COMPLETED", conclusion="SUCCESS")
+FUNCTIONAL = dict(UNIT, name="functional", workflowName="Functional tests (UIForever)")
 PR = dict(baseRefName="main", state="OPEN", isDraft=False, reviewDecision="",
-          mergeStateStatus="CLEAN", headRefOid="abc", statusCheckRollup=[UNIT])
+          mergeStateStatus="CLEAN", headRefOid="abc", statusCheckRollup=[UNIT, FUNCTIONAL])
 
 
 class BranchPolicy(unittest.TestCase):
     def test_only_complete_green_checks_release_the_head(self):
         self.assertEqual(checked_head(PR), "abc")
-        for checks in ([], [dict(UNIT, workflowName="Other")], [UNIT, dict(UNIT, status="QUEUED")],
-                       [UNIT, dict(UNIT, conclusion="FAILURE")], [UNIT, dict(UNIT, conclusion="SKIPPED")],
-                       [UNIT, {"__typename": "StatusContext", "state": "PENDING"}]):
+        for checks in (
+            [], [UNIT], [FUNCTIONAL], [UNIT, dict(FUNCTIONAL, workflowName="Other")],
+            [UNIT, dict(FUNCTIONAL, status="QUEUED")], [UNIT, dict(FUNCTIONAL, conclusion="FAILURE")],
+            [UNIT, dict(FUNCTIONAL, conclusion="SKIPPED")],
+            [UNIT, FUNCTIONAL, {"__typename": "StatusContext", "state": "PENDING"}],
+        ):
             with self.subTest(checks=checks), self.assertRaises(ValueError):
                 checked_head(dict(PR, statusCheckRollup=checks))
 
