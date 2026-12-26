@@ -42,7 +42,13 @@ def create(name):
 
 Main.lua
 """)
-    (runtime / ".wowluarc.json").write_text('{"addonRoot": true, "ignore": ["*.test.lua", "**/*.test.lua"], "flavors": ["forever"], "diagnostics": {"enable": ["need-check-nil", "nil-index", "invalid-op"]}}\n')
+    (runtime / ".wowluarc.json").write_text("""{
+  "addonRoot": true,
+  "ignore": ["*.test.lua", "**/*.test.lua"],
+  "flavors": ["forever"],
+  "diagnostics": { "enable": ["need-check-nil", "nil-index", "invalid-op"] }
+}
+""")
     (runtime / "Main.lua").write_text("local name, addon = ...\naddon.name = name\n")
     (runtime / "Main.test.lua").write_text(f'''it("loads in manifest order", function()
     local loadAddon = dofile("packages/test-kit/src/manifest.lua")
