@@ -8,7 +8,7 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 
 ## Runtime
 
-- Each directory under `src/` ships separately. Keep its folder and TOC names identical. Update the TOC in dependency order when adding files.
+- Each `src/<name>` is a private pnpm workspace package. Ship only `src/<name>/src/` under the install folder `<name>`, with a matching TOC name. Colocate unit and functional tests in `src/<name>/tests/`. Put shared test helpers under `packages/test-kit/`. Update the TOC in dependency order when adding files.
 - Use Lua 5.1 and the private namespace from `local _, addon = ...`. Keep globals limited to documented WoW integration points. Do not introduce runtime dependencies between products.
 - Confirm the target client before choosing an API. Check the Forever declarations and the Blizzard template loading path. A passing static check cannot establish in-game availability.
 - Keep sample prices, previews and tooling outside the package. Keep testing builds unversioned.
@@ -24,7 +24,7 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 
 Use the locked mise toolchain. Run `mise exec -- make setup` after installing mise and GNU Make. Prefix Make commands with `mise exec --` when shell activation is unavailable.
 
-Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Keep browser specs in strict TypeScript. Run `make functional-check` for browser tooling changes.
+Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Use Vitest to run strict TypeScript specs with Playwright. Use `pnpm dev` for interactive Goldmaker previews. Run `make functional-check` for browser tooling changes.
 
 For panel changes, run `make functional` to check the rendered controls in UIForever. Keep simulator fixtures out of the game ZIP.
 

@@ -2,8 +2,9 @@
   "extends": ["@tsconfig/node24/tsconfig.json", "@tsconfig/strictest/tsconfig.json"],
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["**/*.ts"]
+  "include": ["src/**/*.ts", "packages/**/*.ts"]
 }

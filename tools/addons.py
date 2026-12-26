@@ -1,5 +1,6 @@
 """Scaffold, test and package independent WoW add-ons."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -17,12 +18,26 @@ def validate_name(name):
 
 def create(name):
     validate_name(name)
-    runtime, tests, docs = [ROOT / folder / name for folder in ("src", "tests", "docs")]
-    for path in (runtime, tests, docs):
+    package = ROOT / "src" / name
+    runtime = package / "src"
+    tests = package / "tests" / "unit"
+    docs = ROOT / "docs" / name
+    for path in (package, docs):
         if path.exists() or path.is_symlink():
             raise ValueError(f"Already exists: {path}")
     for path in (runtime, tests, docs):
         path.mkdir(parents=True)
+    manifest = {
+        "name": f"@dotwowaddons/{name}",
+        "private": True,
+        "type": "module",
+        "scripts": {
+            "build": f"make -C ../.. build ADDON={name}",
+            "test": f"make -C ../.. test ADDON={name}",
+        },
+        "devDependencies": {"@dotwowaddons/test-kit": "workspace:*"},
+    }
+    (package / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (runtime / f"{name}.toc").write_text(f"""## Interface: 16001
 ## Title: {name}
 
@@ -30,16 +45,12 @@ Main.lua
 """)
     (runtime / ".wowluarc.json").write_text('{"addonRoot": true, "flavors": ["forever"], "diagnostics": {"enable": ["need-check-nil", "nil-index", "invalid-op"]}}\n')
     (runtime / "Main.lua").write_text("local name, addon = ...\naddon.name = name\n")
-    (tests / "run.lua").write_text(f'''local spec = dofile("tests/support/spec.lua")
+    (tests / "run.lua").write_text(f'''local spec = dofile("packages/test-kit/src/spec.lua")
 local finish = spec(_G, "{name}")
 
 it("loads in manifest order", function()
-    local addon = {{}}
-    for file in io.lines("src/{name}/{name}.toc") do
-        if file:match("%.lua$") then
-            assert(loadfile("src/{name}/" .. file))("{name}", addon)
-        end
-    end
+    local loadAddon = dofile("packages/test-kit/src/manifest.lua")
+    local addon = loadAddon("{name}", loadfile)
     expect(addon.name).toBe("{name}")
 end)
 
@@ -50,7 +61,13 @@ finish()
 
 def runtime_files(name):
     validate_name(name)
-    root = ROOT / "src" / name
+    package = ROOT / "src" / name
+    if package.is_symlink() or (package / "package.json").is_symlink():
+        raise ValueError(f"Expected a local workspace at {package}")
+    metadata = json.loads((package / "package.json").read_text())
+    if metadata.get("name") != f"@dotwowaddons/{name}" or metadata.get("private") is not True:
+        raise ValueError(f"Invalid private add-on package: {name}")
+    root = package / "src"
     toc = root / f"{name}.toc"
     if root.is_symlink() or toc.is_symlink() or not toc.is_file():
         raise ValueError(f"Expected a local manifest at {toc}")
@@ -98,9 +115,9 @@ def main():
         root, files = runtime_files(name)
         if args.action in ("syntax", "format", "format-check"):
             paths = [root / file for file in files if file.endswith(".lua")]
-            paths.extend(sorted((ROOT / "tests" / name).rglob("*.lua")))
+            paths.extend(sorted((root.parent / "tests").rglob("*.lua")))
             if name == names[0]:
-                paths.extend(sorted((ROOT / "tests/support").rglob("*.lua")))
+                paths.extend(sorted((ROOT / "packages/test-kit/src").rglob("*.lua")))
             if args.action == "syntax":
                 luac = os.environ.get("LUAC") or shutil.which("luac5.1") or "luac"
                 for path in paths:
@@ -115,7 +132,7 @@ def main():
             lua = os.environ.get("LUA") or shutil.which("lua5.1") or shutil.which("lua")
             if not lua:
                 parser.error("Install Lua 5.1 or set LUA to its executable")
-            subprocess.run([lua, f"tests/{name}/run.lua"], check=True, cwd=ROOT)
+            subprocess.run([lua, f"src/{name}/tests/unit/run.lua"], check=True, cwd=ROOT)
         elif args.action == "package":
             target = ROOT / "dist" / f"{name}.zip"
             target.parent.mkdir(exist_ok=True)

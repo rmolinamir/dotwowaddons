@@ -1,7 +1,7 @@
 -- These tests load only the pricing rules. No WoW globals or fake auction house.
 local pricing = {}
 for _, file in ipairs({ "Vendor", "Suffix" }) do
-    assert(loadfile("src/goldmaker/Valuation/" .. file .. ".lua"))("goldmaker", pricing)
+    assert(loadfile("src/goldmaker/src/Valuation/" .. file .. ".lua"))("goldmaker", pricing)
 end
 
 describe("resale", function()

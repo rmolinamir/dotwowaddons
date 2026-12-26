@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "packageRules": [
+    {
+      "matchManagers": [
+        "mise"
+      ],
+      "matchPackageNames": [
+        "lua",
+        "conda:lua"
+      ],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": [
+        "pnpm",
+        "pnpm/pnpm"
+      ],
+      "groupName": "pnpm toolchain"
+    },
+    {
+      "matchPackageNames": [
+        "node",
+        "nodejs/node",
+        "@types/node"
+      ],
+      "groupName": "Node.js toolchain"
+    }
+  ]
+}

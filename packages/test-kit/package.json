@@ -1,0 +1,16 @@
+{
+  "name": "@dotwowaddons/test-kit",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./uiforever": "./src/uiforever.ts",
+    "./manifest.lua": "./src/manifest.lua",
+    "./spec.lua": "./src/spec.lua"
+  },
+  "devDependencies": {
+    "playwright": "catalog:"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  }
+}

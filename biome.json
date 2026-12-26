@@ -1,5 +1,14 @@
 {
-  "files": { "includes": ["**/*.ts", "*.json", "!package-lock.json"] },
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/package.json",
+      "biome.json",
+      "tsconfig.json",
+      "!**/node_modules",
+      "!**/test-results"
+    ]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "linter": {
     "rules": {
