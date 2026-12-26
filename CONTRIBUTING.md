@@ -41,13 +41,15 @@ end)
 
 Use `beforeEach` above the cases that need fresh data. Prefer specific checks such as `toBe`, `toContain` and `toBeNil`. Use `.not_` to negate a matcher because Lua reserves `not`. Keep each case independent. For a sequence of events that belongs together, keep all steps in one case. Cover missing data, boundary values and failure paths. Keep fake APIs out of runtime files.
 
-Use TypeScript for Playwright. Run `make functional-check` with Node 24 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
+Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 24 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
 
 Keep browser setup in `uiforever.ts`, canvas measurements in the add-on driver and player actions in the spec. Click named controls and assert what the player sees. Wait for a visible outcome before continuing. Use simulated trades only. Run `make functional` to exercise the full browser flow.
 
 ## Update tools
 
 Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm64,macos-x64,macos-arm64` and review the generated checksums and URLs. Commit both files together. For a new tool, add its name to the scoped install in `make setup`. Keep the mise action and runtime versions aligned in both workflows. Use pnpm from the workspace root. Keep pnpm aligned with the root `packageManager` field and commit `pnpm-lock.yaml`. Use `pnpm --filter <name> add -D` for package-specific development dependencies. Keep reusable tooling under `packages/` and use the workspace catalog for shared versions.
+
+[Renovate](renovate.json) tracks GitHub Actions, mise tools, pnpm dependencies and the WoW skills release. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for this repository to receive update PRs. Review them with the normal checks. Lua stays on 5.1 for client compatibility. For skill updates, review the upstream changes and run `pnpm skills:install` to refresh local copies.
 
 ## Validate
 

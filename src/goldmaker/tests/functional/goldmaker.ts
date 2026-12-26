@@ -1,5 +1,5 @@
 import { openForever } from "@dotwowaddons/test-kit/uiforever";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import type { Page } from "playwright";
 
 // Read the actual WoW widgets via UIForever's visible Lua console. No simulator internals.
 // The UI is a canvas, so DOM locators alone cannot assert what the add-on rendered.
@@ -45,17 +45,24 @@ const controls = {
   lastSearch: [82, 399],
   close: [710, 20],
 } as const;
-export async function openGoldmaker(page: Page, info: TestInfo) {
-  const { body, canvas, healthy, lua, load: importZip } = await openForever(page);
+export async function openGoldmaker(page: Page) {
+  const {
+    body,
+    canvas,
+    healthy,
+    lua,
+    load: importZip,
+    visible,
+  } = await openForever(page, "goldmaker");
   let sequence = 0;
-  async function load(zip: string) {
+  async function load(zip: "clean" | "fixture") {
     await importZip(zip);
     await lua(probe);
   }
   async function read() {
     const tag = String(++sequence);
     await lua(`GoldmakerRead("${tag}")`);
-    await expect(body).toContainText(`GM_END${tag}`);
+    await visible(`GM_END${tag}`);
     const output = (await body.innerText()).match(
       new RegExp(`GM_BEGIN${tag}(.*?)GM_END${tag}`, "s"),
     )?.[1];
@@ -80,7 +87,7 @@ export async function openGoldmaker(page: Page, info: TestInfo) {
   }
   async function capture(name: string) {
     const { x, y, scale } = await geometry();
-    const path = info.outputPath(`${name}.png`);
+    const path = `test-results/${name}.png`;
     // Keep the pointer inside the game so WoW receives OnLeave and hides row tooltips.
     await page.mouse.move(x + 150 * scale, y + 12 * scale);
     await page.waitForTimeout(800); // allow streamed textures to settle
@@ -88,21 +95,19 @@ export async function openGoldmaker(page: Page, info: TestInfo) {
       path,
       clip: { x: x - 5, y: y - 5, width: 730 * scale + 10, height: 500 * scale + 10 },
     });
-    await info.attach(name, { path, contentType: "image/png" });
   }
   async function launch() {
     await lua('print("GM_BUILD",GetBuildInfo())');
-    await expect(body).toContainText(/GM_BUILD 1\.60\.1 \d+ .*16001/);
+    await visible(/GM_BUILD 1\.60\.1 \d+ .*16001/);
     console.log((await body.innerText()).match(/GM_BUILD 1\.60\.1 .*/)?.[0]);
     const { box, cx, cy, scale } = await geometry();
 
     // The launcher sits in the upper-right corner of the simulated auction frame.
-    const path = info.outputPath("launcher.png");
+    const path = "test-results/launcher.png";
     await page.screenshot({
       path,
       clip: { x: cx - 402 * scale, y: cy - 271 * scale, width: 804 * scale, height: 60 * scale },
     });
-    await info.attach("launcher", { path, contentType: "image/png" });
     await canvas.click({
       position: { x: cx - box.x + (400 - 40 - 58) * scale, y: cy - box.y - (269 - 14) * scale },
     });

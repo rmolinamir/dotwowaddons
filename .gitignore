@@ -1,4 +1,4 @@
-# Local toolchains and third-party skill copies (keep skills-lock.json)
+# Local toolchains and third-party skill copies
 /.tools/
 /mise.local.toml
 /.mise.local.toml

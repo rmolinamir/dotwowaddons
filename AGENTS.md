@@ -24,7 +24,7 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 
 Use the locked mise toolchain. Run `mise exec -- make setup` after installing mise and GNU Make. Prefix Make commands with `mise exec --` when shell activation is unavailable.
 
-Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Keep browser specs in strict TypeScript. Run `make functional-check` for browser tooling changes.
+Follow the [readability and test guidelines](CONTRIBUTING.md#keep-code-readable). Name each Lua behavior with `describe` and `it`. Use Vitest to run strict TypeScript specs with Playwright. Use `pnpm dev` for interactive Goldmaker previews. Run `make functional-check` for browser tooling changes.
 
 For panel changes, run `make functional` to check the rendered controls in UIForever. Keep simulator fixtures out of the game ZIP.
 

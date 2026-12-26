@@ -8,6 +8,9 @@
     "./spec.lua": "./src/spec.lua"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:"
+    "playwright": "catalog:"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
   }
 }

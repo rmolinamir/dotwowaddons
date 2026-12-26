@@ -74,11 +74,24 @@ Follow the [WeakAuras test layout](https://github.com/WeakAuras/WeakAuras2/tree/
 
 Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make ci` before packaging for others.
 
+### Open Goldmaker in a browser
+
+From the root, with mise activated and a graphical desktop available, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+This builds Goldmaker, installs Chromium if needed, opens [UIForever](https://uiforever.com/app?flavor=forever) and uploads a temporary copy with simulated auctions, sales and trading. It requires internet access. The panel opens automatically. Try selecting the Lunar Wand, then click **Materials** to explore the sample market. No WoW login or TSM installation is required.
+
+Close Chromium to exit. Run the command again after editing Lua to rebuild and reload. Use `pnpm dev --smoke` to check for a sample listing and exit automatically. The root defaults to Goldmaker. Each add-on with a preview can also run via `pnpm --filter <name> dev`.
+
 ### Browser functional tests
 
 After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Vitest runs the steps in order and stops on the first failed step. Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 
@@ -107,4 +120,4 @@ Keep each add-on usable alone. Use the private table from `local name, addon = .
 
 Declare every Lua and XML file in the manifest in load order. Keep docs, test data and local captures outside runtime folders. The packager rejects duplicate or missing entries, links, paths outside the add-on and undeclared code.
 
-The project-local [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) and `skills-lock.json` pin development references. They ship in no game archive.
+Run `pnpm skills:install` after installing dependencies to copy the 11 selected [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) into this checkout’s `.claude/skills/`. The root package selects the release and skills. The pnpm lockfile pins the commit and archive integrity. The authored Goldmaker skill stays in `.agents/skills/goldmaker/`. No skills ship in the game ZIP.
