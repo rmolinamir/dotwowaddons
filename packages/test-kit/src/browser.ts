@@ -17,7 +17,11 @@ export async function openTestPage() {
   });
 
   return browser.newPage({
-    viewport: { width: 3180, height: 2000 },
+    // Software rendering cost grows with canvas area. Use full resolution for guide images.
+    viewport:
+      process.env["UIFOREVER_HD"] === "1"
+        ? { width: 3180, height: 2000 }
+        : { width: 1600, height: 1050 },
     locale: "en-US",
   });
 }
