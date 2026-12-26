@@ -1,0 +1,44 @@
+# Local toolchains and third-party skill copies (keep skills-lock.json)
+/.tools/
+/.claude/skills/
+/.claude/settings.local.json
+
+# Dependencies, temporary files and build outputs
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+/dist/
+/build/
+*.luac
+*.log
+*.tmp
+
+# Local captures, browser outputs and test artifacts
+/reference/
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+coverage/
+*.trace.zip
+
+# Local game data
+WTF/
+SavedVariables/
+Cache/
+Screenshots/
+*.lua.bak
+
+# Local credentials and editor state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*.local.json

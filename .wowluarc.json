@@ -1,0 +1,5 @@
+{
+  "diagnostics": { "enable": ["need-check-nil", "nil-index", "invalid-op"] },
+  "flavors": ["forever"],
+  "ignore": [".agents/", ".claude/", ".tools/", "dist/", "tests/", "tools/"]
+}

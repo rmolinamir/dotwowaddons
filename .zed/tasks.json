@@ -1,0 +1,6 @@
+[
+  { "label": "Add-ons: lint", "command": "make lint" },
+  { "label": "Add-ons: test", "command": "make test" },
+  { "label": "Add-ons: build all", "command": "make build" },
+  { "label": "Add-ons: run CI", "command": "make ci" }
+]

@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: goldmaker
+## Notes: Compare ways to earn gold using vendor values, market observations and your sales.
+## SavedVariables: goldmakerDB
+## OptionalDeps: TradeSkillMaster, AuctionDB
+
+Types.lua
+Market/Variant.lua
+Market/History.lua
+Integrations/AuctionDB.lua
+Integrations/TradeSkillMaster.lua
+Valuation/Vendor.lua
+Valuation/Suffix.lua
+Market/Search.lua
+Application/Opportunities.lua
+Interface/Presentation.lua
+Interface/PanelState.lua
+Interface/Widgets.lua
+Interface/Panel.lua
+Interface/Commands.lua
+Main.lua

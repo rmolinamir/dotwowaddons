@@ -1,0 +1,41 @@
+local _, addon = ...
+
+-- Values shared across renderers. Only the renderer chooses fonts, coins or chat text.
+addon.errors = {
+    unavailable = "Item search unavailable on this client.",
+    no_search = "Open an individual gear search at the auction house first.",
+}
+
+---@param offer GMOpportunity
+function addon.present(offer)
+    local roi
+    if offer.margin and offer.cost and offer.cost > 0 then
+        roi = offer.margin * 100 / offer.cost
+    end
+    return {
+        key = offer.key,
+        link = offer.link,
+        cost = offer.cost,
+        quantity = offer.quantity or 1,
+        value = offer.value,
+        margin = offer.margin,
+        roi = roi,
+        sales = offer.sales,
+        days = offer.days,
+        floor = offer.floor,
+        external = offer.external,
+        reference = offer.reference,
+    }
+end
+
+function addon.results(mode)
+    local snapshot, reason = addon.opportunities.review(mode)
+    if not snapshot then
+        return nil, addon.errors[reason or "unavailable"]
+    end
+    local items = {}
+    for i, offer in ipairs(snapshot.items) do
+        items[i] = addon.present(offer)
+    end
+    return { items = items, count = snapshot.count, missing = snapshot.missing }
+end

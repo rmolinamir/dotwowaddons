@@ -1,0 +1,23 @@
+# Working in dotwowaddons
+
+Open the [project guide](README.md) and the player guide under `docs/<name>/` before changing an add-on. Keep the change scoped to the requested behavior. Preserve unrelated edits.
+
+## Runtime
+
+- Each directory under `src/` ships separately. Keep its folder and TOC names identical. Update the TOC in dependency order when adding files.
+- Use Lua 5.1 and the private namespace from `local _, addon = ...`. Keep globals limited to documented WoW integration points. Do not introduce runtime dependencies between products.
+- Confirm the target client before choosing an API. Check the Forever declarations and the Blizzard template loading path. A passing static check cannot establish in-game availability.
+- Keep sample prices, previews and tooling outside the package. Keep testing builds unversioned.
+
+## goldmaker
+
+- Keep pricing in integer copper. Preserve the distinction between daily asks, confirmed sales and base-item references. Never infer a sale from a missing auction.
+- Pass optional providers to the application at startup. Keep unavailable values unknown. Test each integration when it is absent, unavailable and returning a result.
+- Keep the panel and slash commands on the shared presentation model. Keep execution of trades in the player's auction tool.
+- For visible changes, consult the [design references](docs/goldmaker/README.md#design-references-for-future-revisions). Distinguish a design preview, simulated tests and a real Forever run in your report.
+
+## Checks
+
+For panel changes, run `make functional` to check the rendered controls in UIForever. Keep simulator fixtures out of the game ZIP.
+
+Run a focused regression test while editing, then `make format ADDON=goldmaker` for Lua changes and `make ci` from the root. Substitute the affected add-on name where appropriate. Do not edit generated ZIPs or downloaded tools. Include the exact checks, outcomes and remaining client checks in the handoff. See [CONTRIBUTING.md](CONTRIBUTING.md).

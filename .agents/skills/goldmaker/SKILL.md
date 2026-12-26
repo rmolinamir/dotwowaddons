@@ -1,0 +1,17 @@
+---
+name: goldmaker
+description: Interpret goldmaker chat output, screenshots and player-provided prices from WoW Forever. Use for vendor returns, suffix gear resale decisions and recording missed sales. Excludes live auction scanning and trade execution.
+---
+
+# goldmaker
+
+Start with the decision the evidence supports. Identify the exact linked variant, total buyout, observed sale count and market if supplied. Do not claim access to the player's game. If a screenshot omits a price, say which command can supply it.
+
+- For an immediate vendor sale, multiply unit vendor price by quantity and subtract the total buyout. The displayed vendor profit already includes the cost. Verify the item is sellable.
+- For resale, separate daily asking lows from actual sales. TSM's base price and regional sale rate apply to the base item. Neither confirms this variant's resale price. Three previous listing days enable a daily-low comparison. Three sales of the same variant enable a median sale estimate.
+- Use integer copper. One gold is 10,000 copper. For the add-on's faction estimate, round 95% of gross median down, then subtract buyout. Deduct lost deposits separately if supplied. Never apply the fee twice. Neutral markets have no built-in fee estimate.
+- If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
+
+For a fresh check, select individual gear with the player's auction tool and enter `/goldmaker` for vendor profit or `/goldmaker suffix` for up to five variants. Check that another search has not replaced the item. Use `/goldmaker value ` followed by a shift-clicked link to inspect one variant.
+
+For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.

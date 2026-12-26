@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goldmaker • Auction companion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--background,#171616);color:var(--foreground,#eee);font:13px Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}aside,header,nav,footer,.flex,.actions{display:flex;align-items:center;gap:6px}
+aside{padding:10px 0;flex-wrap:wrap}aside select,aside button{background:var(--card,#262626);border:1px solid var(--border,#666);border-radius:5px;padding:5px}
+.push{margin-left:auto}
+main{padding:20px 16px;background:radial-gradient(ellipse at 30% -20%,#b28852,transparent 62%),linear-gradient(130deg,#412216,#16100e 60%,#51381d);border-radius:var(--radius,8px);color:#fff3cf;--yellow:#ffd765;--green:#72ef59;--muted:#c7c3b9;text-shadow:1px 1px 1px #000}
+article{max-width:940px;margin:auto;position:relative;isolation:isolate;background:linear-gradient(110deg,#514944,#363231 54%,#534b44);border:3px ridge #b48d5d;border-radius:6px;box-shadow:0 0 0 2px #19100b,0 5px 14px #000,inset 0 0 15px #000}
+article:before,.well:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.11;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' width='180' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.065' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}
+header{height:31px;background:linear-gradient(#4b3221,#21130f 46%,#352019);border-bottom:2px ridge #af8854;justify-content:center;position:relative;font:bold 18px Georgia;color:var(--yellow)}
+header svg{position:absolute;top:-11px;left:-10px;filter:drop-shadow(1px 2px 2px black)}
+main button{background:linear-gradient(#c6422d 0%,#8c130f 15%,#590307 60%,#801813);border:1px solid #ac8655;border-radius:4px;box-shadow:0 0 0 1px #140904,inset 0 0 0 1px #470606,0 2px 2px #15100d;color:var(--yellow);font-weight:bold;text-shadow:1px 1px #200;font-size:13px;padding:4px 12px}
+main button:hover,main button[aria-pressed=true]{color:white;filter:brightness(1.35);border-color:#ffc86d}
+main button:disabled{filter:grayscale(1);cursor:default;opacity:.65}
+button:focus-visible,input:focus-visible{outline:2px solid #fff09b;outline-offset:1px}
+#close{position:absolute;right:2px;font:bold 23px/21px Arial;padding:0 4px}
+nav{padding:10px 9px 10px 52px;gap:8px;flex-wrap:wrap}
+nav small{margin-left:auto}
+.layout{display:grid;grid-template-columns:166px minmax(0,1fr);gap:6px;padding:0 6px}
+.well{position:relative;isolation:isolate;border:2px groove #796f62;border-radius:4px;background:linear-gradient(115deg,#131213,#09090c);box-shadow:inset 0 0 14px #000;padding:11px}
+.well:before{opacity:.07}
+h2,h3,p{margin:0}h3{color:var(--yellow);font-size:13px}h2{font-size:18px;margin:4px 0 10px;color:var(--green)}
+p{line-height:1.45}small,.muted{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:#ff8680}.gold{color:var(--yellow)}
+label{display:block;margin-top:16px}input{background:#080709;border:2px inset #a18d76;border-radius:4px;padding:3px;width:55px;color:white;margin:5px 2px 0 0}
+input[type=checkbox]{width:auto;accent-color:#e5b93a}
+hr{border:0;border-top:1px solid #53463a;margin:15px 0}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+i{display:inline-block;width:11px;height:11px;vertical-align:baseline;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fffbd6,#edba36 46%,#925308);margin:0 3px 0 2px;box-shadow:inset 0 0 0 1px #fffa,0 1px 2px #000}
+i.s{background:radial-gradient(circle at 32% 28%,white,#c3ccd4 46%,#68646a)}i.c{background:radial-gradient(circle at 32% 28%,#ffe0bd,#c2774e 46%,#713519)}
+.stats{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap}.stats b{display:block;font-size:16px;margin-top:3px}
+.actions{margin-top:10px;flex-wrap:wrap}.actions p{flex:1;min-width:145px}
+.list{margin-top:5px;min-height:236px;padding:6px}
+.list h3{padding:6px;background:linear-gradient(90deg,#4434246b,transparent)}
+.line{width:100%;display:grid;grid-template-columns:minmax(0,2.5fr) 1fr 1fr 1.15fr .55fr;gap:4px;align-items:center;text-align:right;padding:7px 6px}
+.line>:first-child{text-align:left}
+button.line{background:none;color:#fff;border:none;box-shadow:none;border-radius:0;font-weight:normal;font-size:13px}
+button.line:hover{background:#56442f77}button.line[aria-pressed=true]{background:linear-gradient(90deg,#254d24,#192e18);filter:none;box-shadow:inset 2px 0 #d5b85f}
+footer{padding:8px;flex-wrap:wrap}.purse{padding:3px 10px;background:#090807;border:2px groove #ad9064;border-radius:4px}
+#panel{min-width:0}.compact .layout{grid-template-columns:1fr}.compact .rail,.compact .list{display:none}
+.empty{padding:44px 10px;text-align:center}
+@media(max-width:780px){.layout{grid-template-columns:136px minmax(0,1fr)}.well{padding:8px}.line{font-size:11px;gap:3px;padding:7px 3px}button.line{font-size:12px}.list{padding:3px}.stats b{font-size:14px}i{width:9px;height:9px}.rail{font-size:12px}nav button{padding:4px 8px}}
+@media(max-width:665px){.layout{grid-template-columns:1fr}.rail{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.rail label{margin:0}.rail hr,.rail p,nav small{display:none}.rail input{width:45px;margin:0}.rail input[type=checkbox]{width:auto}nav{padding-left:10px;padding-top:18px;gap:5px}nav button{flex:1;font-size:12px;white-space:nowrap}.stats{display:grid;grid-template-columns:1fr 1fr}.line{grid-template-columns:minmax(0,1.75fr) 1fr 1fr 1.2fr}.line>:last-child{display:none}.line .money{white-space:normal}footer small{width:100%}.actions p{flex-basis:100%}h2{font-size:16px}}
+</style>
+<aside><b>Design preview</b> · Sample data<select id="scene" class="push" aria-label="Scenario"><option>Gear search</option><option>Low funds</option><option>First day</option><option>No search</option></select><button id="reset">Reset</button></aside>
+<main><article id="frame">
+<header><svg width="59" height="59" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="metal" x2=".4" y2="1"><stop stop-color="#fff0b3"/><stop offset=".45" stop-color="#956533"/><stop offset=".8" stop-color="#5b371f"/><stop offset="1" stop-color="#dfb675"/></linearGradient><radialGradient id="face"><stop stop-color="#946628"/><stop offset="1" stop-color="#301808"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#metal)" stroke="#241409" stroke-width="2"/><circle cx="30" cy="30" r="23" fill="url(#face)" stroke="#241409" stroke-width="2"/><g fill="#bc7b19" stroke="#ffdc77" stroke-width="1.4"><path d="M14 27v13q10 6 21 0V27Z"/><ellipse cx="24.5" cy="27" rx="10.5" ry="3.5"/><path d="M14 32q10 6 21 0M14 36q10 6 21 0" fill="none"/><circle cx="36" cy="23" r="11" fill="#efb833"/><circle cx="36" cy="23" r="8" stroke="#966023"/><path d="M36 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff5ba"/></g></svg>goldmaker<button id="close" aria-label="Close">×</button></header>
+<nav id="tabs"></nav>
+<div class="layout"><div class="well rail" id="rail"></div><div id="panel"></div></div>
+<footer><span class="purse" id="purse"></span><small>Faction auction house</small><button class="push" id="compact">Compact</button></footer>
+</article><button id="open" hidden>Open goldmaker</button></main>
+<script>
+const $=id=>document.getElementById(id)
+const tabs=['Vendor','Suffix','In bags','My sales']
+// Illustrative prices in copper. The preview never reads game data.
+const gear=[
+ ["Adventurer’s Cape","of the Sorcerer",17090,30000,22,1200,22700],
+ ["Archer’s Cap","of the Sorcerer",3700,8200,50,640,8200],
+ ["Bloodforged Gauntlets","of the Defender",10400,21000,25,1880,21000],
+ ["Adventurer’s Belt","of Agility",29900,53900,5,2170,53900],
+ ["Bloodforged Belt","of Strength",10300,16800,27,1460,16800],
+ ["Lunar Wand","of Shadow Wrath",65099,366430,1,530,366430]]
+const bags=[["Commander’s Leggings","",null,81200,8,11284],["Sentry’s Leggings","",3199,11400,4,1492],["Templar Gauntlets","",9939,28000,7,880]]
+const vendors=[["Rough Axe","",33,35],["Worn Dagger","",27,28],["Frayed Belt","",18,19],["Tattered Cloth Vest","",20,20]]
+let mode,selected,skipped,checked,manual,editing
+const scene=()=>$('scene').selectedIndex
+const cash=()=>scene()===1?2000:1427777
+const money=(n,sign=false)=>{
+ if(n==null)return '—'
+ const v=Math.abs(n),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
+ const coin=(x,type,name)=>'<span style="white-space:nowrap">'+x+'<i class="'+type+'" title="'+name+'" aria-label="'+name+'"></i></span>'
+ return '<span class="money">'+(n<0?'−':sign?'+':'')+(g?coin(g,'g','gold'):'')+(s?coin(s,'s','silver'):'')+(c||!v?coin(c,'c','copper'):'')+'</span>'
+}
+const tone=n=>n==null?'muted':n<0?'red':'green'
+function data(){
+ const rows=mode===0?vendors:mode===2?bags:gear
+ return rows.map(([name,suffix,cost,base,count,dep,live],i)=>{
+ const sales=(scene()===2?0:count||0)+(manual[i]?.length||0)
+ const sample=[...Array(scene()===2?0:count||0).fill(base).map((n,j)=>n+Math.round((j-(count-1)/2)*20)),...(manual[i]||[])].sort((a,b)=>a-b)
+ const mid=Math.floor(sample.length/2)
+ const value=mode===0||mode===2?base:sales<3?null:Math.floor((sample[mid]+sample[(sales-1)>>1])/2)
+ const cut=mode===0?0:5
+ const profit=cost==null||value==null?null:Math.floor(value*(100-cut)/100)-cost
+ const roi=profit==null?null:Math.round(100*profit/cost)
+ const deposit=mode===0?0:Math.round(dep*Number($('duration')?.value||24)/24)
+ const ready=mode===3?true:mode===2?cash()>=deposit:mode===0?profit>0&&cash()>=cost:roi!=null&&roi>=+$('min').value&&sales>=+$('sales').value&&(!+$('max').value||cost<=+$('max').value*10000)&&cost+deposit<=cash()&&!(checked.has(i)&&live<value)
+ return {name,suffix,cost,value,sales,profit,roi,deposit,live,ready,i}
+ })
+}
+function change(m){
+ mode=m;selected=0;skipped=new Set;checked=new Set;editing=false
+ $('tabs').innerHTML=tabs.map((t,i)=>`<button aria-pressed="${i===m}" onclick="change(${i})">${t}</button>`).join('')+'<small>Sample market</small>'
+ $('rail').innerHTML=[
+ '<h3>Vendor returns</h3><hr><p>Compare the buyout with what a merchant pays.</p><hr><p class="muted">Confirm the item can be sold before buying.</p>',
+ '<h3>Deal filters</h3><label>Buy at or under<br><input id="max" type="number" min="0" value="0" step=".1"><i></i></label><label>Profit at least<br><input id="min" type="number" min="0" value="60"> %</label><label>Sales at least<br><input id="sales" type="number" min="3" value="3"></label><hr><p class="muted">0 gold removes the price cap. Profit includes a 5% cut.</p><br><p class="muted">Keep enough cash for the deposit.</p>',
+ '<h3>Listing duration</h3><label><select id="duration" style="background:#211816;padding:4px"><option value="2">2 hours</option><option value="8">8 hours</option><option value="24" selected>24 hours</option></select></label><hr><p>Set aside the deposit before listing.</p><hr><p class="muted">Unknown purchase costs stay blank.</p>',
+ '<h3>Sales history</h3><hr><p>Last 30 days</p><hr><p class="muted">Record only missing sales. Enter the price before fees.</p>'
+ ][mode]
+ $('rail').oninput=draw
+ draw()
+}
+function pick(i){selected=i;editing=false;draw()}
+function skip(){
+ skipped.add(selected)
+ const left=data().filter(r=>!skipped.has(r.i))
+ selected=(left.find(r=>r.ready)||left[0])?.i
+ draw()
+}
+function draw(){
+ $('purse').innerHTML='In purse &nbsp; '+money(cash())
+ const panel=$('panel')
+ if(scene()===3&&mode<2){panel.innerHTML='<div class="well empty"><h2>No listings yet</h2>Search for gear in your auction window first.</div>';return}
+ const rows=data(),r=rows[selected],v=mode===0,b=mode===2,h=mode===3
+ const stat=(t,x)=>'<div><small>'+t+'</small><b>'+x+'</b></div>'
+ const profit=x=>'<span class="'+tone(x.profit)+'">'+money(x.profit,true)+'</span>'
+ const pct=x=>x.roi==null?'—':(x.roi>0?'+':'')+x.roi+'%'
+ let head=''
+ if(!r)head='<div class="empty">Review complete. <button onclick="change(mode)">Start over</button></div>'
+ else{
+ const blocked=checked.has(r.i)&&r.live<r.value
+ const issue=h?0:(b?0:r.cost)+r.deposit-cash()
+ const message=h?'Gross sale prices for this exact variant.':issue>0?'Short by '+money(issue)+(v?' for this item.':' including the deposit.'):v?'Confirm the vendor accepts this item.':b?r.cost==null?'No purchase record. Profit unknown.':'Deposit returned if sold.':r.value==null?'Need at least three matching sales.':blocked?'Another copy is listed at '+money(r.live)+'. Review before buying.':checked.has(r.i)?'Price checked. Use your auction window to buy.':'Reserve '+money(r.deposit)+' for the deposit. Check competing listings.'
+ head='<h3>'+tabs[mode]+' · '+(h?'Sales record':b?'Listing review':'Selected deal')+'</h3><h2>'+r.name+' <span style="color:#fff">'+r.suffix+'</span></h2><div class="stats">'+
+ (h?stat('Sales recorded',r.sales)+stat('Median sale',money(r.value))+stat('Last manual entry',money(manual[r.i]?.at(-1))):
+ stat(b?'Cost':'Buy now',money(r.cost))+stat(v?'Vendor pays':b?'List at':'Median sale',money(r.value))+stat(v?'Vendor profit':'Profit after cut',profit(r)+(v||r.roi==null?'':' <span class="'+tone(r.profit)+'">('+pct(r)+')</span>'))+(v?'':b?stat('Deposit',money(r.deposit)):stat('Sales seen',r.sales)))+'</div>'
+ head+='<div class="actions"><p class="'+(issue>0||blocked?'red':'muted')+'">'+message+'</p>'+
+ (h?'<button onclick="editing=!editing;draw()">Record sale</button>':(mode===1?'<button onclick="checked.add(selected);draw()" '+(checked.has(r.i)||r.value==null?'disabled':'')+'>Check price</button>':'')+'<button onclick="skip()">Skip</button>')+'</div>'
+ if(h&&editing)head+='<form class="actions" id="entry"><label>Gross price in copper <input style="width:96px" name="amount" required type="number" min="1" max="100000000000"></label><button>Save</button><button type="button" onclick="editing=false;draw()">Cancel</button></form>'
+ if(h&&manual[r.i]?.length)head+='<button onclick="manual[selected].pop();draw()">Undo last entry</button>'
+ }
+ const labels=h?['Item','Sales','Median','Last entry','']:b?['Item','Cost','List at','Deposit','Return']:v?['Item','Buyout','Vendor','Profit','ROI']:['Item','Buyout','Median','Profit','ROI']
+ const line=x=>'<button class="line" data-row="'+x.i+'" onclick="pick('+x.i+')" aria-pressed="'+(x.i===selected)+'"><span class="green">'+x.name+' '+x.suffix+'</span><span>'+(h?x.sales:money(x.cost))+'</span><span>'+money(x.value)+'</span><span>'+(h?money(manual[x.i]?.at(-1)):b?money(x.deposit):profit(x))+'</span><span class="'+tone(x.profit)+'">'+(h?'':pct(x))+'</span></button>'
+ const group=(title,list)=>'<h3>'+title+' ('+list.length+')</h3>'+(list.length?'<div class="line muted">'+labels.map(t=>'<span>'+t+'</span>').join('')+'</div>'+list.map(line).join(''):'<p class="muted" style="padding:8px">No matches</p>')
+ const active=rows.filter(x=>!skipped.has(x.i))
+ panel.innerHTML='<div class="well">'+head+'</div><div class="well list">'+(h?group('Recorded variants',rows):group(b?'Can list now':v?'Vendor deals':'Meets filters',active.filter(x=>x.ready))+group(b?'Hold in bags':'Review manually',active.filter(x=>!x.ready)))+(skipped.size?'<button onclick="change(mode)">Restore skipped ('+skipped.size+')</button>':'')+'</div>'
+ if($('entry'))$('entry').onsubmit=e=>{e.preventDefault();(manual[selected]??=[]).push(Number(e.target.amount.value));editing=false;draw()}
+}
+function reset(){manual={};$('frame').hidden=false;$('open').hidden=true;$('frame').className='';$('compact').textContent='Compact';change(scene()===1?2:1)}
+$('reset').onclick=()=>{$('scene').selectedIndex=0;reset()}
+$('scene').onchange=reset
+$('compact').onclick=()=>{$('compact').textContent=$('frame').classList.toggle('compact')?'Expand':'Compact'}
+$('close').onclick=()=>{$('frame').hidden=true;$('open').hidden=false;$('open').focus()}
+$('open').onclick=()=>{$('frame').hidden=false;$('open').hidden=true;$('close').focus()}
+document.onkeydown=e=>{if(e.key==='Escape'){if(editing){editing=false;draw()}else $('close').click()}}
+reset()
+</script></html>

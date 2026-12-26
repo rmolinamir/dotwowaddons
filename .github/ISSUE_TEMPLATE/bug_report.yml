@@ -1,0 +1,41 @@
+name: Bug report
+description: Report incorrect behavior in an add-on or project tool
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: input
+    id: product
+    attributes:
+      label: Which add-on or tool?
+      placeholder: goldmaker, Suffix tab
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+      description: For prices, include the exact variant, quantity, buyout and expected calculation.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      placeholder: |
+        1. Open the faction auction house.
+        2. Search for a specific piece of gear.
+        3. Select the affected row.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Where did it happen?
+      description: Include client build, UI scale and other add-ons, or describe your simulator, preview or development environment.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Error text or screenshots
+      description: Include the first Lua error and stack trace if available. Remove private chat, account details and character names.

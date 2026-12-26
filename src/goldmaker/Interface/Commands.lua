@@ -1,0 +1,120 @@
+local _, addon = ...
+local function money(copper)
+    if not copper then
+        return "—"
+    end
+    return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
+end
+
+local function describe(e)
+    local cost, link = e.cost, e.link
+    local parts = { link, e.sales .. (e.sales == 1 and " sale" or " sales"), e.days .. " prior ask days" }
+    if e.external then
+        parts[#parts + 1] = "includes AHDB asks"
+    end
+    if cost then
+        parts[#parts + 1] = "buyout " .. money(cost)
+    end
+    if e.floor then
+        parts[#parts + 1] = "median daily low " .. money(e.floor)
+    end
+    local base, rate = e.reference.price, e.reference.rate
+    if rate and rate <= 10000 then
+        parts[#parts + 1] = ("TSM base regional sale rate %.2f%%"):format(rate / 100)
+    end
+    if base then
+        parts[#parts + 1] = "TSM base " .. money(base)
+    end
+    if cost and e.floor then
+        parts[#parts + 1] = ("%.0f%% of prior low median"):format(100 * cost / e.floor)
+    end
+    local margin = e.margin
+    if e.value then
+        parts[#parts + 1] = "median sold " .. money(e.value)
+        if base then
+            parts[#parts + 1] = ("%.2fx base"):format(e.value / base)
+        end
+        if margin then
+            parts[#parts + 1] = "after 5% " .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
+        end
+    else
+        parts[#parts + 1] = "need 3 sales for valuation"
+    end
+    return table.concat(parts, " / ")
+end
+
+local function review(results)
+    print(
+        ("goldmaker: %d variant%s recorded, showing up to 5."):format(#results, #results == 1 and "" or "s")
+    )
+    for i = 1, math.min(5, #results) do
+        print(describe(results[i]))
+    end
+end
+
+local function command(msg)
+    local cmd, rest = msg:match("^(%S+)%s*(.*)$")
+    if cmd == "undo" then
+        if not addon.undoSale(addon.market()) then
+            return print("No manual sale to undo.")
+        end
+        addon.invalidatePanel()
+        return print("Removed last manual sale.")
+    end
+    local amount, link = rest:match("^(%d+)%s+(.+)$")
+    if cmd == "value" then
+        link = rest
+    end
+    local key, id = addon.variant(link)
+    local price = tonumber(amount)
+    if key and (cmd == "value" or (cmd == "sold" and price and price > 0 and price <= 100000000000)) then
+        local db = addon.market()
+        if cmd == "sold" then
+            addon.manualSale(db, key, price, link)
+            addon.invalidatePanel()
+            print("Recorded gross sale " .. money(price) .. ". /goldmaker undo to remove.")
+        end
+        print(describe(addon.present(addon.opportunities.inspect(db, key, id, link))))
+        return
+    end
+    print(
+        "/goldmaker [suffix] or /goldmaker value [item link] or /goldmaker sold COPPER [item link] or /goldmaker undo"
+    )
+end
+
+SLASH_GOLDMAKER1 = "/goldmaker"
+SLASH_GOLDMAKER2 = "/ahsniper"
+SlashCmdList.GOLDMAKER = function(msg)
+    msg = (msg or ""):match("^%s*(.-)%s*$")
+    if msg == "ui" then
+        return addon.togglePanel()
+    end
+    if msg ~= "" and msg ~= "suffix" then
+        return command(msg)
+    end
+    local result, reason = addon.results(msg == "suffix" and "suffix" or "vendor")
+    if not result then
+        return print("goldmaker: " .. (reason or "No results."))
+    end
+    if msg == "suffix" then
+        return review(result.items)
+    end
+    local best, count, missing = result.items[1], result.count, result.missing
+    if best then
+        print(
+            ("goldmaker: %s x%d | Buyout %s | Vendor profit %s"):format(
+                best.link,
+                best.quantity,
+                money(best.cost),
+                money(best.margin)
+            )
+        )
+    elseif count == 0 then
+        print("goldmaker: No item listings loaded.")
+    else
+        print("goldmaker: No vendor profit found in available prices.")
+    end
+    if missing > 0 then
+        print(("goldmaker: %d incomplete listings. Try /goldmaker again shortly."):format(missing))
+    end
+end

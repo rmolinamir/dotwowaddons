@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a change to an add-on or developer workflow
+title: "feature: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: product
+    attributes:
+      label: Which add-on or tool?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your current workflow and where it gets difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Include an example and how you would check that the change works.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Other context
+      description: Mention related add-ons, data sources or constraints. Remove private details from attachments.

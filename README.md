@@ -1,0 +1,88 @@
+# dotwowaddons
+
+Independent World of Warcraft add-ons. Each folder under `src/` is one installable product with its own manifest, saved data, tests and release archive.
+
+[**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It currently compares vendor returns and suffix gear with market history. Players keep using their preferred tools to buy and sell.
+
+## Try goldmaker
+
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** at the top of the screen. The first native panel is ready for in-game testing. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process, [AGENTS.md](AGENTS.md) for repository conventions and [CONTRIBUTORS.md](CONTRIBUTORS.md) for credits. GitHub includes forms for [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml), plus a [pull request template](.github/pull_request_template.md).
+
+## Develop
+
+Open the repository root. On Linux, WSL or macOS (x86-64 or arm64), install Make, Python 3.9+, curl, tar and a C toolchain. On Debian or Ubuntu, `build-essential` supplies Make and the compiler.
+
+```sh
+make setup
+make ci
+```
+
+Setup downloads checksum-pinned tools into the ignored `.tools/` folder. The first build also runs setup automatically. WoW loads Lua source in TOC order. The syntax check uses `luac -p` and ships no bytecode.
+
+| Command | Purpose |
+|---|---|
+| `make` | List commands |
+| `make check` | Validate manifests, declared files and package boundaries |
+| `make syntax` | Parse runtime and test files with Lua 5.1 |
+| `make lint` | Run Forever-aware diagnostics on game code |
+| `make format` | Format Lua sources and tests with StyLua and verify the resulting syntax tree |
+| `make format-check` | Report formatting drift without changing source files |
+| `make test` | Run Lua unit tests, including mocked game APIs |
+| `make unit` | Run Lua and tooling unit tests |
+| `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
+| `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
+| `make ci` | Run tooling regression tests and build all add-ons |
+| `make clean` | Remove generated ZIPs for current add-ons |
+
+Omit `ADDON` for all products. GitHub Actions runs `make ci` for pushes and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
+
+### Editor setup
+
+- **Zed** — Install [Lua](https://zed.dev/extensions/lua) for highlighting and LuaLS, plus [World of Warcraft TOC](https://zed.dev/extensions/wow-toc) for manifests. Standard LuaLS reads `.luarc.json`. Run `make setup` before saving Lua buffers. Zed uses local StyLua on save and provides Make tasks. Run `make lint` for Forever API checks.
+- **Optional WoW completions in Zed** — [TradeSkillMaster’s Zed extension](https://github.com/TradeSkillMaster/wowlua-ls-zed) has public source. At the time of review it was absent from the [Zed registry](https://github.com/zed-industries/extensions/blob/main/extensions.toml). Follow its **Install Dev Extension** instructions. Only after it loads, use the extension’s Lua language server selection to disable duplicate LuaLS diagnostics.
+- **VS Code** — Install the workspace recommendations for [wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls) and [StyLua](https://github.com/JohnnyMorganz/StyLua). If another Lua server reports duplicate errors, disable that server for this workspace.
+- **Other editors** — Use `.tools/wowlua_ls` over stdio. Each add-on owns a `.wowluarc.json` for its target and optional globals. Keep test mocks outside the game workspace diagnostics. Static checks can miss misspelled methods on dynamic tables. Keep adapter tests and verify actual behavior in the client.
+
+### Libraries
+
+[LuaRocks](https://luarocks.org/) manages regular Lua packages. WoW loads only the code available to its client. Keep build tools out of the game ZIP. Declare optional companion add-ons in the TOC and guard their calls. If a shared runtime library becomes necessary, evaluate pinned library embedding with the [BigWigs packager](https://github.com/BigWigsMods/packager). The current build has no third-party runtime libraries to resolve.
+
+### Test conventions
+
+Follow the [WeakAuras test layout](https://github.com/WeakAuras/WeakAuras2/tree/main/tests) and [LibTSMUtil’s focused tests](https://github.com/TradeSkillMaster/LibTSMUtil/tree/main/Tests). Keep a small runner and one file per behavior. In `tests/goldmaker/run.lua` register each suite with `true` for simulated WoW globals or `false` for pure Lua. Each suite gets a fresh environment. Keep the game stubs in `wow_stubs.lua` and load runtime files in TOC order.
+
+Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make ci` before packaging for others.
+
+### Browser functional tests
+
+Install Node.js 24 and npm, then run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
+
+Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `tests/functional/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. This run is separate from push and pull request checks because it depends on a hosted simulator. Check real auction events, saved data across reloads and companion add-ons in the game.
+
+## Start another add-on
+
+```sh
+make new ADDON=bagnotes
+make build ADDON=bagnotes
+```
+
+The generator creates a Forever manifest, a private Lua namespace, a load test and a short guide. Confirm the target interface with `/run print(select(4, GetBuildInfo()))`. Choose the correct interface for each add-on independently.
+
+## Ownership
+
+| Path | Responsibility |
+|---|---|
+| `src/<name>/` | Game code, manifest and runtime assets for one product |
+| `tests/<name>/` | Test fixtures and a Lua entry point for that product |
+| `docs/<name>/` | Player guide, decisions, research and client checks |
+| `tools/` | Repository tooling that never loads in WoW |
+
+Keep each add-on usable alone. Use the private table from `local name, addon = ...` and prefix saved variables and slash registrations with the product name. Never load a sibling's files. Keep optional provider calls in that product's integrations. Introduce shared runtime code only when independently shipped products need the same behavior and can package it separately.
+
+Declare every Lua and XML file in the manifest in load order. Keep docs, test data and local captures outside runtime folders. The packager rejects duplicate or missing entries, links, paths outside the add-on and undeclared code.
+
+The project-local [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) and `skills-lock.json` pin development references. They ship in no game archive.
