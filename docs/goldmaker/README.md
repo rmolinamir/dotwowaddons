@@ -214,7 +214,7 @@ node .claude/skills/wow-client-targets/scripts/targets.mjs forever
 node .claude/skills/wow-api-index/scripts/query.mjs forever ItemSearchResultInfo --compact
 ```
 
-See the [requirements and test matrix](IMPLEMENTATION-MATRIX.md) and [architecture decisions](../adr/README.md).
+See the [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
 
 ## Design preview
 
