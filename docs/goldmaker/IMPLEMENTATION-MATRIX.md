@@ -5,19 +5,31 @@
 | REQ-001 | goldmaker.toc and Main.lua | Lua 5.1.5 mock load, event handling and close passed. Client load pending. |
 | REQ-002 | Vendor.lua and Main.lua | tests/goldmaker/run.lua passed for positive, break-even, negative, bid-only, missing data, own auctions and best result. Confirm real quantity and price units in game. |
 | REQ-003 | History.lua, Suffix.lua, Main.lua | Lua 5.1.5 tests passed for Forever links, separate variants, sale thresholds, expiry, duplicate scans, TSM mocks and AuctionDB compatibility. Client and reload checks pending. |
-| REQ-004 | Planned after REQ-003 | Model lost deposits and available cash. Leave trading actions in existing tools. |
+| REQ-004 | Trading.lua, TradeReview.lua | Deposit, insufficient funds, fee changes, expiry and cancellation handling use simulated game events. |
 | REQ-005 | Interface/Panel.lua and PanelState.lua | Simulated widgets passed filtering, paging, sale entry and undo, background changes, cleanup and reuse. Live rendering pending. |
 | REQ-006 | Market/Replication.lua and Application/Scanner.lua | Lua tests cover zero-based replication, ranking, cold item data, stop, cooldown, timeout and price confirmation. Confirm server behavior in Forever. |
 
+## Trading and pricing checks
+
+The video shows the controls. The author does not disclose the underlying pricing feed or implementation. The workflow targets the visible controls. Each transaction needs explicit confirmation. The mouse wheel only moves selection. There is no automatic checkout or private sales feed.
+
+| Workflow | Automated evidence | Still needs a live client |
+|---|---|---|
+| REQ-007 | Trading tests cover changed gear ID, price, variant, ownership, quantity, funds, inactivity, duplicate clicks, error responses and expired commodity quotes. | Verify restricted calls and event order, including any additional Blizzard dialogs. |
+| REQ-008 | Pricing tests cover market, material, sale and hourly estimates. Trading tests cover moved items, changed deposits, posting warnings and fee changes. | Check bag eligibility, deposit durations, account listings and coexistence with other auction windows. |
+| REQ-009 | Exit and ledger tests cover deposit loss, ignored cancellations, age, duration, sample size, ranking and ROI. | Verify owned rows and expiration events across reloads. |
+
+The [Forever auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua) passes the reviewed buyout and auction ID to `PlaceBid`. Goldmaker isolates the actual client calls in `Integrations/Trading.lua`. The simulator injects a replacement. No browser test spends player gold.
+
 ## Scan design
 
-The [Forever API declarations](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) specify `ReplicateItems` for a full snapshot. Only a player clicking **Check** triggers an individual query. The [AuctionDB scanner](https://github.com/mooreatv/AuctionDB/blob/HEAD/AuctionDB/Scan.lua) provides a reference for indexing, ownership and cooldown. The [older Auctionator scanner](https://github.com/Wetxius/Auctionator/blob/HEAD/AuctionatorScanFull.lua) illustrates separating a request from processing. [LibTSMReactive](https://github.com/TradeSkillMaster/LibTSMReactive/blob/main/Source/UIManager.lua) illustrates separating state from frame construction. No runtime dependency is required.
+The [Forever API declarations](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) specify `ReplicateItems` for a full snapshot. A gear check or purchase review can request an individual query. The [AuctionDB scanner](https://github.com/mooreatv/AuctionDB/blob/HEAD/AuctionDB/Scan.lua) provides a reference for indexing, ownership and cooldown. The [older Auctionator scanner](https://github.com/Wetxius/Auctionator/blob/HEAD/AuctionatorScanFull.lua) illustrates separating a request from processing. [LibTSMReactive](https://github.com/TradeSkillMaster/LibTSMReactive/blob/main/Source/UIManager.lua) illustrates separating state from frame construction. No runtime dependency is required.
 
 In the live client, check for a replication response, compare a known vendor value and verify owner flags. Confirm that a competing auction at another price or with another suffix fails the price check. Repeat with the preferred auction add-ons enabled to check shared search behavior and throttling.
 
 ## Browser check on 2026-12-26
 
-`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The launcher test uses a simulated 800 × 538 frame based on [Blizzard’s frame definition](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml). The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, starting a mixed-item scan, checking a buyout, switching back to the last search and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
+`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The launcher test uses a simulated 800 × 538 frame based on [Blizzard’s frame definition](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml). The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, starting a mixed-item scan, checking a buyout, switching back to the last search and closing the panel. The fixture also exercised backing out of a review, confirming a gear purchase, buying a commodity, reviewing disenchant estimates, posting a bag item and canceling it. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
 
 ## Source evidence
 
@@ -38,8 +50,16 @@ No Forever client was available in this Linux workspace. Run `/run print(GetBuil
 For an offline AuctionDB compatibility run, supply the path to its History.lua as the first argument to tests/goldmaker/run.lua. This uses real decoding code with synthetic saved points.
 
 
+## Live transaction checks
+
+Start with **Back** in the review dialog. Confirm that no money changes hands. Check that closing the auction house clears a pending review. Use an inexpensive listing only if you intend to spend the displayed amount. Check the item, amount, balance and mailbox before recording a purchase as verified. Compare a commodity quote with the default UI. If another tool changes the quote, restart the review. Check bag eligibility, the displayed deposit at each duration and Blizzard's posting warnings. Confirm a cancellation only if you accept the fee and forfeited deposit.
+
 ## Native panel review
 
-Open the auction house, click goldmaker, move the window and check the three tabs at normal and reduced UI scale. Check coin spacing, long suffix links, hover tooltips, keyboard focus, closing during an edit and reopening after a search. Compare an identical item in chat and the panel. Test with no providers, TSM alone and AHDB alone. Record build and screenshots. No client screenshot has been captured yet.
+Open the auction house, click goldmaker, move the window and check all tabs at normal and reduced UI scale. Check coin spacing, long suffix links, hover tooltips, keyboard focus, closing during an edit and reopening after a search. Compare an identical item in chat and the panel. Test with no providers, TSM alone and AHDB alone. Record build and screenshots. No client screenshot has been captured yet.
 
 The [Forever SharedXML manifest](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_SharedXML/Blizzard_SharedXML.toc) includes Backdrop and the family panel templates. Actual client loading still needs confirmation. The implementation uses a fixed row pool and a single pending frame update. See [TSM's UI manager](https://github.com/TradeSkillMaster/LibTSMReactive/blob/main/Source/UIManager.lua) and [object pool](https://github.com/TradeSkillMaster/LibTSMUtil/blob/main/Source/BaseType/ObjectPool.lua) for related patterns.
+
+## Cleanup regression checks
+
+The Lua suites replay two identical items posted out of order, an unrelated creation event, a delayed matching owned auction, ambiguous IDs, stale quote prices and scan status after a purchase. The TypeScript browser test checks review labels, backing out of a post, deposit and total fields, and the selected auction ID before canceling. The simulator has no authority to submit a real trade.

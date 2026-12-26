@@ -2,11 +2,11 @@
 
 Independent World of Warcraft add-ons. Each folder under `src/` is one installable product with its own manifest, saved data, tests and release archive.
 
-[**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It currently compares vendor returns and suffix gear with market history. Players keep using their preferred tools to buy and sell.
+[**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
 
 ## Try goldmaker
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** in the upper right of the auction house title bar. Click **Full Scan** to find gear across auctions. Start with **Vendor**, select a deal and click **Check** to recheck its price. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** in the upper right of the auction house title bar. Click **Full Scan** to find gear across auctions. Start with **Vendor** and select a deal. Click **Buy** to get a live quote, then **Back** to leave without spending. Only **Confirm Buy** submits a purchase. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
 
 ## Contribute
 
@@ -33,12 +33,13 @@ Setup downloads checksum-pinned tools into the ignored `.tools/` folder. The fir
 | `make format-check` | Report formatting drift without changing source files |
 | `make test` | Run Lua unit tests, including mocked game APIs |
 | `make unit` | Run Lua and tooling unit tests |
+| `make functional-check` | Install locked dependencies, type-check TypeScript and run Biome with Node 24 |
 | `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
 | `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
 | `make ci` | Run tooling regression tests and build all add-ons |
 | `make clean` | Remove generated ZIPs for current add-ons |
 
-Omit `ADDON` for all products. GitHub Actions runs `make ci` for pushes and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
+Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `make ci` for pushes and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
 
 ### Editor setup
 
@@ -70,7 +71,7 @@ make new ADDON=bagnotes
 make build ADDON=bagnotes
 ```
 
-The generator creates a Forever manifest, a private Lua namespace, a load test and a short guide. Confirm the target interface with `/run print(select(4, GetBuildInfo()))`. Choose the correct interface for each add-on independently.
+The generator creates a Forever manifest, a private Lua namespace, a named load test using the shared Lua helpers and a short guide. Confirm the target interface with `/run print(select(4, GetBuildInfo()))`. Choose the correct interface for each add-on independently.
 
 ## Ownership
 

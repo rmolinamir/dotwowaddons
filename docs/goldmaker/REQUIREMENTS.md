@@ -15,11 +15,15 @@
 - **REQ-001** Load on Forever and check the latest individual item search on request. Clear the selection when the auction house closes.
 - **REQ-002** Rank positive vendor profit in copper. Multiply vendor value by quantity and subtract the total buyout once. Skip bids, account-owned items and missing prices. Leave trading to the player.
 - **REQ-003** Preserve the exact item link and distinguish suffixes on the same base item. Track asking prices separately from confirmed sales. Start with player-recorded sales and show sample size. Withhold estimates when evidence is insufficient. The video gives no reproducible formula or sales feed.
-- **REQ-004** Show how fees, expired listings, deposits and available cash change expected returns. Keep checkout, posting and cancellation in the player's existing tools.
+- **REQ-004** Show how fees, expired listings, deposits and available cash change expected returns. Show the transaction total and obtain explicit player confirmation for each action.
 
 - **REQ-005** Review the latest results without chat, filter variants and correct missed sales. Keep prices consistent with slash commands.
 
-- **REQ-006** Request a full auction snapshot on demand. Rank gear across items, support stopping the scan and check one selected buyout against a fresh item search. Leave the purchase to the player.
+- **REQ-006** Request a full auction snapshot on demand. Rank gear across items, support stopping the scan and check one selected buyout against a fresh item search. The player chooses whether to proceed.
+
+- **REQ-007** Bind a gear purchase to the reviewed auction ID and amount. For commodities bind the server quote to item, quantity, unit and total prices. Require a separate click and record only confirmed purchases.
+- **REQ-008** Show optional TSM market and material estimates, personal cost history, bag listing suggestions and active buyout cancellation. Require review before posting or canceling.
+- **REQ-009** Weight a suffix sale against a merchant sale after expiration when enough confirmed 24-hour outcomes exist. Keep the median sale price and show the observed fraction, prior deposit and break-even buyout. Label estimates that assume a sale. See the [feature ranking](OPPORTUNITIES.md).
 
 ## Product scope
 
@@ -28,7 +32,7 @@ goldmaker answers “What can I earn, what will it cost and how good is the evid
 | Module | Owns | Keeps separate |
 |---|---|---|
 | Market | Item identity, observed asks, owned sales, manual corrections, market scope and retention | Estimates and presentation |
-| Integrations | Optional AuctionDB and TSM access, provider data formats and failure handling | Local sale records |
+| Integrations | Optional AuctionDB and TSM access, Blizzard trading and item information, provider failure handling | Local sale records |
 | Valuation | Vendor profit, historical medians, estimated margin and ranking | WoW event handling and chat |
 | Application | Select one listing per variant and assemble ranked results for any user interface | Rendering and chat formatting |
 | Interface | Native panel, presentation model and slash commands | Persistence and third-party calls |
