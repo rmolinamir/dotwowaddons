@@ -34,6 +34,7 @@ syntax lint test format format-check:
 test-tools:
 	@$(PYTHON) tests/tooling.py
 	@$(PYTHON) tests/branch_policy.py
+	@$(PYTHON) tests/toolchain.py
 
 build: check syntax lint format-check test
 	@$(PYTHON) tools/addons.py package $(if $(ADDON),"$$ADDON")
