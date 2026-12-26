@@ -15,6 +15,34 @@
 
 The simulated scan found boots and a wand in one pass. The boots cost 30 silver and sell to a merchant for 92 silver, leaving **62 silver profit**. The yellow message confirms the sample price at the time of the check. All screenshots in this guide use simulated data.
 
+## Check merchant resale
+
+1. Run **Full Scan** at your faction auction house. Wait for the scan to finish.
+2. Close the auction house and visit a merchant within an hour. Hover over an item for sale.
+3. Compare the **ask each** with the price for the whole bundle. Check the age of the scan.
+4. Decide whether the potential gain covers travel and failed listings. Buy manually if you choose to proceed.
+
+For example, a merchant charges 50c for five units. The lowest scanned ask was 25c each.
+If all five sell together for 125c, the estimate leaves 118c after the 5% cut.
+Subtract the 50c purchase price for **68c potential gain**. An ask gives no evidence of demand.
+
+The **Vendor** tab covers the opposite trip, buying at auction and selling to a merchant.
+The tooltip uses the latest completed scan in this session. It stays blank for a neutral scan, missing prices,
+sold out items, token costs and items that bind on pickup. A reload clears the scan. TSM is optional.
+
+## Compare two auction houses
+
+1. Run **Full Scan** at a faction auction house and wait for it to finish.
+2. Visit a neutral auctioneer. Wait for the 15-minute scan cooldown and run **Full Scan** again. You can also visit the markets in reverse order.
+3. Hover over a Goldmaker row. If both scans contain the same item variant, the tooltip shows both unit asks and their ages. Use `/goldmaker markets [link]` for items outside the list.
+
+Both scans must be less than an hour old in the same session. A stopped scan leaves the previous result in place.
+Only the newest completed scan at each house counts. Missing or incomplete listings can hide a cheaper offer.
+The comparison does not change buyouts, suggested listing prices or sale history.
+
+For example, if cloth costs 25c at home and the lowest neutral ask is 80c, the gap is 55c per unit.
+A buyer might never pay 80c. Check fees, travel time, stock and local demand before moving inventory.
+
 ## Buy a listing
 
 1. Select a row. Use the mouse wheel over the list to move the selection. **Skip** hides an offer. Neither action spends money.
@@ -144,6 +172,8 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 |---|---|
 | `/goldmaker materials` or `/goldmaker materials linen` | Show up to five matching materials with quantities at each price, tracked sales, regional daily volume and a one-day quantity. You can also use an item ID. |
 | `/goldmaker dip` or `/goldmaker destroy` | Show up to five TSM-based estimates from the current scan. |
+| `/goldmaker markets [link]` | Shift-click the item to compare faction and neutral asks. |
+| `/goldmaker merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
 | `/goldmaker ledger` | Show session spending and tracked posting totals. |
 | `/goldmaker scan` | Request one full scan at the auction house. |

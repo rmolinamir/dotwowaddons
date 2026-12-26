@@ -46,6 +46,14 @@ function addon.replication()
             if not link or not stack then
                 return nil, true
             end
+            -- Single recipes and other non-equippable items are resale evidence only.
+            if info and info.isCommodity == false and quantity == 1 then
+                local exact = ah.GetReplicateItemLink(index)
+                if not exact then
+                    return nil, true
+                end
+                return { itemLink = exact, buyoutAmount = cost, resaleOnly = true }, false
+            end
             if (info and not info.isCommodity) or (not info and stack <= 1) or cost % quantity ~= 0 then
                 return
             end

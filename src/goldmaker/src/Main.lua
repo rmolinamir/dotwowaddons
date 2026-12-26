@@ -112,3 +112,17 @@ end, function(refresh)
     addon.scanChanged(refresh)
     schedule()
 end)
+
+function addon.playerFaction()
+    return UnitFactionGroup("player")
+end
+
+addon.reviewMerchant = addon.newResale(addon.merchantOffer, addon.scan, addon.playerFaction, GetServerTime)
+addon.installMerchantTooltip(addon.reviewMerchant)
+
+function addon.marketComparison(link)
+    local key = addon.tradeKey(link)
+    if key then
+        return addon.compareAsks(addon.scan.markets, addon.playerFaction(), key, GetServerTime())
+    end
+end

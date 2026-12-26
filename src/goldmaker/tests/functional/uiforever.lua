@@ -199,3 +199,33 @@ local fake = {
 addon.trading = addon.newTrading(fake, addon.market, addon.tradeChanged, function(q)
     addon.scan:purchased(q)
 end)
+
+-- UIForever has no live merchant. Use its game tooltip and the completed scan.
+function GoldmakerVisitMerchant()
+    addon.scan:close()
+    addon.house = nil
+    local review = addon.newResale(
+        function()
+            return { link = gear[3].itemLink, units = 5, cost = 50 }
+        end,
+        addon.scan,
+        function()
+            return "Horde"
+        end,
+        GetServerTime
+    )
+    GameTooltip:SetOwner(host, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Linen Cloth")
+    addon.showResale(GameTooltip, review(1))
+end
+
+function GoldmakerPriorNeutralScan()
+    addon.playerFaction = function()
+        return "Horde"
+    end
+    addon.scan.markets.Neutral = {
+        house = "Neutral",
+        at = GetServerTime() - 1200,
+        asks = { ["2589"] = 80 },
+    }
+end

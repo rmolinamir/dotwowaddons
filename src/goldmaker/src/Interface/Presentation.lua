@@ -43,3 +43,14 @@ function addon.results(mode)
     end
     return { items = items, count = snapshot.count, missing = snapshot.missing }
 end
+
+function addon.marketLines(link, money)
+    local pair = addon.marketComparison(link)
+    if not pair then
+        return
+    end
+    local function line(side)
+        return ("%s (%dm ago)  %s"):format(side.house, side.minutes, money(side.ask))
+    end
+    return { "Scanned asks per unit, before fees", line(pair.home), line(pair.neutral) }
+end

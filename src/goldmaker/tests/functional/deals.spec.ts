@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { openPanel } from "./fixtures.ts";
+import { openPanel, scanMarket } from "./fixtures.ts";
 
 describe("reviewing a deal", () => {
   it("shows the selected wand’s 24-hour sales history", async () => {
@@ -47,5 +47,20 @@ describe("reviewing a deal", () => {
     await panel.click("undo");
 
     expect(await panel.read()).not.toContain("Manual entry");
+  });
+});
+
+describe("merchant resale", () => {
+  it("shows the last auction ask on a merchant bundle after leaving the auction house", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("close");
+    await scanned.visitMerchant();
+
+    const tooltip = await scanned.read();
+
+    expect(tooltip).toContain("goldmaker · ask each");
+    expect(tooltip).toContain("If 5 sell after 5% cut");
+    expect(tooltip).toContain("Excludes lost deposits");
   });
 });

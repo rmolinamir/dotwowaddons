@@ -47,3 +47,20 @@ describe("material shopping", () => {
     expect(await scanned.read()).toContain("Bought 5");
   });
 });
+
+describe("auction house comparison", () => {
+  it("shows both markets on a material with a recent neutral ask", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.priorNeutralScan();
+    await scanned.click("materials");
+    await scanned.searchMaterial("2589");
+    await scanned.hoverFirstRow();
+
+    const tooltip = await scanned.read();
+
+    expect(tooltip).toContain("Scanned asks per unit, before fees");
+    expect(tooltip).toContain("Horde (");
+    expect(tooltip).toContain("Neutral (");
+  });
+});
