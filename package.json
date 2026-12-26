@@ -14,7 +14,7 @@
     "skills:install": "skills add ./node_modules/wow-addon-api-agents/plugins/wow-addon-dev/skills --project --agent claude-code --copy --no-lockfile --no-telemetry --yes --skill wow-addon-development wow-addon-structure wow-api-events wow-api-index wow-api-lua-environment wow-api-settings-system wow-api-widget wow-client-targets wow-curseforge-packaging wow-lua-api wow-native-ui"
   },
   "devDependencies": {
-    "@tsconfig/node26": "26.0.0",
+    "@tsconfig/node26": "26.0.2",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.12",
     "oxfmt": "0.84.0",
