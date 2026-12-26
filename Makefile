@@ -23,9 +23,13 @@ help:
 	@echo 'Use ADDON=goldmaker to scope builds or individual checks.'
 
 setup:
-	@mise install --locked make node python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
+	@mise install --locked make node pnpm python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
 
-new check clean:
+new:
+	@$(RUN)
+	pnpm install --lockfile-only --ignore-scripts
+
+check clean:
 	@$(RUN)
 
 syntax lint test format format-check:
@@ -47,15 +51,15 @@ ci: unit build
 unit: test test-tools
 
 functional-check:
-	cd tests/functional && npm ci --ignore-scripts --no-audit --no-fund && npm run check
+	pnpm install --ignore-scripts --frozen-lockfile
+	pnpm run check
 
 functional-setup: functional-check
-	cd tests/functional && npx --no-install playwright install chromium --only-shell
+	pnpm exec playwright install chromium --only-shell
 
 functional: functional-setup
-	$(MAKE) build ADDON=goldmaker SUITE=
-	$(PYTHON) tests/functional/fixture.py
-	cd tests/functional && npm test
+	$(MAKE) build SUITE=
+	pnpm --filter "./src/$(if $(ADDON),$(ADDON),*)" run functional
 
 .PHONY: guard-main
 guard-main:

@@ -3,7 +3,7 @@
 | Requirement | Implementation | Evidence and remaining checks |
 |---|---|---|
 | REQ-001 | goldmaker.toc and Main.lua | Lua 5.1.5 mock load, event handling and close passed. Client load pending. |
-| REQ-002 | Vendor.lua and Main.lua | tests/goldmaker/run.lua passed for positive, break-even, negative, bid-only, missing data, own auctions and best result. Confirm real quantity and price units in game. |
+| REQ-002 | Vendor.lua and Main.lua | src/goldmaker/tests/unit/run.lua passed for positive, break-even, negative, bid-only, missing data, own auctions and best result. Confirm real quantity and price units in game. |
 | REQ-003 | History.lua, Suffix.lua, Main.lua | Lua 5.1.5 tests passed for Forever links, separate variants, sale thresholds, expiry, duplicate scans, TSM mocks and AuctionDB compatibility. Client and reload checks pending. |
 | REQ-004 | Trading.lua, TradeReview.lua | Deposit, insufficient funds, fee changes, expiry and cancellation handling use simulated game events. |
 | REQ-005 | Interface/Panel.lua and PanelState.lua | Simulated widgets passed filtering, paging, sale entry and undo, background changes, cleanup and reuse. Live rendering pending. |
@@ -48,7 +48,7 @@ No Forever client was available in this Linux workspace. Run `/run print(GetBuil
 3. Verify whether the client supplies a sold row with a link and equal bid and buyout. Check repeated updates count it once. Check that a cancellation adds no sale.
 4. Verify faction and neutral houses stay separate. Review a manual sale, undo it, and confirm the count returns to its previous value.
 
-For an offline AuctionDB compatibility run, supply the path to its History.lua as the first argument to tests/goldmaker/run.lua. This uses real decoding code with synthetic saved points.
+For an offline AuctionDB compatibility run, supply the path to its History.lua as the first argument to src/goldmaker/tests/unit/run.lua. This uses real decoding code with synthetic saved points.
 
 
 ## Live transaction checks

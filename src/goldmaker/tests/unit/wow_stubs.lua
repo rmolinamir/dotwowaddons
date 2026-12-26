@@ -26,11 +26,8 @@ SlashCmdList = {}
 function print(line)
     output[#output + 1] = line
 end
-for file in io.lines("src/goldmaker/goldmaker.toc") do
-    if file:match("%.lua$") then
-        assert(loadfile("src/goldmaker/" .. file))("goldmaker", addon)
-    end
-end
+local loadAddon = dofile("packages/test-kit/src/manifest.lua")
+addon = loadAddon("goldmaker", loadfile)
 function auction(link, qty, cost)
     return { itemLink = link, quantity = qty, buyoutAmount = cost }
 end

@@ -1,5 +1,5 @@
 local addon = {}
-assert(loadfile("src/goldmaker/Market/Variant.lua"))("goldmaker", addon)
+assert(loadfile("src/goldmaker/src/Market/Variant.lua"))("goldmaker", addon)
 local wolf = "|cff1eff00|Hitem:123::::::::60:::2:1:12721:1:28:123:|h[Cap of the Wolf]|h|r"
 local bear = "item:123::::::::60:::2:1:12722:"
 it("distinguishes bonus suffixes on the same base item", function()

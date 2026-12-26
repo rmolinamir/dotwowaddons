@@ -1,6 +1,6 @@
 # dotwowaddons
 
-Independent World of Warcraft add-ons. Each folder under `src/` is one installable product with its own manifest, saved data, tests and release archive.
+Independent World of Warcraft add-ons. Each folder under `src/` is a private pnpm workspace package with its own manifest, saved data, tests and release archive.
 
 [**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Use [Materials](docs/goldmaker/README.md#choose-a-quantity-in-materials) to compare stack prices with your weekly sales. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
 
@@ -23,9 +23,9 @@ mise exec -- make setup
 mise exec -- make ci
 ```
 
-With mise activated in your shell, use the shorter `make` commands below. Otherwise prefix them with `mise exec --`. The first install bootstraps GNU Make itself. Setup installs only the seven project tools so unrelated global mise tools do not need entries in [mise.lock](mise.lock).
+With mise activated in your shell, use the shorter `make` commands below. Otherwise prefix them with `mise exec --`. The first install bootstraps GNU Make itself. Setup installs only the eight project tools so unrelated global mise tools do not need entries in [mise.lock](mise.lock).
 
-Mise pins GNU Make, Python, Node, Lua and its compiler, StyLua, wowlua-ls and GitHub CLI. Make and Lua use prebuilt packages. The lockfile includes checksums for x86-64 and arm64 on Linux and macOS. npm ships with Node. The [npm lockfile](tests/functional/package-lock.json) pins the Playwright and TypeScript packages. Playwright installs its matching Chromium build. WoW loads Lua source in TOC order. The syntax check uses `luac -p` and ships no bytecode.
+Mise pins GNU Make, Python, Node, pnpm, Lua and its compiler, StyLua, wowlua-ls and GitHub CLI. Make and Lua use prebuilt packages. The lockfile includes checksums for x86-64 and arm64 on Linux and macOS. The shared [pnpm lockfile](pnpm-lock.yaml) pins the Playwright and TypeScript packages. Playwright installs its matching Chromium build. WoW loads Lua source in TOC order. The syntax check uses `luac -p` and ships no bytecode.
 
 | Command | Purpose |
 |---|---|
@@ -46,6 +46,17 @@ Mise pins GNU Make, Python, Node, Lua and its compiler, StyLua, wowlua-ls and Gi
 
 Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `make ci` for pushes to main and pull requests and attaches the tested ZIPs as artifacts. Extract a selected ZIP into the client's `Interface/AddOns/` folder. Each archive contains one top-level folder.
 
+### Work on a single package
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter goldmaker test
+pnpm --filter goldmaker build
+make functional ADDON=goldmaker
+```
+
+Use `pnpm test` or `pnpm build` at the root to cover all add-ons. `pnpm run functional` builds and runs the packages that have a browser suite. Shared development code lives under `packages/*` and is linked with `workspace:*`. The test kit has no in-game dependencies.
+
 ### Editor setup
 
 - **Zed** — Install [Lua](https://zed.dev/extensions/lua) for highlighting and LuaLS, plus [World of Warcraft TOC](https://zed.dev/extensions/wow-toc) for manifests. Standard LuaLS reads `.luarc.json`. Run `make setup` before saving Lua buffers. Zed uses local StyLua on save and provides Make tasks. Run `make lint` for Forever API checks.
@@ -59,7 +70,7 @@ Omit `ADDON` for all products. GitHub Actions runs `make functional-check` and `
 
 ### Test conventions
 
-Follow the [WeakAuras test layout](https://github.com/WeakAuras/WeakAuras2/tree/main/tests) and [LibTSMUtil’s focused tests](https://github.com/TradeSkillMaster/LibTSMUtil/tree/main/Tests). Keep a small runner and one file per behavior. In `tests/goldmaker/run.lua` register each suite with `true` for simulated WoW globals or `false` for pure Lua. Each suite gets a fresh environment. Keep the game stubs in `wow_stubs.lua` and load runtime files in TOC order.
+Follow the [WeakAuras test layout](https://github.com/WeakAuras/WeakAuras2/tree/main/tests) and [LibTSMUtil’s focused tests](https://github.com/TradeSkillMaster/LibTSMUtil/tree/main/Tests). Keep a small runner and one file per behavior. In `src/goldmaker/tests/unit/run.lua` register each suite with `true` for simulated WoW globals or `false` for pure Lua. Each suite gets a fresh environment. Keep the game stubs in `wow_stubs.lua` and load runtime files in TOC order.
 
 Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make ci` before packaging for others.
 
@@ -67,23 +78,28 @@ Run `make test ADDON=goldmaker SUITE=history` to iterate on one suite. Run `make
 
 After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `tests/functional/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Playwright clicks the rendered controls and reads widget text through the simulator console. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request runs this workflow alongside the unit checks. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 
 ```sh
 make new ADDON=bagnotes
-make build ADDON=bagnotes
+pnpm --filter bagnotes test
+pnpm --filter bagnotes build
 ```
 
-The generator creates a Forever manifest, a private Lua namespace, a named load test using the shared Lua helpers and a short guide. Confirm the target interface with `/run print(select(4, GetBuildInfo()))`. Choose the correct interface for each add-on independently.
+The generator creates a private pnpm package, updates the workspace lockfile and adds a Forever manifest, a private Lua namespace, a named load test using the shared Lua helpers and a short guide. Confirm the target interface with `/run print(select(4, GetBuildInfo()))`. Choose the correct interface for each add-on independently.
 
 ## Ownership
 
 | Path | Responsibility |
 |---|---|
-| `src/<name>/` | Game code, manifest and runtime assets for one product |
-| `tests/<name>/` | Test fixtures and a Lua entry point for that product |
+| `src/<name>/package.json` | Workspace scripts and development dependencies |
+| `src/<name>/src/` | Game code, manifest and runtime assets. Only these files can enter the ZIP. |
+| `src/<name>/tests/unit/` | Lua tests, entry point and simulated client |
+| `src/<name>/tests/functional/` | Playwright specs, panel driver and optional simulator fixtures |
+| `packages/test-kit/src/` | Shared Lua test helpers, manifest loader and UIForever browser adapter |
+| `tests/` | Checks for scaffolding, packaging, tool versions and merge policy |
 | `docs/<name>/` | Player guide, decisions, research and client checks |
 | `tools/` | Repository tooling that never loads in WoW |
 

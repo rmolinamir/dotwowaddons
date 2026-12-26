@@ -1,7 +1,7 @@
 {
   "runtime.version": "Lua 5.1",
   "workspace.checkThirdParty": false,
-  "workspace.ignoreDir": [".agents", ".claude", ".tools", "dist", "reference", "tests"],
+  "workspace.ignoreDir": [".agents", ".claude", ".tools", "dist", "reference", "tests", "**/tests", "**/node_modules", "**/test-results"],
   "diagnostics.globals": [
     "AuctionDB", "TSM_API", "C_AuctionHouse", "C_Item", "Enum", "CreateFrame",
     "GetCurrentRegion", "GetRealmName", "GetServerTime", "UnitFactionGroup",

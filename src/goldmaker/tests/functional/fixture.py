@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-root = Path(__file__).resolve().parents[2]
+root = Path(__file__).resolve().parents[4]
 target = root / ".tools" / "goldmaker-uiforever.zip"
 target.parent.mkdir(exist_ok=True)
 with ZipFile(root / "dist/goldmaker.zip") as clean, ZipFile(target, "w", ZIP_DEFLATED) as preview:
@@ -14,4 +14,4 @@ with ZipFile(root / "dist/goldmaker.zip") as clean, ZipFile(target, "w", ZIP_DEF
             lines = [line for line in data.splitlines() if not line.startswith(b"## SavedVariables")]
             data = b"\n".join([*lines, b"uiforever.lua", b""])
         preview.writestr(name, data)
-    preview.write(root / "tests/goldmaker/uiforever.lua", "goldmaker/uiforever.lua")
+    preview.write(Path(__file__).with_name("uiforever.lua"), "goldmaker/uiforever.lua")

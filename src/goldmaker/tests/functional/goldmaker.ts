@@ -1,5 +1,5 @@
+import { openForever } from "@dotwowaddons/test-kit/uiforever";
 import { expect, type Page, type TestInfo } from "@playwright/test";
-import { openForever } from "./uiforever.js";
 
 // Read the actual WoW widgets via UIForever's visible Lua console. No simulator internals.
 // The UI is a canvas, so DOM locators alone cannot assert what the add-on rendered.

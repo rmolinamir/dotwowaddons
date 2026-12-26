@@ -8,7 +8,7 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 
 ## Runtime
 
-- Each directory under `src/` ships separately. Keep its folder and TOC names identical. Update the TOC in dependency order when adding files.
+- Each `src/<name>` is a private pnpm workspace package. Ship only `src/<name>/src/` under the install folder `<name>`, with a matching TOC name. Colocate unit and functional tests in `src/<name>/tests/`. Put shared test helpers under `packages/test-kit/`. Update the TOC in dependency order when adding files.
 - Use Lua 5.1 and the private namespace from `local _, addon = ...`. Keep globals limited to documented WoW integration points. Do not introduce runtime dependencies between products.
 - Confirm the target client before choosing an API. Check the Forever declarations and the Blizzard template loading path. A passing static check cannot establish in-game availability.
 - Keep sample prices, previews and tooling outside the package. Keep testing builds unversioned.

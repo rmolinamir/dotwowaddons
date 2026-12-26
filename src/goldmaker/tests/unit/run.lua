@@ -1,5 +1,5 @@
 -- Use the same private namespace and TOC order as the game in each integration test.
-local spec = dofile("tests/support/spec.lua")
+local spec = dofile("packages/test-kit/src/spec.lua")
 local suites = {
     valuation = false,
     variant = false,
@@ -35,10 +35,10 @@ local function run(name)
             for key in pairs(env) do
                 env[key] = api[key]
             end
-            load("tests/goldmaker/wow_stubs.lua")()
+            load("src/goldmaker/tests/unit/wow_stubs.lua")()
         end)
     end
-    load("tests/goldmaker/" .. name .. "_test.lua")()
+    load("src/goldmaker/tests/unit/" .. name .. "_test.lua")()
     finish()
 end
 

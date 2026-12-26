@@ -25,6 +25,6 @@ jobs:
         with:
           name: uiforever-results
           path: |
-            tests/functional/test-results/**/*.png
-            tests/functional/test-results/functional.xml
+            src/*/test-results/**/*.png
+            src/*/test-results/functional.xml
           retention-days: 7

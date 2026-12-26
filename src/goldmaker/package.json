@@ -1,0 +1,14 @@
+{
+  "name": "@dotwowaddons/goldmaker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "make -C ../.. build ADDON=goldmaker",
+    "test": "make -C ../.. test ADDON=goldmaker",
+    "functional": "python3 tests/functional/fixture.py && playwright test"
+  },
+  "devDependencies": {
+    "@dotwowaddons/test-kit": "workspace:*",
+    "@playwright/test": "catalog:"
+  }
+}

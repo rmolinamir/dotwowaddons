@@ -1,4 +1,5 @@
 """Exercise a second independent add-on without changing the working tree."""
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,8 +10,8 @@ from zipfile import ZipFile
 source = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    for folder in ("src", "tools", "tests"):
-        shutil.copytree(source / folder, root / folder, ignore=shutil.ignore_patterns("functional"))
+    for folder in ("src", "tools", "packages"):
+        shutil.copytree(source / folder, root / folder, ignore=shutil.ignore_patterns("functional", "node_modules", "test-results"))
 
     shutil.copy2(source / "stylua.toml", root)
 
@@ -25,7 +26,11 @@ with tempfile.TemporaryDirectory() as tmp:
     run("new", "bagnotes", success=False)
     run("new", "../escape", success=False)
     assert "PASS: bagnotes > loads in manifest order" in run("test")
-    suite = root / "tests/bagnotes/run.lua"
+    package = root / "src/bagnotes"
+    manifest = json.loads((package / "package.json").read_text())
+    assert manifest["name"] == "@dotwowaddons/bagnotes"
+    assert manifest["devDependencies"]["@dotwowaddons/test-kit"] == "workspace:*"
+    suite = package / "tests/unit/run.lua"
     original = suite.read_text()
     suite.write_text(original.replace('expect(addon.name).toBe("bagnotes")', 'expect(addon.name).toBe("wrong")'))
     failure = run("test", "bagnotes", success=False)
@@ -54,10 +59,11 @@ finish()
     for name in ("goldmaker", "bagnotes"):
         with ZipFile(root / "dist" / f"{name}.zip") as archive:
             assert not any(".wowluarc" in path for path in archive.namelist())
+            assert not any("/tests/" in path or path.endswith("package.json") for path in archive.namelist())
             assert archive.testzip() is None
             assert f"{name}/{name}.toc" in archive.namelist()
             assert all(p.startswith(name + "/") for p in archive.namelist())
-    folder = root / "src/bagnotes"
+    folder = package / "src"
     for action in ("syntax", "lint", "format-check"):
         run(action, "bagnotes")
     main = folder / "Main.lua"
