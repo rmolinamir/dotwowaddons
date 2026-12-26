@@ -42,7 +42,7 @@ describe("merchant stock", function()
 
     it("reports the same bundle estimate in chat without buying", function()
         stock(0)
-        addon.scan.resale = { house = faction, at = GetServerTime(), asks = { ["42"] = 25 } }
+        addon.scan.latest = { house = faction, at = GetServerTime(), asks = { ["42"] = 25 } }
         run("merchant 1", "+0g 0s 68c")
         run("merchant 2", "No merchant estimate")
     end)
