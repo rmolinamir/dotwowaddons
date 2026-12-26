@@ -2,6 +2,10 @@
 
 Open the [project guide](README.md) and the player guide under `docs/<name>/` before changing an add-on. Keep the change scoped to the requested behavior. Preserve unrelated edits.
 
+## Pull requests
+
+Push topic branches and open pull requests into `main`. Never push directly to `main`. Inspect the diff and resolve review feedback. Use `python3 tools/merge.py NUMBER` only for authorized changes after all checks pass. Never override a failed, stale or missing check.
+
 ## Runtime
 
 - Each directory under `src/` ships separately. Keep its folder and TOC names identical. Update the TOC in dependency order when adding files.
