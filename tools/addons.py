@@ -30,14 +30,20 @@ Main.lua
 """)
     (runtime / ".wowluarc.json").write_text('{"addonRoot": true, "flavors": ["forever"], "diagnostics": {"enable": ["need-check-nil", "nil-index", "invalid-op"]}}\n')
     (runtime / "Main.lua").write_text("local name, addon = ...\naddon.name = name\n")
-    (tests / "run.lua").write_text(f'''local addon = {{}}
-for file in io.lines("src/{name}/{name}.toc") do
-    if file:match("%.lua$") then
-        assert(loadfile("src/{name}/" .. file))("{name}", addon)
+    (tests / "run.lua").write_text(f'''local spec = dofile("tests/support/spec.lua")
+local finish = spec(_G, "{name}")
+
+it("loads in manifest order", function()
+    local addon = {{}}
+    for file in io.lines("src/{name}/{name}.toc") do
+        if file:match("%.lua$") then
+            assert(loadfile("src/{name}/" .. file))("{name}", addon)
+        end
     end
-end
-assert(addon.name == "{name}")
-print("PASS: {name} loads")
+    expect(addon.name).toBe("{name}")
+end)
+
+finish()
 ''')
     (docs / "README.md").write_text(f"# {name}\n\nTarget: WoW Forever.\n\nDescribe the player goal, owned data and in-game checks here.\n")
 
@@ -93,6 +99,8 @@ def main():
         if args.action in ("syntax", "format", "format-check"):
             paths = [root / file for file in files if file.endswith(".lua")]
             paths.extend(sorted((ROOT / "tests" / name).rglob("*.lua")))
+            if name == names[0]:
+                paths.extend(sorted((ROOT / "tests/support").rglob("*.lua")))
             if args.action == "syntax":
                 luac = os.environ.get("LUAC") or shutil.which("luac5.1") or "luac"
                 for path in paths:

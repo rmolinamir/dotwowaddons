@@ -24,7 +24,32 @@ with tempfile.TemporaryDirectory() as tmp:
     run("new", "bagnotes")
     run("new", "bagnotes", success=False)
     run("new", "../escape", success=False)
-    run("test")
+    assert "PASS: bagnotes > loads in manifest order" in run("test")
+    suite = root / "tests/bagnotes/run.lua"
+    original = suite.read_text()
+    suite.write_text(original.replace('expect(addon.name).toBe("bagnotes")', 'expect(addon.name).toBe("wrong")'))
+    failure = run("test", "bagnotes", success=False)
+    assert "FAIL: bagnotes > loads in manifest order" in failure
+    assert 'Expected "bagnotes" to be "wrong"' in failure
+    suite.write_text(original.replace("finish()", """
+it("captures failures in providers", function()
+    pcall(function() expect(1).toBe(2) end)
+end)
+finish()
+"""))
+    assert "Expected 1 to be 2" in run("test", "bagnotes", success=False)
+    suite.write_text(original.replace("finish()", """
+local calls = 0
+describe("hooks", function()
+    beforeEach(function() calls = calls + 1 end)
+    it("runs setup", function() expect(calls).toBe(1) end)
+    it("runs setup again", function() expect(calls).toBe(2) end)
+end)
+it("resets group hooks", function() expect(calls).not_.toBe(3) end)
+finish()
+"""))
+    run("test", "bagnotes")
+    suite.write_text(original)
     run("package")
     for name in ("goldmaker", "bagnotes"):
         with ZipFile(root / "dist" / f"{name}.zip") as archive:
