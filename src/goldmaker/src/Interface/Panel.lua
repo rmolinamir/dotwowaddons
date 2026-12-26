@@ -157,6 +157,10 @@ local function build()
         for i, row in ipairs(rows) do
             local index = (state.page - 1) * state.pageSize + i
             local item = state.items[index]
+            -- Scrolling can replace the item without another pointer event.
+            if row.item ~= item and GameTooltip and GameTooltip:IsOwned(row) then
+                GameTooltip:Hide()
+            end
             row:SetShown(item ~= nil)
             row.item = item
             if item then
