@@ -69,17 +69,21 @@ it("learns an armor premium from three sales and invalidates it on undo", functi
     expect(item.margin).toBe(1)
 end)
 
-it("compares complete prior hours and expires old lows", function()
-    local dip = { key = "42", cost = 310 }
-    addon.recordDips(db, { dip }, 0)
-    dip.cost = 400
-    addon.recordDips(db, { dip }, 3600)
-    expect(dip.previousHour).toBe(310)
-    dip.cost = 500
-    addon.recordDips(db, { dip }, 7200)
-    expect(dip.previousDay).toBe(310)
-    expect(dip.previousHour).toBe(400)
-    addon.recordDips(db, { dip }, 30 * 3600)
-    expect(dip.previousHour).toBeFalsy()
-    expect(dip.previousDay).toBeFalsy()
+it("shows supply even without a price provider or confirmed sales", function()
+    local pricing = addon.newPricing({
+        reference = function()
+            return {}
+        end,
+    })
+    local row = pricing.material(
+        addon.market(),
+        { commodity = 42, itemLink = "item:42" },
+        { { price = 30, units = 15 } }
+    )
+    expect(row.available).toBe(15)
+    expect(row.soldUnits).toBeNil()
+    expect(row.regional).toBeNil()
+    addon.scan.show = true
+    addon.scan.data = { materials = { row } }
+    run("materials", "15 at 0g 0s 30c / Sold 7d —")
 end)

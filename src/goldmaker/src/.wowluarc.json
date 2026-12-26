@@ -1,6 +1,7 @@
 {
   "diagnostics": { "enable": ["need-check-nil", "nil-index", "invalid-op"] },
   "addonRoot": true,
+  "ignore": ["**/*.test.lua", "*.test.lua"],
   "flavors": ["forever"],
   "globals": {
     "read": ["AuctionDB", "TSM_API"]

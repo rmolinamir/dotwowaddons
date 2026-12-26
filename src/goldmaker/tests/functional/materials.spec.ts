@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+
+import { scanMarket } from "./fixtures.ts";
+
+describe("material shopping", () => {
+  it("filters the price ladder by exact item ID", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("materials");
+
+    const market = await scanned.read();
+
+    expect(market).toContain("Wool Cloth");
+    expect(market).toMatch(/20 at 25.*20 at 31.*10 at 40/);
+
+    await scanned.searchMaterial("2589");
+
+    const filtered = await scanned.read();
+
+    expect(filtered).toContain("Linen Cloth");
+    expect(filtered).not.toContain("Wool Cloth");
+  });
+
+  it("buys one day of local sales only after confirmation", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("materials");
+
+    const supply = await scanned.read();
+
+    expect(supply).toContain("Your sales in 7 days: 35 units");
+    expect(supply).toContain("212.50");
+    expect(supply).toContain("Use 1 day: 5");
+
+    await scanned.click("oneDay");
+    await scanned.capture("materials");
+    await scanned.click("action");
+
+    const quote = await scanned.read();
+
+    expect(quote).toContain("Confirm Buy");
+    expect(quote).toContain("Quantity 5 at");
+    expect(quote).toContain("Bought 0");
+
+    await scanned.click("confirm");
+
+    expect(await scanned.read()).toContain("Bought 5");
+  });
+});

@@ -295,7 +295,7 @@ function addon.newScanner(provider, changed)
         if not search or not key or key.itemID ~= search.id then
             return
         end
-        local quote, matched = addon.findBuyout(search, key)
+        local quote, matched = addon.findBuyout(search, key, GetServerTime())
         local result = matched and "Price confirmed. Verify before buying."
             or "Price not confirmed. Check auctions."
         if search.onQuote and not quote then

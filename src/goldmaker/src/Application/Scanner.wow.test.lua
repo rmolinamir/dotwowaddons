@@ -214,3 +214,74 @@ it("converts a commodity stack total to a unit price", function()
     expect(mat.available).toBe(4)
     expect(mat.commodity).toBe(42)
 end)
+
+describe("full commodity scan", function()
+    it("combines low stacks across batches and shares the same quantity with dip and vendor", function()
+        addon.house = "Horde"
+        addon.opportunities = addon.newOpportunities({
+            reference = function()
+                return { price = 50 }
+            end,
+            unitsSold = function(id)
+                if id == 42 then
+                    return 70
+                end
+            end,
+        })
+        local function listing(id, price, units)
+            return {
+                itemLink = "item:" .. id,
+                commodity = id,
+                available = units,
+                buyoutAmount = price,
+                vendor = 25,
+                quantity = 1,
+            }
+        end
+        local offers = {
+            [0] = listing(42, 27, 50),
+            [1] = listing(42, 20, 3),
+            [2] = listing(17, 90, 2),
+            [250] = listing(42, 20, 2),
+        }
+        local scan = addon.newScanner(function()
+            return {
+                request = function() end,
+                count = function()
+                    return 251
+                end,
+                read = function(index)
+                    return offers[index]
+                end,
+            }
+        end, function() end)
+        scan:start()
+        scan:received()
+        for _ = 1, 3 do
+            scan:tick()
+        end
+        expect(scan.busy).toBeFalsy()
+        local first = scan.data.materials[1]
+        expect(first.commodity).toBe(42)
+        expect(first.net).toBe(47)
+        expect(first.available).toBe(5)
+        expect(first.levels[2].units).toBe(50)
+        expect(scan.data.dip[1].available).toBe(5)
+        expect(scan.data.vendor[1].available).toBe(5)
+        scan:purchased({ link = first.link, quote = { item = first } })
+        expect(#scan.data.materials).toBe(1)
+        expect(scan.data.materials[1].commodity).toBe(17)
+        expect(#scan.data.dip).toBe(0)
+        expect(#scan.data.vendor).toBe(0)
+    end)
+end)
+
+it("reports the retained scan after a purchase without repeating the price check", function()
+    local scan = addon.scan
+    run("status", "No scan.")
+    scan.data = { count = 10, missing = 2, prices = {}, vendor = {}, suffix = {}, dip = {}, destroy = {} }
+    scan.message = "Price confirmed."
+    scan:purchased({ link = wolf, quote = { item = { cost = 300 } } })
+    expect(scan.message).toBeNil()
+    run("status", "Scanned 10 listings. 2 incomplete.")
+end)

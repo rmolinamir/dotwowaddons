@@ -1,22 +1,11 @@
+import { readFileSync } from "node:fs";
+
 import { openForever } from "@dotwowaddons/test-kit/uiforever";
 import type { Page } from "playwright";
 
 // Read the actual WoW widgets via UIForever's visible Lua console. No simulator internals.
 // The UI is a canvas, so DOM locators alone cannot assert what the add-on rendered.
-const probe = `
-function GoldmakerRead(tag)
-  local lines={}
-  local function visit(f)
-    for _,r in ipairs({f:GetRegions()}) do
-      if r.GetText and r:GetText() and r:IsShown() then table.insert(lines,r:GetText()) end
-    end
-    for _,c in ipairs({f:GetChildren()}) do if c:IsShown() then visit(c) end end
-  end
-  for _,f in ipairs({UIParent:GetChildren()}) do
-    if f:IsShown() and math.abs(f:GetWidth()-730)<1 and math.abs(f:GetHeight()-500)<1 then table.insert(lines,"[open]") visit(f) end
-  end
-  print("GM_BEGIN"..tag,table.concat(lines," ~ "),"GM_END"..tag)
-end`.replace(/\s+/g, " ");
+const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").replace(/\s+/g, " ");
 
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
@@ -45,6 +34,7 @@ const controls = {
   lastSearch: [82, 399],
   close: [710, 20],
 } as const;
+
 export async function openGoldmaker(page: Page) {
   const {
     body,
@@ -55,39 +45,64 @@ export async function openGoldmaker(page: Page) {
     visible,
   } = await openForever(page, "goldmaker");
   let sequence = 0;
+
   async function load(zip: "clean" | "fixture") {
     await importZip(zip);
     await lua(probe);
   }
+
   async function read() {
     const tag = String(++sequence);
     await lua(`GoldmakerRead("${tag}")`);
     await visible(`GM_END${tag}`);
+
     const output = (await body.innerText()).match(
       new RegExp(`GM_BEGIN${tag}(.*?)GM_END${tag}`, "s"),
     )?.[1];
-    if (output === undefined) throw new Error(`Missing UI output for probe ${tag}`);
-    console.log("Panel", tag, output.slice(0, 95));
+
+    if (output === undefined) {
+      throw new Error(`Missing UI output for probe ${tag}`);
+    }
+
     await healthy();
     return output.replace(/\s+/g, " ").trim();
   }
+
   // Fit mode letterboxes the 2560 x 1440 game surface inside the browser canvas.
   async function geometry() {
     const box = await canvas.boundingBox();
-    if (!box) throw new Error("UIForever game canvas has no size");
+    if (!box) {
+      throw new Error("UIForever game canvas has no size");
+    }
+
     const scale = Math.min(box.width / 2560, box.height / 1440);
-    const cx = box.x + box.width / 2,
-      cy = box.y + box.height / 2;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
     return { box, cx, cy, scale, x: cx + (1280 - 730 - 18) * scale, y: cy - (500 * scale) / 2 };
   }
+
   async function click(control: keyof typeof controls) {
     const [dx, dy] = controls[control];
     const { box, x, y, scale } = await geometry();
     await canvas.click({ position: { x: x + dx * scale - box.x, y: y + dy * scale - box.y } });
   }
+
+  async function searchMaterial(id: string) {
+    await click("materialSearch");
+    await page.keyboard.type(id);
+    await page.keyboard.press("Enter");
+  }
+
+  async function enterGold(amount: number) {
+    await click("gold");
+    await page.keyboard.type(String(amount));
+  }
+
   async function capture(name: string) {
     const { x, y, scale } = await geometry();
     const path = `test-results/${name}.png`;
+
     // Keep the pointer inside the game so WoW receives OnLeave and hides row tooltips.
     await page.mouse.move(x + 150 * scale, y + 12 * scale);
     await page.waitForTimeout(800); // allow streamed textures to settle
@@ -96,6 +111,7 @@ export async function openGoldmaker(page: Page) {
       clip: { x: x - 5, y: y - 5, width: 730 * scale + 10, height: 500 * scale + 10 },
     });
   }
+
   async function launch() {
     await lua('print("GM_BUILD",GetBuildInfo())');
     await visible(/GM_BUILD 1\.60\.1 \d+ .*16001/);
@@ -112,5 +128,16 @@ export async function openGoldmaker(page: Page) {
       position: { x: cx - box.x + (400 - 40 - 58) * scale, y: cy - box.y - (269 - 14) * scale },
     });
   }
-  return { read, load, click, capture, launch, openPanel: () => lua("/goldmaker ui") };
+
+  return {
+    read,
+    load,
+    click,
+    capture,
+    launch,
+    searchMaterial,
+    enterGold,
+    pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
+    openPanel: () => lua("/goldmaker ui"),
+  };
 }

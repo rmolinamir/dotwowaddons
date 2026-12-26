@@ -5,10 +5,12 @@
   "exports": {
     "./uiforever": "./src/uiforever.ts",
     "./manifest.lua": "./src/manifest.lua",
-    "./spec.lua": "./src/spec.lua"
+    "./spec.lua": "./src/spec.lua",
+    "./browser": "./src/browser.ts"
   },
   "devDependencies": {
-    "playwright": "catalog:"
+    "playwright": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
     "fflate": "0.8.4"
