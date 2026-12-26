@@ -12,6 +12,8 @@ Integrations/TradeSkillMaster.lua
 Valuation/Vendor.lua
 Valuation/Suffix.lua
 Market/Search.lua
+Market/Replication.lua
+Application/Scanner.lua
 Application/Opportunities.lua
 Interface/Presentation.lua
 Interface/PanelState.lua

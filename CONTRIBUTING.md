@@ -21,4 +21,4 @@ Keep one independently testable change per pull request. If a change spans sever
 
 Update the player guide when a command, setting or workflow changes. Record durable decisions, evidence and trade-offs in the relevant add-on's docs. Include migration or rollback instructions for changes to saved data.
 
-Use the [PR template](.github/pull_request_template.md) to explain the impact, verification and risks. Remove names, chat, tokens and account details from shared examples. Describe agent-assisted work accurately and review it before submitting. See [contributors](CONTRIBUTORS.md) for attribution.
+Use the [PR template](.github/pull_request_template.md) to explain the impact, verification and risks. Remove names, chat, tokens and account details from shared examples. Describe agent-assisted work accurately and review it before submitting.

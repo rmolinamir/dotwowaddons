@@ -7,10 +7,17 @@
 | REQ-003 | History.lua, Suffix.lua, Main.lua | Lua 5.1.5 tests passed for Forever links, separate variants, sale thresholds, expiry, duplicate scans, TSM mocks and AuctionDB compatibility. Client and reload checks pending. |
 | REQ-004 | Planned after REQ-003 | Model lost deposits and available cash. Leave trading actions in existing tools. |
 | REQ-005 | Interface/Panel.lua and PanelState.lua | Simulated widgets passed filtering, paging, sale entry and undo, background changes, cleanup and reuse. Live rendering pending. |
+| REQ-006 | Market/Replication.lua and Application/Scanner.lua | Lua tests cover zero-based replication, ranking, cold item data, stop, cooldown, timeout and price confirmation. Confirm server behavior in Forever. |
+
+## Scan design
+
+The [Forever API declarations](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) specify `ReplicateItems` for a full snapshot. Only a player clicking **Check** triggers an individual query. The [AuctionDB scanner](https://github.com/mooreatv/AuctionDB/blob/HEAD/AuctionDB/Scan.lua) provides a reference for indexing, ownership and cooldown. The [older Auctionator scanner](https://github.com/Wetxius/Auctionator/blob/HEAD/AuctionatorScanFull.lua) illustrates separating a request from processing. [LibTSMReactive](https://github.com/TradeSkillMaster/LibTSMReactive/blob/main/Source/UIManager.lua) illustrates separating state from frame construction. No runtime dependency is required.
+
+In the live client, check for a replication response, compare a known vendor value and verify owner flags. Confirm that a competing auction at another price or with another suffix fails the price check. Repeat with the preferred auction add-ons enabled to check shared search behavior and throttling.
 
 ## Browser check on 2026-12-26
 
-`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
+`make functional` passed in Chromium on Linux with UIForever 1.60.1.71542, interface 16001, 2560 × 1440 at UI scale 0.64. A fresh profile loaded the packaged add-on alone and showed the empty search prompt. A separate fixture supplied sample listings, reference prices and sales. The browser checked the launcher, suffix estimates, paging, skip, refresh, vendor results, recording and undoing a sale, starting a mixed-item scan, checking a buyout, switching back to the last search and closing the panel. UIForever reported zero errors and zero missing APIs during those checks. The simulator could not verify live auction access or real provider data.
 
 ## Source evidence
 

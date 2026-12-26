@@ -7,6 +7,7 @@ local suites = {
     auctiondb = true,
     providers = true,
     panel = true,
+    scanner = true,
 }
 local function run(name)
     local env = setmetatable({}, { __index = _G })

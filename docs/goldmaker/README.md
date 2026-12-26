@@ -1,12 +1,21 @@
 # goldmaker for WoW Forever
 
-**You can use goldmaker with the built-in auction house. TSM and chat commands are optional.** You choose which item to search. Goldmaker reviews the listings already loaded for that one item. It never buys or sells for you.
+**You can use goldmaker with the built-in auction house. TSM and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. It never buys or sells for you.
 
 ## Try it without any price history
 
 1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Visit an auctioneer. Search for a piece of gear, such as **Lunar Wand**. Click the item to load its individual auctions. A list of search suggestions is too early.
-3. Click **goldmaker** near the top center of your screen, then **Vendor**. Select a row to see what you would pay and what a merchant would give you. An empty list can simply mean no loaded buyout is below the vendor price.
+2. Visit an auctioneer. Click **goldmaker** at the top of the screen, then **Full Scan**. Keep the auction house open while the panel counts listings. **Stop** cancels local processing. The server may still count the request.
+3. Click **Vendor** to see gear you could buy for less than a merchant pays. The best profit comes first. No rows means the available prices showed no profitable buyouts. **Suffix** lists the cheapest eligible buyout per stat variant, including those without enough sales to estimate a profit.
+4. Select a row and click **Check**. The result appears in the left column. Goldmaker asks for current listings for that item and looks for a matching variant at the displayed price. A failed check can mean missing data or a changed listing. Confirm the exact item and price in your auction window before buying.
+
+![Full Scan and Check in UIForever with simulated gear](uiforever-scan.png)
+
+The simulated scan found boots and a wand in one pass. The boots cost 30 silver and sell to a merchant for 92 silver, leaving **62 silver profit**. The yellow message confirms the sample price at the time of the check.
+
+### Reviewing one item
+
+To focus on one item, open its individual auctions and click **Last search**.
 
 ![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
 
@@ -16,7 +25,9 @@ In this simulated example, the first wand costs 89 silver. A merchant pays 1 gol
 
 **Suffix** groups the loaded listings by variant. If two Lunar Wands of Shadow Wrath cost 6g and 9g, the panel shows the 6g one. The 9g asking price does not prove that anyone will pay 9g. Goldmaker uses your recorded sales of Lunar Wand of Shadow Wrath to estimate resale value. It keeps Lunar Wand of the Eagle and other wand models separate.
 
-Searching for another item replaces the current list. Goldmaker keeps the history it collected. **Refresh** rereads loaded results. It cannot scan the whole auction house or build a queue across searches. Installing TSM does not change the search scope.
+A scan requests a snapshot of the whole auction house. Goldmaker evaluates single gear buyouts and skips bids, stacks and listings marked as yours. Missing data can leave gaps. A snapshot can go stale. **Refresh** restores skipped rows without requesting new prices. **Last search** switches to the most recent individual search, which can change when you click **Check** or use another add-on. **Scan results** brings back the queue.
+
+Goldmaker waits 15 minutes between accepted scan requests. Other add-ons may also use the game's cooldown. Closing the auction house clears the queue but keeps historical observations. You can still review individual gear searches during cooldown.
 
 ![The Suffix panel with three matching wands](uiforever-suffix.png)
 
@@ -24,13 +35,13 @@ UIForever screenshot with sample listings and sales. The prices are illustrative
 
 ## Review a suffix deal
 
-1. In your usual auction window, search for an individual piece of gear and load its listings.
+1. Run **Full Scan** or open the individual auctions for a piece of gear in your usual auction window.
 2. Choose **Vendor** for positive merchant returns, or **Suffix** to compare the cheapest eligible listing of each stat variant. Select a row for details. Hover it to inspect the item.
 3. In **Suffix**, set a maximum buyout in whole gold (0 removes the cap), minimum return and minimum sale count. Choose **Apply**. Gold marks identify matches. Other variants stay visible below them. An estimate needs at least three sales.
 4. **Skip** hides a row until the next refresh. **Refresh** reads the results currently in memory. It does not request new prices. Confirm the item and current price in your auction tool because background searches can change the displayed results.
 5. **My sales** shows gross sales from the last 30 days. If a completed sale is missing, select the exact variant in **Suffix**, click **Record sale**, enter the gross amount and save. Use **Undo manual sale** on the latest manual entry to correct a mistake. Older records without links display a variant key.
 
-The panel is an initial test build. It shows one item search at a time. The deposit planner, mixed-item queue and live price checks remain in the design preview. Controller navigation and live Forever layout checks are pending.
+This is a test build. The deposit planner remains in the design preview. Controller navigation and live Forever layout checks are pending.
 
 If upgrading from the AHSniper prototype, disable it before enabling goldmaker. The old `/ahsniper` command remains an alias. This package starts a separate `goldmakerDB` and leaves old saved data untouched.
 
@@ -45,7 +56,7 @@ You can start with goldmaker alone. The two optional integrations have confusing
 
 1. Copy the goldmaker folder into the Forever client's Interface/AddOns folder. Check for `goldmaker/goldmaker.toc`. Start the client and enable goldmaker.
 2. Enable whichever optional sources you use. You can skip this step.
-3. Open the auction house and search for individual pieces of gear. goldmaker saves observations automatically. Run `/goldmaker suffix` to review all loaded results for the most recent item search. Another add-on can change that search. Always check the link and current cost.
+3. Open the auction house and search for individual pieces of gear. goldmaker saves observations automatically. Run `/goldmaker suffix` to review all loaded results from the active view. Another add-on can change that search. Always check the link and current cost.
 4. Open your own auctions to let the client refresh sold rows. Use `/goldmaker value` followed by a shift-clicked item link to check the count before adding a missed sale.
 
 ## Optional chat commands
@@ -74,8 +85,12 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 
 | Command | What it does |
 |---|---|
+| `/goldmaker scan` | Request one full scan at the auction house. |
+| `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
+| `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
+| `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or completed scan. |
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
-| `/goldmaker` | Shows the best positive vendor profit in the latest individual item search. |
+| `/goldmaker` | Shows the best positive vendor profit in the active view. |
 | `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Positive estimated margins come first. Ties use the discount from prior daily lows. |
 | `/goldmaker value [link]` | Checks one linked variant without running a search. |
 | `/goldmaker sold 65099 [link]` | Records one sale at a **gross** price of 6g 50s 99c today. Replace the number with the actual price in copper and shift-click the item. |
@@ -87,7 +102,7 @@ Only add sales the automatic collector missed. Manual entries have no auction ID
 
 After three prior days with listings, the command shows the median of daily lows. A listing at 50% of that median is worth investigating. It may still take weeks to sell. After three sales of the exact variant, the command estimates gross resale from their median. Neutral markets omit this margin.
 
-The [pricing notes](PRICING.md) cover data sources and limits. There is no automatic buying, posting, or full scan in goldmaker.
+The [pricing notes](PRICING.md) cover data sources and limits. There is no automatic buying or posting in goldmaker.
 
 ## Ask an assistant
 
@@ -121,4 +136,4 @@ Keep the [video](https://youtu.be/HNIcYHuO3I0) and local transcript alongside th
 - At 4:55–5:29 the creator cannot afford deposits. [5:24](https://youtu.be/HNIcYHuO3I0?t=324) and [9:54](https://youtu.be/HNIcYHuO3I0?t=594) inform In bags. Try Low funds, then change the duration. Deposit scaling is illustrative. Verify in the client before implementation.
 - At 9:46 the creator describes learning premiums from actual sales. Preserve the distinction between observed asking prices and paid prices. The prototype uses example sales and goldmaker's median estimate. The creator's exact multiplier model is unknown.
 
-The cross-item queue, competing listings, deposit estimates and inventory are simulated. The live add-on still reads one search at a time. No chat input is needed in the preview.
+The preview uses simulated listings, deposit estimates and inventory. No chat input is needed in the preview.

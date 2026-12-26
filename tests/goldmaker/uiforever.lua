@@ -41,3 +41,35 @@ addon.opportunities = addon.newOpportunities({
     end,
 })
 addon.auctionWindow(true)
+
+-- Drive the same scanner and panel as the game, replacing only the network and item cache.
+addon.house = "Horde"
+local gear = {
+    {
+        itemLink = "|cff1eff00|Hitem:9876::::::::60:::2:1:12721|h[Travel Boots of the Bear]|h|r",
+        quantity = 1,
+        buyoutAmount = 3000,
+        vendor = 9200,
+    },
+    { itemLink = rows[1].itemLink, quantity = 1, buyoutAmount = 65099, vendor = 2400 },
+    { itemLink = rows[2].itemLink, quantity = 1, buyoutAmount = 12000, vendor = 13100 },
+}
+function addon.replication()
+    return {
+        request = function()
+            addon.scan:received()
+        end,
+        count = function()
+            return #gear
+        end,
+        read = function(index)
+            return gear[index + 1]
+        end,
+        check = function(id)
+            addon.scan:searched({ itemID = id })
+        end,
+        results = function()
+            return gear
+        end,
+    }
+end

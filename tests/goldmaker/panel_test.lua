@@ -79,7 +79,7 @@ frame:OnEvent("AUCTION_HOUSE_SHOW")
 click("goldmaker")
 local panel = find("Refresh").parent
 local allocated = #objects
-find("Open an individual gear search at the auction house first.")
+find("Click Full Scan to find gear across auctions.")
 rows = { auction(wolf, 1, 10), auction(bear, 1, 20) }
 frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
 panel.scripts.OnUpdate(panel)

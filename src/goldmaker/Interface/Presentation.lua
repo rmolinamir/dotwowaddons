@@ -14,6 +14,7 @@ function addon.present(offer)
     end
     return {
         key = offer.key,
+        discount = offer.discount,
         link = offer.link,
         cost = offer.cost,
         quantity = offer.quantity or 1,
@@ -29,6 +30,13 @@ function addon.present(offer)
 end
 
 function addon.results(mode)
+    local scan = addon.scan
+    if scan and scan.show and scan.data then
+        if mode == "suffix" then
+            scan:revalue()
+        end
+        return { items = scan.data[mode] or {}, count = scan.data.count, missing = scan.data.missing }
+    end
     local snapshot, reason = addon.opportunities.review(mode)
     if not snapshot then
         return nil, addon.errors[reason or "unavailable"]

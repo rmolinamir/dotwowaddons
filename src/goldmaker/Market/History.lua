@@ -1,5 +1,7 @@
 local _, addon = ...
 local floor = math.floor
+-- Session-only keys let a scan refresh changed estimates without repricing every listing.
+addon.changedSales = {}
 local function day()
     return floor(GetServerTime() / 86400)
 end
@@ -75,6 +77,7 @@ function addon.sale(db, key, price, auctionID, link)
         return false
     end
     sales[auctionID] = { day = db.day, price = price }
+    addon.changedSales[key] = true
     return true
 end
 
@@ -110,6 +113,7 @@ function addon.undoSale(db)
         return false
     end
     h.sales[db.lastID] = nil
+    addon.changedSales[db.lastManual] = true
     db.lastManual = nil
     return true
 end

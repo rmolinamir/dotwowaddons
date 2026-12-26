@@ -27,7 +27,7 @@ local function build()
     local summary = W.text(detail, 12, 41, 532, "GameFontHighlight")
     local evidence = W.text(detail, 12, 65, 532)
     local note = W.text(detail, 12, 88, 532)
-    local status = W.text(f, 20, 428, 445)
+    local status = W.text(f, 20, 428, 360)
     local headings = {}
     for i, x in ipairs({ 17, 241, 359, 489 }) do
         headings[i] = W.text(list, x, 10, i == 4 and 58 or 108, "GameFontNormal")
@@ -49,9 +49,24 @@ local function build()
     field("minSales", "Min sales", 144)
     local help = W.text(rail, 10, 42, 120)
     help:SetWordWrap(true)
-    local footer = W.text(rail, 10, 258, 120)
+    local footer = W.text(rail, 10, 248, 120)
     footer:SetWordWrap(true)
-    local previous, nextPage, skip, undo, record
+    local previous, nextPage, skip, undo, record, scanButton, scope, check
+    local progress = W.text(rail, 10, 304, 122, "GameFontNormalSmall")
+    progress:SetWordWrap(true)
+    function f:ScanStatus()
+        local scan = addon.scan
+        scanButton:SetText(scan.busy and "Stop" or "Full Scan")
+        scope:SetShown(scan.data ~= nil and state.mode ~= "sales")
+        scope:SetText(scan.show and "Last search" or "Scan results")
+        check:SetShown(scan.show == true and state.mode ~= "sales")
+        check:SetEnabled(not scan.busy and state.selected ~= nil)
+        progress:SetText(
+            scan.checked and scan.checked ~= state.selected and "Select a deal and click Check."
+                or scan.message
+                or "Full Scan finds gear across auctions."
+        )
+    end
     local function render()
         local vendor = state.mode == "vendor"
         local sales = state.mode == "sales"
@@ -79,8 +94,13 @@ local function build()
                 or vendor and "No vendor deals found."
                 or "No suffix variants loaded."
             )
+        if not selected and not sales and not addon.scan.show and state.message == addon.errors.no_search then
+            empty = "Click Full Scan to find gear across auctions."
+            summary:SetText("Or open an individual gear search in the auction house.")
+        else
+            summary:SetText("")
+        end
         title:SetText(selected and selected.link or empty)
-        summary:SetText("")
         evidence:SetText("")
         note:SetText("")
         if selected then
@@ -124,6 +144,7 @@ local function build()
                 end
             end
         end
+        f:ScanStatus()
         local labels = sales and { "Item", "Source", "Gross sale", "Age" }
             or { "Item", "Buyout", "Profit", "ROI" }
         for i, label in ipairs(labels) do
@@ -155,7 +176,7 @@ local function build()
         skip:SetEnabled(selected ~= nil)
         undo:SetShown(sales)
         undo:SetEnabled(selected ~= nil and selected.undoable == true)
-        local context = sales and "My sales" or "Latest item search"
+        local context = sales and "My sales" or addon.scan.show and "Scan results" or "Latest item search"
         status:SetText(
             context
                 .. "    •    "
@@ -181,6 +202,23 @@ local function build()
             end
         )
     end
+    scanButton = W.button(f, 465, 18, 116, "Full Scan", function()
+        if addon.scan.busy then
+            addon.scan:stop()
+        else
+            if state.mode == "sales" then
+                f:Refresh("vendor")
+            end
+            addon.scan:start()
+        end
+    end)
+    scope = W.button(rail, 10, 334, 122, "Last search", function()
+        addon.scan.show = not addon.scan.show
+        f:Refresh()
+    end)
+    check = W.button(f, 377, 419, 90, "Check", function()
+        addon.scan:check(state.selected)
+    end)
     W.button(f, 587, 18, 95, "Refresh", function()
         f:Refresh()
     end)
@@ -341,7 +379,20 @@ function addon.auctionWindow(open)
 end
 
 -- Multiple notifications in one frame need just one visible refresh.
+function addon.scanChanged(refresh)
+    if panel and panel:IsShown() and not panel.editor:IsShown() then
+        if refresh then
+            panel:Refresh(#addon.scan.data.vendor > 0 and "vendor" or "suffix")
+        else
+            panel:ScanStatus()
+        end
+    end
+end
+
 function addon.invalidatePanel()
+    if addon.scan.show and state.mode ~= "sales" then
+        return
+    end
     if panel and panel:IsShown() and not panel.editor:IsShown() then
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
@@ -349,5 +400,11 @@ function addon.invalidatePanel()
                 self:Refresh()
             end
         end)
+    end
+end
+
+function addon.refreshScope()
+    if panel and panel:IsShown() and not panel.editor:IsShown() then
+        panel:Refresh()
     end
 end

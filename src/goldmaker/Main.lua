@@ -8,9 +8,13 @@ addon.opportunities = addon.newOpportunities({
 local events = CreateFrame("Frame")
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
+events:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 events:RegisterEvent("OWNED_AUCTIONS_UPDATED")
-events:SetScript("OnEvent", function(_, event, key)
+events:SetScript("OnEvent", function(self, event, key)
+    if event == "REPLICATE_ITEM_LIST_UPDATE" then
+        return addon.scan:received()
+    end
     if event == "AUCTION_HOUSE_SHOW" then
         addon.house = UnitFactionGroup("npc") or "Neutral"
         addon.auctionWindow(true)
@@ -31,6 +35,7 @@ events:SetScript("OnEvent", function(_, event, key)
     end
     if event == "ITEM_SEARCH_RESULTS_UPDATED" then
         addon.lastKey = key
+        addon.scan:searched(key)
         addon.invalidatePanel()
         local ah = C_AuctionHouse
         if type(key) == "table" and ah and ah.GetNumItemSearchResults and ah.GetItemSearchResultInfo then
@@ -42,7 +47,18 @@ events:SetScript("OnEvent", function(_, event, key)
         end
     else
         addon.house = nil
+        addon.scan:close()
+        self:SetScript("OnUpdate", nil)
         addon.lastKey = nil
         addon.auctionWindow(false)
     end
+end)
+
+addon.scan = addon.newScanner(function()
+    return addon.replication()
+end, function(refresh)
+    addon.scanChanged(refresh)
+    events:SetScript("OnUpdate", addon.scan.busy and function()
+        addon.scan:tick()
+    end or nil)
 end)

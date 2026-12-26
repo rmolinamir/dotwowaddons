@@ -15,9 +15,11 @@
 - **REQ-001** Load on Forever and check the latest individual item search on request. Clear the selection when the auction house closes.
 - **REQ-002** Rank positive vendor profit in copper. Multiply vendor value by quantity and subtract the total buyout once. Skip bids, account-owned items and missing prices. Leave trading to the player.
 - **REQ-003** Preserve the exact item link and distinguish suffixes on the same base item. Track asking prices separately from confirmed sales. Start with player-recorded sales and show sample size. Withhold estimates when evidence is insufficient. The video gives no reproducible formula or sales feed.
-- **REQ-004** Show how fees, expired listings, deposits and available cash change expected returns. Keep searches, checkout, posting and cancellation in the player's existing tools.
+- **REQ-004** Show how fees, expired listings, deposits and available cash change expected returns. Keep checkout, posting and cancellation in the player's existing tools.
 
 - **REQ-005** Review the latest results without chat, filter variants and correct missed sales. Keep prices consistent with slash commands.
+
+- **REQ-006** Request a full auction snapshot on demand. Rank gear across items, support stopping the scan and check one selected buyout against a fresh item search. Leave the purchase to the player.
 
 ## Product scope
 

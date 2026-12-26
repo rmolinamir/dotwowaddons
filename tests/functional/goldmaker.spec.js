@@ -86,7 +86,7 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
     await expect(body).toContainText(/loaded in [\d.]+ s/, {timeout:120_000});
     await load('../../dist/goldmaker.zip');
     await lua('/goldmaker ui');
-    expect(await read()).toContain('Open an individual gear search');
+    expect(await read()).toContain('Click Full Scan to find gear');
     await capture('empty');
   });
   await test.step('Reload with test providers and click the launcher', async () => {
@@ -126,6 +126,20 @@ test('goldmaker on WoW Forever', async ({page}, info) => {
     await capture('sales');
     await click(613,432);
     expect(await read()).not.toContain('Manual entry');
+  });
+  await test.step('Scan multiple items and recheck a selected buyout', async () => {
+    await click(520,30);
+    await expect.poll(read, {timeout:30000}).toContain('Scanned 3 listings');
+    const vendor=await read();
+    expect(vendor).toContain('Travel Boots of the Bear');
+    expect(vendor).toContain('Lunar Wand of the Eagle');
+    await click(420,431);
+    expect(await read()).toContain('Price confirmed');
+    await capture('scan');
+    await click(310,30);
+    expect(await read()).toContain('435%');
+    await click(82,399);
+    expect(await read()).toContain('Latest item search');
     await click(710,20);
     expect(await read()).toBe('');
   });

@@ -86,6 +86,35 @@ SLASH_GOLDMAKER1 = "/goldmaker"
 SLASH_GOLDMAKER2 = "/ahsniper"
 SlashCmdList.GOLDMAKER = function(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$")
+    local mode, index = (msg or ""):match("^check (%a+) (%d+)$")
+    if (mode == "vendor" or mode == "suffix") and index then
+        if not addon.scan.show then
+            return print("Select scan results first.")
+        end
+        local view = addon.results(mode)
+        local item = view and view.items and view.items[tonumber(index) or 0]
+        if not item then
+            return print("No scan result at that position.")
+        end
+        return print("goldmaker: " .. item.link .. " " .. (addon.scan:check(item) or "Checking..."))
+    end
+    if msg == "scan" then
+        return print("goldmaker: " .. (addon.scan:start() or "Waiting..."))
+    end
+    if msg == "stop" then
+        return print("goldmaker: " .. addon.scan:stop())
+    end
+    if msg == "status" then
+        return print("goldmaker: " .. (addon.scan.message or "No scan."))
+    end
+    if msg == "search" or msg == "results" then
+        if msg == "results" and not addon.scan.data then
+            return print("No completed scan.")
+        end
+        addon.scan.show = msg == "results"
+        addon.refreshScope()
+        return print(addon.scan.show and "Scan results" or "Latest item search")
+    end
     if msg == "ui" then
         return addon.togglePanel()
     end

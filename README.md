@@ -6,11 +6,11 @@ Independent World of Warcraft add-ons. Each folder under `src/` is one installab
 
 ## Try goldmaker
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** at the top of the screen. The first native panel is ready for in-game testing. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** at the top of the screen. Click **Full Scan** to find gear across auctions. Start with **Vendor**, select a deal and click **Check** to recheck its price. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
 
 ## Contribute
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process, [AGENTS.md](AGENTS.md) for repository conventions and [CONTRIBUTORS.md](CONTRIBUTORS.md) for credits. GitHub includes forms for [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml), plus a [pull request template](.github/pull_request_template.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AGENTS.md) for repository conventions. GitHub includes forms for [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml), plus a [pull request template](.github/pull_request_template.md).
 
 ## Develop
 
