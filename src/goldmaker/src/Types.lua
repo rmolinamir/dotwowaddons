@@ -37,7 +37,7 @@
 ---@class GMProviders
 ---@field regionalVolume? fun(id:string):number?
 ---@field unitsSold? fun(id:number,day:number):number?
----@field outcomes? fun(key:string,day:number):table?
+---@field outcomes? fun(key:string,day:number,cache:table?):table?
 ---@field group? fun(link:string):string?
 ---@field destroy? fun(id:string):number?
 ---@field samples? fun(db:GMMarket,key:string,lows:table):table,table,boolean
@@ -58,6 +58,7 @@
 ---@field multiple? number
 ---@field support? number
 ---@field exit? table
+---@field posts? table Resolved single-item 24-hour posts for this character and roll
 ---@field premium? table
 ---@field commodity? number
 ---@field available? number

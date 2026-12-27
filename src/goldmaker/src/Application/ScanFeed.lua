@@ -206,8 +206,8 @@ function Feed:priceBatch(final)
     return limit == #self.keys
 end
 
-function Feed:rows(mode)
-    return self.rankings[mode]:rows()
+function Feed:rows(mode, order)
+    return self.rankings[mode]:rows(order)
 end
 
 function Feed:complete()
@@ -222,6 +222,7 @@ function Feed:complete()
         destroy = self:rows("destroy"),
         vendor = self:rows("vendor"),
         suffix = suffixes,
+        suffixOrder = self.rankings.suffix.before,
         prices = self.prices,
         comparisons = self.comparisons,
         counts = self.counts,

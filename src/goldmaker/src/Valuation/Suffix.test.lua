@@ -62,3 +62,53 @@ describe("confidence of a flip", function()
         expect(pricing.rank(single, sold)).toBeFalsy()
     end)
 end)
+
+describe("optional sale rate order", function()
+    local function offer(gain, rate, sold, total)
+        return {
+            key = tostring(gain),
+            margin = gain,
+            sales = 0,
+            discount = 0,
+            reference = { rate = rate },
+            posts = sold and { sold = sold, total = total },
+        }
+    end
+
+    it("keeps personal histories, regional rates, unknowns and zero sales separate", function()
+        local localSale = offer(1, nil, 1, 5)
+        local regional = offer(2, 9900)
+        local unknown = offer(3)
+        local expired = offer(4, 10000, 0, 5)
+        local candidates = { expired, unknown, regional, localSale }
+        table.sort(candidates, pricing.rankDemand)
+        expect(candidates[1]).toBe(localSale)
+        expect(candidates[2]).toBe(regional)
+        expect(candidates[3]).toBe(unknown)
+        expect(candidates[4]).toBe(expired)
+        table.sort(candidates, pricing.rank)
+        expect(candidates[1]).toBe(expired)
+    end)
+
+    it("orders each source by its rate and uses gain to break ties", function()
+        expect(pricing.rankDemand(offer(1, nil, 4, 5), offer(20, nil, 5, 10))).toBeTruthy()
+        expect(pricing.rankDemand(offer(1, 1300), offer(20, 700))).toBeTruthy()
+        expect(pricing.rankDemand(offer(20, 1300), offer(1, 1300))).toBeTruthy()
+    end)
+
+    it("can compare rolls with no known resale target in All rolls", function()
+        local known = { key = "z", reference = { rate = 500 }, discount = 0 }
+        local unknown = { key = "a", discount = 0 }
+        expect(pricing.rankDemand(known, unknown)).toBeTruthy()
+        expect(pricing.rank(known, unknown)).toBeFalsy()
+    end)
+
+    it("never promotes a loss or a lone seller over a profitable sale estimate", function()
+        local exact = offer(1)
+        exact.value = 100
+        local single = offer(100, 9700)
+        single.scenario = { kind = "Next ask", margin = 100 }
+        expect(pricing.rankDemand(single, exact)).toBeFalsy()
+        expect(pricing.rankDemand(offer(-1, nil, 5, 5), exact)).toBeFalsy()
+    end)
+end)

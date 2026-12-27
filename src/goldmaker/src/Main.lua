@@ -10,8 +10,13 @@ addon.opportunities = addon.newOpportunities({
     unitsSold = function(id, day)
         return addon.unitsSold(addon.trading:history(), id, day)
     end,
-    outcomes = function(key, day)
-        return addon.postSample(addon.trading:history(), key, day)
+    outcomes = function(key, day, cache)
+        -- All variants in one scan or search share the same character ledger.
+        cache = cache or {}
+        if cache.ledger == nil then
+            cache.ledger = addon.trading:history() or false
+        end
+        return addon.postSample(cache.ledger, key, day)
     end,
     search = addon.search,
 })

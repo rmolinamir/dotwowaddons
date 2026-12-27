@@ -26,12 +26,13 @@ function addon.levelText(item, money, separator)
     return table.concat(text, separator)
 end
 
-function addon.results(mode)
+function addon.results(mode, byDemand)
+    local order = mode == "suffix" and (byDemand and addon.rankDemand or addon.rank) or nil
     local scan = addon.scan
     if scan and scan.show and scan.preview then
         local feed = scan.preview
         return {
-            items = feed:rows(mode),
+            items = feed:rows(mode, order),
             count = feed.count,
             missing = feed.missing,
             comparisons = feed.comparisons,
@@ -39,11 +40,8 @@ function addon.results(mode)
         }
     end
     if scan and scan.show and scan.data then
-        if mode == "suffix" then
-            scan:revalue()
-        end
         return {
-            items = scan.data[mode] or {},
+            items = order and scan:suffixRows(order) or scan.data[mode] or {},
             count = scan.data.count,
             missing = scan.data.missing,
             comparisons = scan.data.comparisons,
@@ -52,7 +50,7 @@ function addon.results(mode)
     if mode == "materials" or mode == "dip" or mode == "destroy" then
         return nil, "Run Full Scan or select Scan results."
     end
-    local snapshot, reason = addon.opportunities.review(mode)
+    local snapshot, reason = addon.opportunities.review(mode, order)
     if not snapshot then
         return nil, addon.errors[reason or "unavailable"]
     end
@@ -87,8 +85,25 @@ function addon.suffixEvidence(item)
     return scenario.kind
 end
 
+function addon.demandText(item, compact)
+    local posts = item.posts
+    if posts then
+        local count = posts.sold .. "/" .. posts.total
+        return compact and "You " .. count or "Your 24h posts for this roll: " .. count .. " sold in 30 days"
+    end
+    local rate = item.reference and item.reference.rate
+    if rate then
+        if compact then
+            local percent = ("%.2f"):format(rate / 100):gsub("0+$", ""):gsub("%.$", "")
+            return "R " .. percent .. "%"
+        end
+        return ("TSM base regional sale rate %.2f%% (all rolls)"):format(rate / 100)
+    end
+    return compact and "—" or "Sale rate unknown. Need 5 resolved 24h posts or a TSM base rate."
+end
+
 function addon.suffixLines(item, money)
-    local lines = { "Exact sales in 30 days: " .. item.sales }
+    local lines = { "Exact sales in 30 days: " .. item.sales, addon.demandText(item) }
     if item.value then
         lines[#lines + 1] = "Median sale: " .. money(item.value)
     end

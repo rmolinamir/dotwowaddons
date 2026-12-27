@@ -57,7 +57,7 @@ local function publish(data, mode, key, item, index)
     elseif index then
         table.remove(list, index)
     end
-    table.sort(list, addon.rank)
+    table.sort(list, mode == "suffix" and data.suffixOrder or addon.rank)
 end
 
 function addon.refreshCompetition(data, key, house)

@@ -11,7 +11,8 @@ local function tsm(id, expression)
 end
 
 function addon.baseReference(id)
-    return { price = tsm(id, "dbmarket"), rate = tsm(id, "10000 * dbregionsalerate") }
+    local rate = tsm(id, "10000 * dbregionsalerate")
+    return { price = tsm(id, "dbmarket"), rate = rate and rate <= 10000 and rate or nil }
 end
 
 function addon.regionalVolume(id)

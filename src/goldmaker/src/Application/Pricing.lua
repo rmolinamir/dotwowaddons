@@ -49,13 +49,15 @@ function addon.newPricing(ports)
         local sold, asks, external = (ports.samples or addon.samples)(db, key, externalLows)
         local result = addon.evaluate(sold, asks, cost, db.house)
         result.resale = "suffix"
-        if result.value and result.margin and ports.outcomes then
-            local sample = ports.outcomes(key, db.day)
-            if sample then
-                result.exit = addon.exitEstimate(result.value, ports.vendor(link), sample)
-                if result.exit then
-                    result.margin = result.exit.breakEven - cost
-                end
+        -- Expiries count even when there are too few sales for a median.
+        local sample = ports.outcomes and ports.outcomes(key, db.day, cache)
+        if addon.enoughPosts(sample) then
+            result.posts = sample
+        end
+        if result.posts and result.value and result.margin and ports.vendor then
+            result.exit = addon.exitEstimate(result.value, ports.vendor(link), result.posts)
+            if result.exit then
+                result.margin = result.exit.breakEven - cost
             end
         end
         result.reference = prices.reference(id, cache)

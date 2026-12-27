@@ -26,6 +26,7 @@ describe("first visit to the auctioneer", () => {
     const siblings = await panel.read();
 
     expect(siblings).toContain("Duskwoven Tunic of the Whale");
+    expect(siblings).toContain("No target");
     expect(siblings).not.toContain("Lunar Robe");
 
     await panel.capture("comparison");
@@ -52,6 +53,23 @@ describe("first visit to the auctioneer", () => {
 });
 
 describe("reviewing a deal", () => {
+  it("puts the wand with observed sales first when sorting by sale rate", async () => {
+    const panel = await openPanel();
+
+    await panel.click("suffixOrder");
+
+    const byRate = await panel.read();
+
+    expect(byRate).toContain("24h: 4/5 sold");
+    expect(byRate).toContain("You 4/5");
+    expect(byRate).toContain("R 42%");
+
+    await panel.capture("sale-rate");
+    await panel.click("suffixOrder");
+
+    expect(await panel.read()).not.toContain("24h: 4/5 sold");
+  });
+
   it("shows the selected wand’s 24-hour sales history", async () => {
     const panel = await openPanel();
 

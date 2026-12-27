@@ -93,11 +93,11 @@ function addon.newScanner(provider, changed)
         end
         local list = self.data.suffix
         local db = addon.market()
-        local updated = false
+        local updated, cache = false, {}
         for i, item in ipairs(list) do
             if addon.changedSales[item.key] then
                 local _, id = addon.variant(item.link)
-                local offer = addon.opportunities.inspect(db, item.key, id, item.link, item.cost)
+                local offer = addon.opportunities.inspect(db, item.key, id, item.link, item.cost, cache)
                 if self.data.comparisons then
                     self.data.comparisons:apply(offer, db.house)
                 end
@@ -109,9 +109,26 @@ function addon.newScanner(provider, changed)
             end
         end
         if updated then
-            table.sort(list, addon.rank)
+            table.sort(list, self.data.suffixOrder or addon.rank)
         end
         addon.changedSales = {}
+    end
+
+    function scan:suffixRows(order)
+        self:revalue()
+        local data = self.data
+        local rows = data.suffix or {}
+        if order == (data.suffixOrder or addon.rank) then
+            return rows
+        end
+        -- A chat query can request a different order while the panel is open.
+        local sorted = {}
+        for i, item in ipairs(rows) do
+            sorted[i] = item
+        end
+        table.sort(sorted, order)
+        data.suffixOrder, data.suffix = order, sorted
+        return sorted
     end
 
     -- Publish the first batch immediately. Limit subsequent UI work on large scans.
@@ -296,7 +313,7 @@ function addon.newScanner(provider, changed)
                     addon.reprice(sibling, data.comparisons, addon.house)
                 end
             end
-            table.sort(data.suffix, addon.rank)
+            table.sort(data.suffix, data.suffixOrder or addon.rank)
         end
     end
 

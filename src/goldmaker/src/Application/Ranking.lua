@@ -16,7 +16,15 @@ function Ranking:put(key, offer)
     end
 end
 
-function Ranking:rows()
+function Ranking:rows(order)
+    -- A different order requires one fresh sort. Keep the old array intact
+    -- because a panel may still be showing it when chat requests another order.
+    if order and order ~= self.before then
+        self.before, self.ordered = order, {}
+        for key in pairs(self.items) do
+            self.changed[key] = true
+        end
+    end
     if not next(self.changed) then
         return self.ordered
     end

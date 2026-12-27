@@ -96,3 +96,85 @@ describe("retaining the results of a scan", function()
         end
     end)
 end)
+
+describe("suffix demand while a scan is live", function()
+    local feed, scan, book
+    beforeEach(function()
+        addon.house = "Horde"
+        UnitGUID = function()
+            return "buyer"
+        end
+        local listings = {
+            auction(wolf, 1, 10),
+            auction(wolf, 1, 60),
+            auction(bear, 1, 10),
+            auction(bear, 1, 40),
+        }
+        book = addon.trading:history()
+        local listing = { link = bear, duration = 3, quantity = 1, deposit = 5 }
+        for i = 1, 5 do
+            addon.resolvePost(book, listing, i <= 2, day)
+        end
+        feed = addon.newScanFeed({
+            read = function(i)
+                return listings[i + 1]
+            end,
+        }, 0, addon.house)
+        for i = 0, #listings - 1 do
+            feed:collect(i)
+        end
+        feed:priceBatch(false)
+        scan = addon.scan
+        scan.show, scan.preview = true, feed
+    end)
+
+    local function complete()
+        scan.data, scan.preview = feed:complete(), nil
+    end
+
+    it("keeps matches, gain and a pinned offer when switching order and finishing", function()
+        local state = addon.newPanelState()
+        state:refresh("suffix")
+        local first = state.items[1]
+        expect(first.link).toBe(wolf)
+        expect(first.margin).toBe(47)
+        state:select(1)
+        state.byDemand = true
+        state:refresh("suffix", true)
+        expect(state.matches).toBe(2)
+        expect(state.items[1].link).toBe(bear)
+        expect(state.items[1].sales).toBe(0)
+        expect(state.selected).toBe(first)
+        expect(state.selected.margin).toBe(47)
+        complete()
+        state:refresh("suffix", true)
+        expect(state.items[1].link).toBe(bear)
+        expect(state.selected.link).toBe(wolf)
+        state.minSales = 1
+        state:filter()
+        expect(state.matches).toBe(0)
+    end)
+
+    it("does not change the panel order when a command asks for gain", function()
+        complete()
+        local list = addon.results("suffix", true).items
+        expect(addon.results("suffix", true).items).toBe(list)
+        run("suffix", "2 variants")
+        expect(output[2]).toContain(wolf)
+        expect(list[1].link).toBe(bear)
+        local log = run("suffix demand", "Your 24h posts for this roll: 2/5")
+        expect(log).toContain("Sale rate unknown")
+        expect(output[3]).toContain(bear)
+    end)
+
+    it("uses the displayed order for a targeted demand check", function()
+        local checked
+        scan.check = function(_, item)
+            checked = item.link
+        end
+        run("check suffix demand 1", bear)
+        expect(checked).toBe(bear)
+        run("check suffix 1", wolf)
+        expect(checked).toBe(wolf)
+    end)
+end)
