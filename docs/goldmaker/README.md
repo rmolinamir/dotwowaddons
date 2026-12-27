@@ -262,7 +262,7 @@ node .claude/skills/wow-client-targets/scripts/targets.mjs forever
 node .claude/skills/wow-api-index/scripts/query.mjs forever ItemSearchResultInfo --compact
 ```
 
-See the [deal model](DEAL-MODEL.md), [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
+See the [video workflow comparison](TRADER-WORKFLOWS.md), [deal model](DEAL-MODEL.md), [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
 
 ## Design preview
 

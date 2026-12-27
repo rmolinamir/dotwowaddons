@@ -2,6 +2,8 @@
 
 ## Next batch
 
+For changes to existing workflows, start with the [trading review](TRADER-WORKFLOWS.md#which-gaps-can-cost-gold). The ranking below compares new activities.
+
 **Start with crafting for a merchant.** A player can check the payout before buying materials and collect it immediately after crafting.
 This also covers the step between vendor flips and gear resale in [the original challenge](https://youtu.be/HNIcYHuO3I0?t=132).
 
@@ -13,7 +15,7 @@ We have no comparable realm logs. The order is a research judgment. It does not 
 |---|---|---|---|
 | 1 | How many crafts can I sell to a merchant at a profit? | Turn cheap materials into cash without waiting for an auction buyer. [Forever players report cooking and bandage opportunities](https://www.reddit.com/r/woweconomy/comments/1yfc4l4/favorite_vender_shuffles_in_forever/). | Thin supply, long crafting time or a lower merchant payout can erase the gain. |
 | 2 | Should I sell raw materials, process them or craft a finished item? | Compare the same inputs across exits. [Players describe both processing premiums and rapid price declines](https://www.reddit.com/r/wowforever/comments/1xt08it/how_are_yall_making_your_gold_with_professions/). | This can lead for a player with repeat buyers. Use completed sales and deposits to test each exit. |
-| 3 | Is this slow flip worth another listing? | Compare a fresh listing with a merchant exit. Show lost deposits and gold tied up. [One challenge reader reported selling a week-old flip at a loss](https://www.reddit.com/r/woweconomy/comments/1ytgr82/flipping_1s_to_1000g_in_one_week/). | This can lead for a gear trader. The current 24-hour estimate addresses the first purchase. Repeated attempts need reliable item matching. |
+| 3 | Is this slow flip worth another listing? | Compare a fresh listing with a merchant exit. Show lost deposits and gold tied up. [The challenge author reported selling a week-old flip at a loss](https://www.reddit.com/r/woweconomy/comments/1ytgr82/flipping_1s_to_1000g_in_one_week/). | This can lead for a gear trader. The current 24-hour estimate addresses the first purchase. Repeated attempts need reliable item matching. |
 | 4 | Which gathering route pays best for my time? | Compare sessions with the same duration. [A Forever farm planner](https://www.reddit.com/r/woweconomy/comments/1yg0xgk/made_a_free_site_for_forever_that_ranks_farms_by/) illustrates the demand for route comparisons. | Track receipts, travel and unsold stock separately. High asking prices can inflate the apparent return. |
 | 5 | Should I craft gear to disenchant it? | Compare the distribution of actual material yields with the cost of each batch. [One 45-belt experiment lost money](https://www.reddit.com/r/woweconomy/comments/1yc7bvb/runecloth_belt_disenchant_test_with_buff_45_belts/). | Rare drops and changing material prices make small samples unreliable. Keep this separate from the current TSM estimate for purchased gear. |
 
