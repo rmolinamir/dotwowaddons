@@ -42,6 +42,8 @@ end
 local function makeQuote(search, key, rows, row, now)
     -- Capture immutable values. The provider may reuse or mutate its result rows.
     local id, link, price = row.auctionID, row.itemLink, row.buyoutAmount
+    local target = search.item.resale and search.item.target
+    local needsCopy = search.item.scenario and search.item.scenario.kind == "Next ask"
     local queryKey = {
         itemID = key.itemID,
         itemLevel = key.itemLevel,
@@ -51,6 +53,7 @@ local function makeQuote(search, key, rows, row, now)
     return {
         item = search.item,
         key = queryKey,
+        target = target,
         id = id,
         price = price,
         link = link,
@@ -58,19 +61,12 @@ local function makeQuote(search, key, rows, row, now)
         competitor = competitor(rows, id, link),
         valid = function()
             local latest = search.api.results(key)
-            if search.item.sales and search.item.target then
+            if target then
                 local other = competitor(latest, id, link)
-                if other and other < search.item.target then
+                if other and other < target then
                     return false
                 end
-                local scenario = search.item.scenario
-                if
-                    not other
-                    and scenario
-                    and scenario.kind == "Next ask"
-                    and search.api.complete
-                    and search.api.complete(key, latest)
-                then
+                if not other and needsCopy and search.api.complete and search.api.complete(key, latest) then
                     return false
                 end
             end

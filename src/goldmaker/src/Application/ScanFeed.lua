@@ -98,6 +98,8 @@ function Feed:collect(index, retrying)
     end
     if variant then
         addon.opportunities.compare(self.comparisons, key, id, link, cost)
+    elseif not row.commodity then
+        self.comparisons:add(key, nil, link, cost)
     end
     self.counts[key] = (self.counts[key] or 0) + 1
     if row.commodity then
@@ -153,7 +155,7 @@ function Feed:price(db, key)
         lists.vendor:put(key, vendorOffer(row, key))
     end
     local targets = { dip = {}, destroy = {} }
-    prices.watch(db, row, self.cache, targets)
+    prices.watch(db, row, self.cache, targets, self.comparisons:nextAsk(key))
     lists.dip:put(key, targets.dip[1])
     lists.destroy:put(key, targets.destroy[1])
     local id = self.base[key]
@@ -245,6 +247,10 @@ function Feed:withdraw(key, cost)
         self:clearPrice(key)
         self.lowest[key], self.prices[key] = nil, nil
         self.levels[key], self.counts[key] = nil, nil
+    end
+    if affected and affected(key) then
+        addon.refreshCompetition(self, key, self.house)
+        return
     end
     if affected then
         local suffix = self.rankings.suffix

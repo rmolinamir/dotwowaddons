@@ -19,6 +19,7 @@ Integrations/TradeSkillMaster.lua
 Integrations/Trading.lua
 Application/Trading.lua
 Application/Offer.lua
+Application/Competition.lua
 Application/Pricing.lua
 Application/Sales.lua
 Valuation/Materials.lua

@@ -56,7 +56,12 @@ function addon.resultsList(list, state, render)
             or post and { "Item", "Cost", "Suggested", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
             or sales and { "Item", "Source", "Gross sale", "Age" }
-            or suffix and { "Item", "Buyout", "Est. gain", "ROI" }
+            or (suffix or state.mode == "dip" or state.mode == "destroy") and {
+                "Item",
+                "Buyout",
+                "Est. gain",
+                "ROI",
+            }
             or { "Item", "Buyout", "Profit", "ROI" }
         for i, label in ipairs(labels) do
             headings[i]:SetText(label)

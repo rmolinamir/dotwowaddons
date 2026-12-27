@@ -158,6 +158,7 @@ export async function openGoldmaker(page: Page) {
     findRoll: (query: string) => search("findRoll", query),
     enterGold,
     loseAuction: () => lua("GoldmakerLoseAuction()"),
+    addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),

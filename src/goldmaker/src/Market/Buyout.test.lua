@@ -113,7 +113,7 @@ describe("rechecking competition at confirmation", function()
                     return live
                 end,
             },
-            item = { link = wolf, cost = 100, target = 400, sales = 0 },
+            item = { link = wolf, cost = 100, target = 400, resale = "suffix", sales = 0 },
         }
     end)
 
@@ -124,7 +124,7 @@ describe("rechecking competition at confirmation", function()
     end)
 
     it("preserves a merchant exit regardless of new competing asking prices", function()
-        search.item.sales = nil
+        search.item.resale = nil
         local quote = addon.findBuyout(search, {}, 100)
         live[2] = { auctionID = 234, itemLink = wolf, quantity = 1, buyoutAmount = 100 }
         expect(quote.valid()).toBeTruthy()

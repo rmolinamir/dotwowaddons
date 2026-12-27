@@ -189,10 +189,12 @@ function addon.newScanner(provider, changed)
     -- A paint can be up to 150 ms behind the in-memory ranking. Never let
     -- the previous row replace a newer low while the user clicks Check or Buy.
     local function superseded(item)
-        return scan.show
-            and scan.preview
-            and item.sales
-            and scan.preview.rankings.suffix.items[item.key] ~= item
+        local feed = scan.preview
+        if not feed or not scan.show or not item.resale then
+            return false
+        end
+        local ranking = feed.rankings[item.resale]
+        return not ranking or ranking.items[item.key] ~= item
     end
 
     function scan:check(item, onQuote, previousQuote)
@@ -284,6 +286,10 @@ function addon.newScanner(provider, changed)
                 end
             end
         end
+        if affected and affected(key) then
+            addon.refreshCompetition(data, key, addon.house)
+            return
+        end
         if affected then
             for _, sibling in ipairs(data.suffix) do
                 if affected(sibling.key) then
@@ -295,24 +301,24 @@ function addon.newScanner(provider, changed)
     end
 
     local function updateCompetition(item, quote)
-        if not item.sales or superseded(item) then
+        if not item.resale then
             return false
+        end
+        if superseded(item) then
+            return true
         end
         local data = scan.show and (job or scan.data)
         if not data or not data.comparisons then
             -- Individual searches rebuild their comparison from live rows.
             return quote.competitor and item.target and quote.competitor < item.target
         end
+        local previous = data.comparisons:nextAsk(item.key)
         data.comparisons:confirm(item.key, item.cost, quote.competitor, quote.complete)
-        local revised = addon.reprice(item, data.comparisons, addon.house)
-        if revised then
-            if job and data == job then
-                job.rankings.suffix:put(item.key, item)
-            else
-                table.sort(data.suffix, addon.rank)
-            end
+        if previous == data.comparisons:nextAsk(item.key) then
+            return false
         end
-        return revised
+        addon.refreshCompetition(data, item.key, addon.house)
+        return true
     end
 
     function scan:searched(key)
@@ -341,7 +347,7 @@ function addon.newScanner(provider, changed)
         end
         if revised then
             result = "New competition. Check the estimate."
-            search.onQuote = nil
+            quote = nil
         end
         if quote then
             quote.target, quote.nextAsk = search.item.target, search.item.nextAsk

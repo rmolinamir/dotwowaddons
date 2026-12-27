@@ -57,7 +57,7 @@ The group premium uses only sales with a positive TSM base price at recording ti
 With three or more such observations, multiply the median sale-to-base ratio by the current TSM base price.
 A base price alone never supplies a suffix target. The video’s chart is historical and does not supply current prices.
 
-Dip Watch and Disenchant use the base item's `dbmarket` and `destroy` estimates respectively. Each deducts a 5% selling fee before comparison. A commodity row uses a unit buyout. The purchase review uses the server's quoted total for the chosen quantity. At a neutral auction house the cut is unknown, so these lists omit speculative margins.
+Dip Watch and Disenchant use the base item's `dbmarket` and `destroy` estimates respectively. Each deducts a 5% selling fee before comparison. For gear, Dip Watch limits the target to the cheaper of DBMarket and the next buyout for the same variant. A partial search can lower the ceiling. Only a complete matching search can remove it. A new competing price requires a fresh review. A commodity row uses a unit buyout. The purchase review uses the server's quoted total for the chosen quantity. At a neutral auction house the cut is unknown, so these lists omit speculative margins.
 
 A posting suggestion starts with the exact variant median or the TSM base reference. The lowest observed competing price can lower it. With a known purchase cost, the suggested price protects one copper of profit after the estimated 5% cut. The player can edit that price. The ledger counts observed lost deposits separately and estimates proceeds only for tracked sold auctions. It cannot reconstruct unobserved expiries, trades made elsewhere or the history of indistinguishable copies. Totals are partial.
 

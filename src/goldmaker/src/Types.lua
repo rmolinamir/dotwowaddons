@@ -47,6 +47,8 @@
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field resale? "suffix"|"dip" Gear resale strategy that depends on competing copies
+---@field target? number
 ---@field group? string
 ---@field groupSales? number
 ---@field scenario? table

@@ -22,6 +22,7 @@ See [code boundaries](../adr/0002-goldmaker-boundaries.md) for ownership and [te
 | REQ-015 | Retire only verified misses. Leave a rejected purchase unconfirmed. | Exact keys, incomplete searches, new competition, rechecks and stale events | Check ownership flags, error events and other add-ons sharing the throttle. |
 | REQ-016 | Open Buy from the heading or a result and search by base name. | View in Buy, Shift-click, bag forwarding, stack split, chat, busy search and absent frame | Check active Buy filters, localized item names and modified clicks from bags. |
 | REQ-017 | Open a Goldmaker tab without losing Blizzard’s other tabs. | Native and shared tab strips, parked frame, close and reopen, review dismissal and return from Buy | Switch between Buy, Sell, Auctions and Goldmaker. Repeat with TSM and other auction add-ons. |
+| REQ-018 | Cap the resale of gear by competing copies in Suffix and Dip Watch. | Equal copies, ordinary gear, changing competition during review, live and complete scans, one browser story | Compare two identical rolls. Recheck after another seller changes the lowest price. |
 
 The [Forever auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua) passes the reviewed buyout and auction ID to `PlaceBid`. Goldmaker isolates the actual client calls in `Integrations/Trading.lua`. The simulator injects a replacement. No browser test spends player gold.
 

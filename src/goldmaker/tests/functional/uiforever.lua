@@ -194,6 +194,17 @@ local fake = {
 }
 addon.connectTrading(fake)
 
+function GoldmakerAddCheaperBoots()
+    gear[#gear + 1] = {
+        auctionID = 799,
+        itemLink = gear[1].itemLink,
+        quantity = 1,
+        buyoutAmount = 8000,
+        containsOwnerItem = false,
+        containsAccountItem = false,
+    }
+end
+
 function GoldmakerLoseAuction()
     function fake.buy(id, cost)
         assert(id == 701 and cost == 3000)

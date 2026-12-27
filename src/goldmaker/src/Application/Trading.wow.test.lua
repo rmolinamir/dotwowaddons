@@ -95,10 +95,10 @@ describe("a failed gear purchase", function()
         local variant = addon.variant(wolf)
         index:add(variant, "123", wolf, 400)
         index:add(variant, "123", wolf, 1600)
-        item = addon.present({ key = variant, link = wolf, cost = 400, sales = 0 })
+        item = addon.present({ key = variant, link = wolf, cost = 400, resale = "suffix", sales = 0 })
         addon.reprice(item, index, "Horde")
         scan.show = true
-        scan.data = { suffix = { item }, comparisons = index }
+        scan.data = { suffix = { item }, dip = {}, comparisons = index }
         start()
         expect(trading.review).toBeTruthy()
         rows[2] = { auctionID = 100, itemLink = wolf, quantity = 1, buyoutAmount = 400 }

@@ -13,3 +13,10 @@ function addon.resaleEstimate(offer, ask)
         margin = proceeds - offer.cost,
     }
 end
+
+-- The next competing copy limits a resale target. A merchant payout and
+-- the proceeds from selling different items after disenchanting are independent.
+function addon.resaleSpread(cost, reference, nextAsk)
+    local target = math.min(reference, nextAsk or reference)
+    return target, math.floor(target * 95 / 100) - cost
+end

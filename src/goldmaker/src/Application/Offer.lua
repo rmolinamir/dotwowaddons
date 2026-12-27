@@ -1,7 +1,8 @@
 local _, addon = ...
 
 function addon.sameOffer(a, b)
-    return a == b or (a and b and a.key == b.key and a.link == b.link and a.cost == b.cost)
+    return a == b
+        or (a and b and a.key == b.key and a.resale == b.resale and a.link == b.link and a.cost == b.cost)
 end
 
 -- A new competitor or missing sibling changes the comparison. Reuse the
@@ -29,6 +30,7 @@ function addon.present(offer)
     end
     return {
         key = offer.key,
+        resale = offer.resale,
         exit = offer.exit,
         premium = offer.premium,
         group = offer.group,
@@ -42,7 +44,7 @@ function addon.present(offer)
         quantity = offer.quantity or 1,
         value = offer.value,
         margin = margin,
-        target = scenario and scenario.price or offer.value,
+        target = scenario and scenario.price or offer.target or offer.value,
         scenario = scenario,
         nextAsk = offer.nextAsk,
         peers = offer.peers,

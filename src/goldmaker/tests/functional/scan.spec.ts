@@ -20,6 +20,25 @@ describe("checking live results", () => {
     expect(result).toContain("Bought 0");
   });
 
+  it("asks the player to reconsider a dip when a cheaper copy limits resale", async () => {
+    const panel = await scanMarket();
+
+    await panel.click("dip");
+
+    expect(await panel.read()).toContain("Travel Boots of the Bear");
+
+    await panel.addCheaperBoots();
+    await panel.click("action");
+
+    const estimate = await panel.read();
+
+    expect(estimate).toContain("New competition");
+    expect(estimate).toContain("A cheaper copy limits resale");
+    expect(estimate).not.toContain("Confirm Buy");
+
+    await panel.capture("competition");
+  });
+
   it("opens a buy review for a live bargain before the last batch arrives", async () => {
     const panel = await openPanel();
 
