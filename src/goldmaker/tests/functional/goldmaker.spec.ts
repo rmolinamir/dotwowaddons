@@ -20,7 +20,7 @@ describe("opening Goldmaker", () => {
 
     const deals = await market.read();
 
-    expect(deals).toContain("3 match filters");
+    expect(deals).toContain("4 match filters");
     expect(deals).toContain("Lunar Wand of Shadow Wrath");
     expect(deals).toContain("435%");
 

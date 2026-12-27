@@ -131,6 +131,9 @@ function addon.replication()
         results = function()
             return gear
         end,
+        complete = function()
+            return true
+        end,
     }
 end
 
@@ -201,9 +204,15 @@ local fake = {
         addon.trading:event("AUCTION_CANCELED", id)
     end,
 }
-addon.trading = addon.newTrading(fake, addon.market, addon.tradeChanged, function(q)
-    addon.scan:purchased(q)
-end)
+addon.connectTrading(fake)
+
+function GoldmakerLoseAuction()
+    function fake.buy(id, cost)
+        assert(id == 701 and cost == 3000)
+        table.remove(gear, 1)
+        addon.trading:event("AUCTION_HOUSE_SHOW_ERROR")
+    end
+end
 
 -- UIForever has no live merchant. Use its game tooltip and the completed scan.
 function GoldmakerVisitMerchant()
@@ -233,4 +242,63 @@ function GoldmakerPriorNeutralScan()
         at = GetServerTime() - 1200,
         asks = { ["2589"] = 80 },
     }
+end
+
+-- Pause the simulated client between frames. The player can still query the
+-- server and open the real confirmation dialog while replication is incomplete.
+function GoldmakerHoldFirstBatch()
+    local tick = addon.scan.tick
+    function addon.scan:tick()
+        if not self.preview or self.preview.index == 0 or self.checking then
+            tick(self)
+        end
+    end
+    -- Leave one unread listing after the first 250.
+    gear[251] = gear[2]
+    local provider = addon.replication
+    function addon.replication()
+        local api = provider()
+        function api.count()
+            return 251
+        end
+        return api
+    end
+end
+
+-- A new player has no history or external data. Three other cloth items
+-- list Intellect for three times the price of their other rolls.
+function GoldmakerFirstMarket()
+    db.items = {}
+    gear = {}
+    local names = { "Duskwoven Tunic", "Lunar Robe", "Elder's Hat", "Mystic's Slippers" }
+    for base, name in ipairs(names) do
+        for roll, suffix in ipairs({ "Intellect", "the Whale", "Spirit", "the Owl" }) do
+            local link = ("|cff1eff00|Hitem:%d::::::::60:::2:1:%d|h[%s of %s]|h|r"):format(
+                10000 + base,
+                12720 + roll,
+                name,
+                suffix
+            )
+            gear[#gear + 1] = {
+                itemLink = link,
+                quantity = 1,
+                buyoutAmount = base > 1 and roll == 1 and 30000 or 10000,
+                vendor = 2500,
+            }
+        end
+    end
+    addon.opportunities = addon.newOpportunities({
+        group = function(link)
+            return link:match(" of (.-)%]")
+        end,
+        reference = function()
+            return {}
+        end,
+        lows = function()
+            return {}
+        end,
+        search = function()
+            return nil, "no_search"
+        end,
+    })
 end

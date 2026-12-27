@@ -23,6 +23,8 @@ export async function openPanel() {
 export async function scanMarket() {
   const panel = await openPanel();
 
+  await panel.click("vendor");
+
   await panel.click("scan");
   await expect.poll(panel.read, { timeout: 30_000 }).toContain("Scanned 8 listings");
 
