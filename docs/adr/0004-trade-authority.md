@@ -2,6 +2,8 @@
 
 Accepted · 2026-12-26 · [Player workflow](../goldmaker/README.md#buy-a-listing)
 
+Partly superseded by [0007 · Live deals](0007-live-deals.md) for review of provisional scan results.
+
 ## Why
 
 A scan can finish after another player buys a listing. A commodity price can change with quantity.

@@ -7,13 +7,35 @@
 ![Goldmaker button on a simulated auction house title bar](uiforever-launcher.png)
 
 1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Visit an auctioneer. Click **goldmaker** in the upper right of the auction house title bar, then **Full Scan**. Keep the auction house open while the panel counts listings. **Stop** cancels local processing. The server may still count the request.
-3. Click **Vendor** to see gear you could buy for less than a merchant pays. The best profit comes first. No rows means the available prices showed no profitable buyouts. **Suffix** lists the cheapest eligible buyout per stat variant, including those without enough sales to estimate a profit.
-4. Select a row and click **Check**. The result appears in the left column. Goldmaker asks for current listings for that item and looks for a matching variant at the displayed price. A failed check can mean missing data or a changed listing. For commodities, choose a quantity and click **Buy** to request a quote.
+2. Open the auction house. Click **goldmaker** in the upper right of its title bar. Select **Suffix**, then **Full Scan**. Leave **Min sales** at **0**. You can use this view on your first day.
+3. Keep the auction house open. The server must send the snapshot first. Once numbers start moving, you can inspect and buy deals while Goldmaker processes more rows. A later listing can change the estimate.
+4. Select a row to keep it in view. **Compare** shows other rolls of that same item. **Back to list** returns to your filters. To see something that did not qualify, click **All rolls** and type part of the name or the exact item ID in **Find**.
+5. Click **Check** for a fresh price. For a quick test, click **Buy**, read the review and click **Back**. Only **Confirm Buy** spends gold.
 
-![Full Scan and Check in UIForever with simulated gear](uiforever-scan.png)
+![A first-scan suffix lead in UIForever with no price add-ons](uiforever-first-scan.png)
 
-The simulated scan found boots and a wand in one pass. The boots cost 30 silver and sell to a merchant for 92 silver, leaving **62 silver profit**. The yellow message confirms the sample price at the time of the check. All screenshots in this guide use simulated data.
+### Why this tunic appeared
+
+All four tunics cost 1g. Three other cloth items list Intellect for three times the usual price of their other rolls.
+If this tunic also sells for 3g, the faction cut leaves 2g 85s. Subtract the 1g purchase to get **1g 85s of possible gain**.
+The example has zero sales. The listed prices show what sellers want. A buyer may pay less, or the tunic may expire.
+
+![Compare shows the four rolls of the same tunic](uiforever-comparison.png)
+
+Buy the desirable roll when it costs about the same as ordinary rolls. Resell that same item.
+Buying *of the Whale* does not change it to *of Intellect*. Read [what the panel compares](#what-gets-compared) for the limits.
+All screenshots in this guide use simulated data.
+
+### Check the vendor queue during a scan
+
+**Vendor** lists buyouts below the merchant price, with the largest return first.
+The tab counts let you spot a new deal without leaving **Suffix**. In this example, the boots cost 30s and sell to a merchant for 92s.
+That leaves **62s**. The last listing has yet to load.
+
+![A vendor bargain before the scan finishes in UIForever](uiforever-live-scan.png)
+
+**Stop** discards unfinished scan results. A previous complete scan remains available. The server can still count the request toward its cooldown.
+A confirmed purchase or a verified missing listing stays removed.
 
 ## Check merchant resale
 
@@ -49,6 +71,7 @@ A buyer might never pay 80c. Check fees, travel time, stock and local demand bef
 2. Click **Buy**. Goldmaker looks up a matching live listing or uses the recent **Check** result. For gear, check the item, auction ID, buyout and remaining gold. For materials, check the quantity, unit price and total. A quote can expire.
 3. Click **Back** to leave without buying, or **Confirm Buy** to spend the displayed amount. The panel checks your funds again. A different gear listing at the same price cannot replace the reviewed auction ID.
 4. Wait for the server. If the result is unclear, check the auction house and mailbox before trying again. Goldmaker never retries a purchase automatically.
+5. After a failed gear purchase, Goldmaker can check the original listing again. A complete, matching search that proves the offer is gone removes it. Incomplete results, a timeout or insufficient funds leave the offer unverified. An equivalent listing needs a new review.
 
 ![Reviewing a simulated buyout in UIForever](uiforever-buy.png)
 
@@ -90,7 +113,10 @@ Purchase costs are matched by character, market, variant and quantity in purchas
 
 ### Reviewing one item
 
-To focus on one item, open its individual auctions and click **Last search**.
+With Blizzard’s **Buy** tab open, **Shift-click** a Goldmaker row to search for the base item and compare its rolls.
+If the server is busy, the name stays in the search box. Click Blizzard’s **Search** when it is ready.
+An open chat input takes priority. Finish any trade review first.
+For an individual search, open the item’s auctions and click **Last search** in Goldmaker.
 
 ![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
 
@@ -100,13 +126,29 @@ If another add-on hides the Blizzard auction window, the button moves to the top
 
 ## What gets compared?
 
-**Suffix** groups the loaded listings by variant. If two Lunar Wands of Shadow Wrath cost 6g and 9g, the panel shows the 6g one. The 9g asking price does not prove that anyone will pay 9g. Goldmaker uses your recorded sales of Lunar Wand of Shadow Wrath to estimate resale value. When there is enough history, the profit estimate also accounts for expirations. It keeps Lunar Wand of the Eagle and other wand models separate.
+**Suffix** compares the lowest single-item buyout for each exact roll. Read **Based on** before you rely on the estimated gain.
+
+| Based on | What you can conclude |
+|---|---|
+| Median sale | At least three sales of this exact variant support a median. A 24h estimate also considers expirations. |
+| Group sales | Recorded sales of the same suffix and gear type suggest a premium relative to a TSM base price. |
+| Prior low | The price comes from daily listing lows on at least three earlier days. |
+| Peer asks | Other items of this gear type show how sellers price the suffix relative to their own ordinary rolls. |
+| Next ask | Another copy limits the estimate. One expensive competing listing can give a misleading result. |
+| No target | Goldmaker lacks a comparison. Use **Compare** or **Shift-click** to investigate. |
+
+A cheaper competing copy caps the proposed resale price. If two copies cost the same, buying one leaves a competitor at your cost.
+A sale at that price loses the auction cut. Goldmaker hides that deal by default.
+
+**Sales** counts exact recorded sales. **Group sales** includes those exact sales with a recorded gear type.
+Never add those counts together. Hover the item for sample sizes, available prior prices and the TSM base value.
+The [decision model](DEAL-MODEL.md) explains how the video and player reports informed these rules.
 
 A scan requests a snapshot of the whole auction house. Goldmaker evaluates single gear buyouts and eligible commodities with an exact unit price. It skips bids and listings marked as yours. Missing data can leave gaps. A snapshot can go stale. **Refresh** restores skipped rows without requesting new prices. **Last search** switches to the most recent individual search, which can change when you click **Check** or use another add-on. **Scan results** brings back the queue.
 
 Goldmaker waits 15 minutes between accepted scan requests. Other add-ons may also use the game's cooldown. Closing the auction house clears the queue but keeps historical observations. You can still review individual gear searches during cooldown.
 
-![The Suffix panel with three matching wands](uiforever-suffix.png)
+![Ranked wands with sale and listing evidence](uiforever-suffix.png)
 
 UIForever screenshot with sample listings and sales. The prices are illustrative.
 
@@ -116,13 +158,13 @@ When a Suffix row shows **24h**, check the observed sales fraction and **Break-e
 
 ![A simulated 24-hour estimate in UIForever](uiforever-exit.png)
 
-You need three sales of the variant and five confirmed sales or expirations from your own 24-hour Goldmaker posts. Without enough evidence, **If sold** means the profit assumes a buyer. The add-on cannot recover expired auctions it never observed.
+You need three sales of the variant and five confirmed sales or expirations from your own 24-hour Goldmaker posts. With fewer resolved posts, the displayed gain assumes a buyer and excludes lost deposits. The add-on cannot recover expired auctions it never observed.
 
 ## Review a suffix deal
 
 1. Run **Full Scan** or open the individual auctions for a piece of gear in your usual auction window.
 2. Choose **Vendor** for positive merchant returns, or **Suffix** to compare the cheapest eligible listing of each stat variant. Select a row for details. Hover it to inspect the item.
-3. In **Suffix**, set buy and resale caps in gold, silver and copper (all zero removes a cap), minimum return and minimum sale count. Choose **Apply**. Gold marks identify matches. Other variants stay visible below them. An estimate needs at least three sales.
+3. In **Suffix**, set buy and resale caps in gold, silver and copper (all zero removes a cap), minimum return and minimum sale count. Choose **Apply**. Gold marks identify matches. The initial 60% return filter applies after the cut. **Min sales** counts exact sales only. Set it to **3** to require an exact sale median. **All rolls** includes nonmatches below the deals. Individual searches show every eligible roll.
 4. **Skip** hides a row until the next refresh. **Refresh** reads the results currently in memory. It does not request new prices. Confirm the item and current price in your auction tool because background searches can change the displayed results.
 5. **My sales** shows gross sales from the last 30 days. If a completed sale is missing, select the exact variant in **Suffix**, click **Record sale**, enter the gross amount and save. Use **Undo manual sale** on the latest manual entry to correct a mistake. Older records without links display a variant key.
 
@@ -132,7 +174,7 @@ If upgrading from the AHSniper prototype, disable it before enabling goldmaker. 
 
 ## Choose your data sources
 
-Start with goldmaker alone. Add a price source if you already have history or want more context. Neither source is required for Full Scan, Vendor or Check.
+Start with goldmaker alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor and Check all work without either source.
 
 - [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value, regional sale rate and Destroy value. Those fields appear only when available.
 - [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. Goldmaker can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.
@@ -156,7 +198,7 @@ Enter `/goldmaker` after selecting one gear item. Here the cap costs 18s 50c and
 
 ### Compare suffixes
 
-Enter `/goldmaker suffix`. A suffix is the part of the name that identifies a stat variation, such as “of Shadow Wrath.” This first search found a wand for 7g. There are no recorded sales yet, so there is no profit estimate.
+Enter `/goldmaker suffix`. A suffix is the part of the name that identifies a stat variation, such as “of Shadow Wrath.” This first search found a wand for 7g. There is no matching sales history or other price evidence in this example.
 
 ![First search with no sales](early.png)
 
@@ -179,10 +221,10 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker scan` | Request one full scan at the auction house. |
 | `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
 | `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
-| `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or completed scan. |
+| `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
 | `/goldmaker` | Shows the best positive vendor profit in the active view. |
-| `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Positive estimated margins come first. Ties use the discount from prior daily lows. |
+| `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |
 | `/goldmaker value [link]` | Checks one linked variant without running a search. |
 | `/goldmaker sold 65099 [link]` | Records one sale at a **gross** price of 6g 50s 99c today. Replace the number with the actual price in copper and shift-click the item. |
 | `/goldmaker undo` | Removes the latest manual sale in this market once. |
@@ -214,7 +256,7 @@ node .claude/skills/wow-client-targets/scripts/targets.mjs forever
 node .claude/skills/wow-api-index/scripts/query.mjs forever ItemSearchResultInfo --compact
 ```
 
-See the [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
+See the [deal model](DEAL-MODEL.md), [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
 
 ## Design preview
 

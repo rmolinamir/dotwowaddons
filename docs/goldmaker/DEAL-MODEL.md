@@ -9,9 +9,9 @@ The opportunity is a desirable roll that the seller priced like an ordinary one.
 
 | Evidence | Previous behavior | Required decision |
 |---|---|---|
-| [Wand example](https://youtu.be/HNIcYHuO3I0?t=274) and [armor chart](https://youtu.be/HNIcYHuO3I0?t=265) | Each variant had its own history. An armor premium appeared only as context with TSM. | Compare all rolls of the base item. Compare the same suffix on other items of the same armor type. |
+| [Wand example](https://youtu.be/HNIcYHuO3I0?t=274) and [armor chart](https://youtu.be/HNIcYHuO3I0?t=265) | Each variant had its own history. An armor premium appeared only as context with TSM. | Compare all rolls of the base item. Compare the same suffix on other items of the same armor type, or wands with other wands. |
 | [How the author learned premiums](https://youtu.be/HNIcYHuO3I0?t=581) | Three sales of this exact roll were necessary to show any margin. | Rank first-scan leads separately from sale-backed estimates. Never copy the outdated chart as a price feed. |
-| [Reader reports and the author’s reply](https://www.reddit.com/r/woweconomy/comments/1ytgr82/flipping_1s_to_1000g_in_one_week/) | Asking prices alone cannot show demand. | Some buyers value particular stats. The author mentions pre-raid timing. One reader reported a loss after a week. Show observed sales separately from asks. |
+| [Reader reports and the author’s reply](https://www.reddit.com/r/woweconomy/comments/1ytgr82/flipping_1s_to_1000g_in_one_week/) | Asking prices alone cannot show demand. | Some buyers value particular stats. The author mentions pre-raid timing. The author also sold a piece to a merchant at a loss after a week. Show observed sales separately from asks. |
 | [Recheck and skip](https://youtu.be/HNIcYHuO3I0?t=578) | An off-screen scan kept the whole list and purchase controls unavailable until completion. Failed checks left stale rows. | Publish early, preserve selection, recheck the listing and competition, retire confirmed misses. |
 | [Boots and leggings](https://youtu.be/HNIcYHuO3I0?t=297) | Large gross spreads can look attractive despite listing costs. | Identify conditional returns. Account for lost deposits with resolved outcomes where available. Check posting cash separately. |
 
@@ -22,7 +22,7 @@ Its visible queue is evidence for the workflow. It does not establish that an au
 
 1. Group eligible single-item listings by market, base ID and exact variant. Keep the lowest and the next competing copy, including equal prices.
 2. Compare the cheapest offer for each distinct sibling. Each roll gets one vote. Exclude the candidate from its own baseline.
-3. Look for a premium for the same suffix across comparable base items. Normalize each observation by that item's ordinary price. Keep armor types separate and exclude the candidate's base item. Show the source and sample size. A premium in posted prices measures seller expectations. It cannot establish popularity.
+3. Look for a premium for the same suffix across comparable base items. Normalize each observation by that item's ordinary price. Keep armor types and wands separate and exclude the candidate's base item. Show the source and sample size. A premium in posted prices measures seller expectations. It cannot establish popularity.
 4. Prefer the exact sale median with three sales. Keep the existing 24-hour exit estimate when supported. With sparse history, use labeled comparisons such as prior daily lows, peer premiums or the next exact listing. Keep base references and speculative targets separate from recorded sales.
 5. Limit a proposed resale price by the next competing copy. Subtract the faction cut and acquisition cost. Only show a positive opportunity if the remaining spread clears the player's thresholds. Suppress unknown fees. Treat the displayed margin as conditional on a sale.
 6. Put useful candidates first. Allow a first scan with zero required sales. A positive sales minimum still requires actual sales. Keep unsupported variants available for inspection without implying a profit.

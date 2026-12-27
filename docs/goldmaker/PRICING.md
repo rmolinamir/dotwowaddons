@@ -14,7 +14,7 @@ When AuctionDB agrees on the key, goldmaker reads its daily lows for the same ho
 
 The [Forever auction declarations](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) expose owned auctions and sold status. goldmaker accepts a sold single-item row only when the link and ID exist and the positive bid matches the buyout. It records the observation date and deduplicates by auction ID. Missing fields, bid-only sales and rows that vanish before refresh can leave gaps. A listing disappearing from search never creates a sale.
 
-The starting threshold is three sales. A few buyers can skew the sample. The engine does not transfer premiums across gear types. A ratio of 2x means the median gross sale for this variant is twice the current TSM base market reference. It does not prove the suffix caused the difference.
+An exact sale median requires three sales. The initial minimum sale filter is zero. A few buyers can skew the sample. The engine does not transfer premiums across gear types. A ratio of 2x means the median gross sale for this variant is twice the current TSM base market reference. It does not prove the suffix caused the difference.
 
 ## TSM and market demand
 
@@ -25,11 +25,37 @@ The starting threshold is three sales. A few buyers can skew the sample. The eng
 A [discussion among auction flippers](https://www.reddit.com/r/woweconomy/comments/1qux34z/) highlights the difference between sale rate and units sold daily. goldmaker shows sale rate separately from margin. Compare the displayed profit with the deposit required for each relist.
 
 
-## Armor premiums and listing suggestions
+## How a first scan can suggest a flip
 
-See [market evidence](../adr/0003-market-evidence.md) for source rules and [trade authority](../adr/0004-trade-authority.md) for confirmations.
+Take one low per exact variant. For a candidate, remove its own price before finding the median of the other rolls of that base item.
+Duplicate copies at one price count as competition. They do not give a roll extra weight in the median.
 
-For armor, the add-on stores the armor subclass, localized suffix and available TSM base price when a sale is recorded. With at least three matching observations it reports the median sale-to-base ratio within that group. A manual entry uses the reference on its entry date. The group multiple is context only. It does not create a sale or replace the exact variant median. The video's December chart is not a current price list.
+For cloth, leather, mail, plate and wands, compare the localized suffix on distinct base items of the same type.
+For each other base with that suffix and at least one sibling, divide its cheapest price for that suffix by its sibling median.
+Round each ratio down to basis points. Exclude the candidate’s entire base before taking the median ratio.
+Require at least three other bases and three sibling rolls on the candidate.
+Multiply its sibling median by the ratio and round down to copper. This measures seller expectations.
+
+| Step | Rule |
+|---|---|
+| Exact price | Prefer the median of at least three sales of the exact variant. Keep that value visible even when competition limits resale. |
+| Other history | With fewer sales, take the lower available estimate from group sales and the median of at least three prior daily lows. |
+| Current listings | Without history, try the peer calculation above. The next exact copy can provide a weaker comparison on its own. |
+| Competition | Cap the target at the next exact copy, including equal buyouts. A cheaper live competitor can lower the target again. |
+| Faction return | Round 95% of the target down to copper and subtract the buyout. With supported 24-hour outcomes, adjust the sale path for any lower target. Preserve the expiry fallback. |
+| Display | Require positive gain and the selected filters. Rank exact sales first, then other evidence, then a lone competing ask. Within a tier sort by gain, then discount and key. |
+
+A scanned listing is never a completed sale. No comparison can establish how popular a suffix is.
+The [worked example](README.md#why-this-tunic-appeared) uses sample prices. See [ADR 0007](../adr/0007-live-deals.md) for the separation between live results and saved observations.
+
+## Group premiums and listing suggestions
+
+When possible, save the localized suffix and gear type with each sale. Count these sales even if TSM is absent.
+Older sales without a group still contribute to the exact variant. If the name cannot be separated from the localized base name, omit the group.
+
+The group premium uses only sales with a positive TSM base price at recording time. A manual entry uses the base price on its entry date.
+With three or more such observations, multiply the median sale-to-base ratio by the current TSM base price.
+A base price alone never supplies a suffix target. The video’s chart is historical and does not supply current prices.
 
 Dip Watch and Disenchant use the base item's `dbmarket` and `destroy` estimates respectively. Each deducts a 5% selling fee before comparison. A commodity row uses a unit buyout. The purchase review uses the server's quoted total for the chosen quantity. At a neutral auction house the cut is unknown, so these lists omit speculative margins.
 
