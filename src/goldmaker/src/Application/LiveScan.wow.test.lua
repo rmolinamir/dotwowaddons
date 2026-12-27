@@ -140,7 +140,23 @@ describe("acting on a scan in progress", function()
         expect(deal.target).toBeNil()
     end)
 
-    it("finds a premium when the supporting rolls arrive in the next batch", function()
+    it("discards the preview on stop", function()
+        expect(#addon.results("vendor").items).toBe(1)
+        scan:stop()
+        expect(scan.preview).toBeNil()
+        expect(scan.show).toBeFalsy()
+    end)
+end)
+
+describe("a premium that emerges in the next batch", function()
+    local feed, offers, roll
+    beforeEach(function()
+        offers = {}
+        local api = {
+            read = function(i)
+                return offers[i]
+            end,
+        }
         addon.opportunities = addon.newOpportunities({
             lows = function()
                 return {}
@@ -149,7 +165,7 @@ describe("acting on a scan in progress", function()
                 return link:match(":(%d+)$")
             end,
         })
-        local function roll(index, id, suffix, price)
+        function roll(index, id, suffix, price)
             local link = ("item:%d::::::::60:::2:1:%d"):format(id, suffix)
             offers[index] = auction(link, 1, price)
         end
@@ -162,24 +178,35 @@ describe("acting on a scan in progress", function()
                 roll(270 + base * 4 + suffix, 1000 + base, suffix, suffix == 1 and 300 or 100)
             end
         end
-        local feed = addon.newScanFeed(api, now, addon.house)
-        for i = 0, 249 do
-            feed:collect(i)
+        feed = addon.newScanFeed(api, GetServerTime(), "Horde")
+    end)
+
+    local function batch(first)
+        for index = first, first + 249 do
+            feed:collect(index)
         end
         feed:priceBatch(false)
+        return feed:rows("suffix")
+    end
+
+    it("finds an earlier lead without waiting for the final pass", function()
+        batch(0)
         expect(feed.rankings.suffix.items["999:1"].target).toBeNil()
-        for i = 250, 499 do
-            feed:collect(i)
-        end
-        feed:priceBatch(false)
+        batch(250)
         expect(feed.rankings.suffix.items["999:1"].target).toBe(300)
     end)
 
-    it("discards the preview on stop", function()
-        expect(#addon.results("vendor").items).toBe(1)
-        scan:stop()
-        expect(scan.preview).toBeNil()
-        expect(scan.show).toBeFalsy()
+    it("promotes a supported price even when the next copy cost the same", function()
+        roll(30, 999, 1, 300)
+        roll(31, 888, 1, 100)
+        roll(32, 888, 1, 1000)
+        local early = batch(0)
+        expect(early[1].key).toBe("888:1")
+        expect(early[2].scenario.kind).toBe("Next ask")
+        local later = batch(250)
+        expect(later[1].key).toBe("999:1")
+        expect(later[1].scenario.kind).toBe("Peer asks")
+        expect(later[1].target).toBe(300)
     end)
 end)
 
