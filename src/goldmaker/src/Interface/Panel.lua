@@ -1,6 +1,6 @@
 local _, addon = ...
 local W = addon.widgets
-local panel, launcher
+local panel, launcher, activeScan
 local state = addon.newPanelState()
 local function build()
     local f = W.box(UIParent, nil, nil, 730, 500, true)
@@ -25,12 +25,8 @@ local function build()
     local list = W.box(f, 159, 170, 557, 247)
     local details = addon.buildDetails(detail, rail)
     local status = W.text(f, 20, 428, 276)
-    local headings = {}
-    for i, x in ipairs({ 17, 241, 359, 489 }) do
-        headings[i] = W.text(list, x, 10, i == 4 and 58 or 108, "GameFontNormal")
-    end
-    local page = W.text(list, 240, 218, 90)
-    local rows, tabs = {}, {}
+    local page = W.text(list, 248, 218, 110)
+    local rows, tabs = nil, {}
     local filters = CreateFrame("Frame", nil, rail)
     filters:SetAllPoints()
     local fields = {}
@@ -62,6 +58,7 @@ local function build()
     field("minROI", "Min profit (%)", 122)
     field("minSales", "Min sales", 166)
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
+    local rollToggle, compare, findRoll, findLabel
     local totals = W.text(f, 432, 466, 278, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
     local progress = W.text(rail, 10, 304, 122, "GameFontNormalSmall")
@@ -69,6 +66,7 @@ local function build()
     function f:ScanStatus()
         local scan = addon.scan
         local trade = addon.trading
+        local blocked = scan.checking or (scan.busy and not scan.preview)
         local inventory = state.mode == "post" or state.mode == "cancel"
         local offers = not inventory and state.mode ~= "sales"
         local cash = trade:cash()
@@ -93,26 +91,34 @@ local function build()
         buy:SetText(state.mode == "post" and "Post" or state.mode == "cancel" and "Cancel" or "Buy")
         buy:SetEnabled(
             not trade.pending
-                and not scan.busy
+                and not blocked
                 and state.selected ~= nil
                 and addon.house ~= nil
                 and (inventory or state.selected.quantity == 1)
         )
         scanButton:SetEnabled(not trade.pending)
         scanButton:SetText(scan.busy and "Stop" or "Full Scan")
-        scope:SetShown(scan.data ~= nil and offers)
+        scope:SetShown((scan.preview ~= nil or scan.data ~= nil) and offers)
         scope:SetText(scan.show and "Last search" or "Scan results")
         local commodity = offers and state.selected and state.selected.commodity
         quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
         quantity:SetShown(commodity ~= nil and commodity ~= false)
         check:SetShown(offers and not commodity)
-        check:SetEnabled(not trade.pending and not scan.busy and state.selected ~= nil)
-        progress:SetText(
-            trade.message
-                or scan.checked and scan.checked ~= state.selected and "Select a deal and click Check."
-                or scan.message
-                or "Full Scan finds gear across auctions."
-        )
+        check:SetEnabled(not trade.pending and not blocked and state.selected ~= nil)
+        local feedback = scan.feedback
+        local different = scan.checked and not addon.sameOffer(scan.checked, state.selected)
+        local recent = feedback and feedback.expires > GetServerTime() and feedback.text
+        if different and not scan.busy then
+            progress:SetText(trade.message or "Select a deal and click Check.")
+        else
+            progress:SetText(
+                scan.checking and scan.message
+                    or not different and recent
+                    or trade.message
+                    or scan.message
+                    or "Full Scan finds gear across auctions."
+            )
+        end
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
     local function render()
@@ -121,16 +127,26 @@ local function build()
         local cancel = state.mode == "cancel"
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
+        local vendorCount, suffixCount = state:tabCounts()
+        tabs.vendor:SetText("Vendor" .. vendorCount)
+        tabs.suffix:SetText("Suffix" .. suffixCount)
         for mode, tab in pairs(tabs) do
             tab:SetEnabled(mode ~= state.mode)
         end
         filters:SetShown(suffix)
+        findRoll:SetShown(suffix and not state.compareID)
+        findLabel:SetShown(suffix and not state.compareID)
+        rollToggle:SetShown(suffix and addon.scan.show == true and not state.compareID)
+        rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
+        compare:SetShown(suffix)
+        compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
+        compare:SetText(state.compareID and "Back to list" or "Compare")
         postControls:SetShown(post)
         if post then
             postControls:display(state.selected)
         end
         local selected = state.selected
-        if selected ~= lastMaterial then
+        if not addon.sameOffer(selected, lastMaterial) then
             quantity:SetText("1")
             lastMaterial = selected
         end
@@ -146,46 +162,7 @@ local function build()
         origin:SetShown(post)
         origin:SetText("From: " .. state.origin)
         f:ScanStatus()
-        local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
-            or post and { "Item", "Cost", "Suggested", "ROI" }
-            or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
-            or sales and { "Item", "Source", "Gross sale", "Age" }
-            or { "Item", "Buyout", "Profit", "ROI" }
-        for i, label in ipairs(labels) do
-            headings[i]:SetText(label)
-        end
-        for i, row in ipairs(rows) do
-            local index = (state.page - 1) * state.pageSize + i
-            local item = state.items[index]
-            -- Scrolling can replace the item without another pointer event.
-            if row.item ~= item and GameTooltip and GameTooltip:IsOwned(row) then
-                GameTooltip:Hide()
-            end
-            row:SetShown(item ~= nil)
-            row.item = item
-            if item then
-                row.name:SetText(item.link)
-                row.price:SetText(sales and (item.manual and "Manual" or "Auto") or W.money(item.cost))
-                if cancel then
-                    row.price:SetText(W.money(item.value))
-                end
-                row.profit:SetText(
-                    materials and tostring(item.available)
-                        or cancel and W.money(item.cost)
-                        or (post or sales) and W.money(item.value)
-                        or W.gain(item.margin)
-                )
-                row.roi:SetText(
-                    materials and tostring(item.soldUnits or "—")
-                        or cancel and W.money(item.bid)
-                        or sales and (item.age .. "d")
-                        or item.roi and ("%.0f%%"):format(item.roi)
-                        or "—"
-                )
-                row.mark:SetShown(index <= state.matches and suffix)
-                row.bg:SetShown(item == selected)
-            end
-        end
+        rows:display()
         local pages = math.max(1, math.ceil(#state.items / state.pageSize))
         page:SetText(("Page %d / %d"):format(state.page, pages))
         previous:SetEnabled(state.page > 1)
@@ -199,8 +176,20 @@ local function build()
         local context = post and "Bags"
             or cancel and "Active"
             or sales and "My sales"
-            or addon.scan.show and "Scan results"
+            or addon.scan.show and (addon.scan.preview and "Live results" or "Scan results")
             or "Latest item search"
+        if suffix and addon.scan.show then
+            status:SetText(
+                ("%s  •  %d deal%s  •  %d roll%s"):format(
+                    state.compareID and "Compare" or addon.scan.preview and "Live" or "Scan",
+                    state.matches,
+                    state.matches == 1 and "" or "s",
+                    state.total,
+                    state.total == 1 and "" or "s"
+                )
+            )
+            return
+        end
         status:SetText(
             context
                 .. "  •  "
@@ -210,11 +199,11 @@ local function build()
                 .. (state.missing > 0 and "    •    " .. state.missing .. " incomplete" or "")
         )
     end
-    function f:Refresh(mode)
+    function f:Refresh(mode, keep)
         if mode and mode ~= state.mode and not addon.trading.pending then
             addon.trading.message = nil
         end
-        state:refresh(mode)
+        state:refresh(mode, keep)
         render()
     end
     for index, mode in ipairs({ "vendor", "suffix", "sales" }) do
@@ -234,9 +223,6 @@ local function build()
         if addon.scan.busy then
             addon.scan:stop()
         else
-            if state.mode == "sales" then
-                f:Refresh("vendor")
-            end
             addon.scan:start()
         end
     end)
@@ -246,14 +232,23 @@ local function build()
     end)
     check = W.button(f, 377, 419, 90, "Check", function()
         addon.trading.message = nil
+        state.pinned = true
         addon.scan:check(state.selected)
     end)
     buy = W.button(f, 298, 419, 75, "Buy", function()
         local item, mode = state.selected, state.mode
         local trade = addon.trading
-        if not item or not addon.house or trade.pending or trade.review or addon.scan.busy then
+        if
+            not item
+            or not addon.house
+            or trade.pending
+            or trade.review
+            or addon.scan.checking
+            or (addon.scan.busy and not addon.scan.preview)
+        then
             return
         end
+        state.pinned = true
         if mode == "post" then
             return trade:post(item, state.duration, postControls:price())
         end
@@ -264,9 +259,8 @@ local function build()
         if item.commodity then
             return trade:quote(item, tonumber(quantity:GetText()), mode)
         end
-        local checked = addon.scan.quote
-        if checked and checked.item == item and checked.expires > GetServerTime() then
-            addon.scan.quote = nil
+        local checked = addon.scan:takeQuote(item)
+        if checked then
             return trade:buy(checked, mode)
         end
         addon.scan:check(item, function(quote)
@@ -308,48 +302,20 @@ local function build()
             box:ClearFocus()
         end
         state.maxBuy, state.maxPost = buyCap(), postCap()
-        state.minSales = math.max(3, state.minSales)
         fields.minSales:SetText(tostring(state.minSales))
         state:filter()
         render()
     end)
-    for i = 1, state.pageSize do
-        local row = CreateFrame("Button", nil, list)
-        rows[i] = row
-        row:SetSize(539, 29)
-        row:SetPoint("TOPLEFT", 9, -28 - (i - 1) * 30)
-        row.bg = row:CreateTexture(nil, "BACKGROUND")
-        row.bg:SetAllPoints()
-        row.bg:SetColorTexture(0.13, 0.42, 0.12, 0.55)
-        row.mark = row:CreateTexture(nil, "ARTWORK")
-        row.mark:SetSize(3, 23)
-        row.mark:SetPoint("LEFT")
-        row.mark:SetColorTexture(1, 0.78, 0.26, 1)
-        row.name = W.text(row, 8, 8, 222)
-        row.price = W.text(row, 232, 8, 116)
-        row.profit = W.text(row, 350, 8, 128)
-        row.roi = W.text(row, 480, 8, 58)
-        row:SetScript("OnClick", function()
-            state:select((state.page - 1) * state.pageSize + i)
-            render()
-        end)
-        row:SetScript("OnEnter", function(self)
-            if self.item and self.item.link:find("item:", 1, true) then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink(self.item.link)
-                local lines = addon.marketLines(self.item.link, W.money)
-                if lines then
-                    for _, line in ipairs(lines) do
-                        GameTooltip:AddLine(line)
-                    end
-                end
-                GameTooltip:Show()
-            end
-        end)
-        row:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-    end
+    rollToggle = W.button(filters, 10, 243, 122, "All rolls", function()
+        state.allRolls = not state.allRolls
+        state:filter()
+        render()
+    end)
+    compare = W.button(filters, 10, 271, 122, "Compare", function()
+        state:toggleCompare()
+        render()
+    end)
+    rows = addon.resultsList(list, state, render)
     previous = W.button(list, 10, 212, 90, "Previous", function()
         state:select((state.page - 2) * state.pageSize + 1)
         render()
@@ -360,6 +326,16 @@ local function build()
     end)
     local editor
     editor, record = addon.saleEditor(f, state)
+    findLabel = W.text(list, 108, 218, 38, "GameFontNormalSmall")
+    findLabel:SetText("Find")
+    findRoll = W.input(list, 140, 212, 94, 48, false)
+    findRoll:SetScript("OnTextChanged", function(self)
+        if state.mode == "suffix" then
+            state.suffixQuery = self:GetText()
+            state:filter()
+            render()
+        end
+    end)
     skip = W.button(f, 615, 419, 92, "Skip", function()
         state:skip()
         render()
@@ -374,7 +350,10 @@ local function build()
     quantityLabel:SetText("Quantity")
     quantity = W.number(rail, 10, 180, 110, 6)
     quantity:SetText("1")
-    quantity:SetScript("OnTextChanged", function()
+    quantity:SetScript("OnTextChanged", function(_, userInput)
+        if userInput then
+            state.pinned = true
+        end
         f:ScanStatus()
     end)
     postControls = addon.postControls(rail, state, function(mode)
@@ -425,7 +404,7 @@ local function build()
             -- The player may have selected a different row while awaiting the server.
             for _, item in ipairs(state.items) do
                 if item.purchased then
-                    state:filter()
+                    state:filter(state.selected)
                     return render()
                 end
             end
@@ -455,9 +434,7 @@ local function build()
         editor:Hide()
         f:SetScript("OnUpdate", nil)
         state:clear()
-        for _, row in ipairs(rows) do
-            row.item = nil
-        end
+        rows:clear()
     end)
     return f
 end
@@ -532,6 +509,7 @@ function addon.auctionWindow(open)
         launcher:SetShown(open)
     end
     if not open and panel then
+        activeScan = nil
         panel:Hide()
     end
 end
@@ -539,7 +517,32 @@ end
 function addon.scanChanged(refresh)
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         if refresh then
-            panel:Refresh(#addon.scan.data.vendor > 0 and "vendor" or "suffix")
+            if refresh == "stopped" then
+                activeScan = nil
+            end
+            local scan = addon.scan
+            if refresh == "removed" then
+                addon.trading.message = nil
+            end
+            local data = scan.preview or scan.data
+            local mode = state.mode
+            local keep = true
+            if refresh == "batch" or refresh == "complete" then
+                if not scan.show then
+                    return panel:ScanStatus()
+                end
+                if data.comparisons ~= activeScan then
+                    activeScan = data.comparisons
+                    keep = false
+                    if mode == "sales" or mode == "post" or mode == "cancel" then
+                        mode = "suffix"
+                    end
+                end
+                if keep and (mode == "sales" or mode == "post" or mode == "cancel") then
+                    return panel:ScanStatus()
+                end
+            end
+            panel:Refresh(mode, keep and refresh ~= "stopped")
         else
             panel:ScanStatus()
         end

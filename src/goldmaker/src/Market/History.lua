@@ -34,6 +34,14 @@ local function history(db, key)
     return db.items[key]
 end
 
+-- A completed scan has already validated each row and resolved its exact key.
+function addon.recordAsk(db, key, link, cost)
+    local h = history(db, key)
+    h.link = link
+    local asks = h.asks
+    asks[db.day] = math.min(asks[db.day] or cost, cost)
+end
+
 ---@param db GMMarket
 ---@param row GMListing|ItemSearchResultInfo|nil
 function addon.observe(db, row)
@@ -51,10 +59,7 @@ function addon.observe(db, row)
     if not key then
         return
     end
-    local h = history(db, key)
-    h.link = row.itemLink
-    local asks = h.asks
-    asks[db.day] = math.min(asks[db.day] or row.buyoutAmount, row.buyoutAmount)
+    addon.recordAsk(db, key, row.itemLink, row.buyoutAmount)
     return key, id
 end
 

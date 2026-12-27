@@ -1,4 +1,5 @@
 local function scanThreeDays()
+    frame:OnEvent("AUCTION_HOUSE_SHOW")
     local db = addon.market()
     for d = 100, 102 do
         day = d
@@ -26,7 +27,9 @@ it("deduplicates scans and never treats an ask as a sale", function()
     day = 103
     local log = run("suffix", "50% of prior low median")
     expect(log).toContain("median daily low 0g 8s 0c")
-    expect(log).not_.toContain("after 5%")
+    expect(log).toContain("Prior low")
+    expect(log).toContain("0 sales")
+    expect(log).not_.toContain("median sold")
 end)
 
 local function recordSales()
@@ -76,14 +79,16 @@ it("deduplicates auction events and preserves sales estimates when TSM fails", f
             end
         end,
     }
-    local log = run("suffix", "after 5% +0g 7s 40c")
+    local log = run("suffix", "after 5% +0g 3s 60c")
     expect(calls).toBe(2)
+    expect(log).toContain("median sold 0g 12s 0c")
+    expect(log).toContain("Next ask 0g 8s 0c")
     expect(log).toContain("2.00x base")
     expect(log).toContain("12.50%")
     TSM_API.GetCustomPriceValue = function()
         error("not ready")
     end
-    run("suffix", "after 5% +0g 7s 40c")
+    run("suffix", "after 5% +0g 3s 60c")
 end)
 
 it("undoes once, isolates markets and expires old records", function()
@@ -93,6 +98,7 @@ it("undoes once, isolates markets and expires old records", function()
     run("undo", "No manual")
     run("sold 0 " .. wolf, "COPPER")
     run("value " .. wolf, "2 sales")
+    frame:OnEvent("AUCTION_HOUSE_CLOSED")
     realm = "Other"
     run("value " .. wolf, "0 sales")
     realm, faction = "Test", "Alliance"

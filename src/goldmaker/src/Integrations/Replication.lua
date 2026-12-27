@@ -74,23 +74,10 @@ function addon.replication()
         end
         return { itemLink = link, quantity = 1, buyoutAmount = cost, vendor = price }, price == nil
     end
-    return {
-        request = ah.ReplicateItems,
-        count = ah.GetNumReplicateItems,
-        read = read,
-        ready = ah.IsThrottledMessageSystemReady,
-        check = function(id)
-            ah.SendSearchQuery(ah.MakeItemKey(id), {}, true)
-        end,
-        results = function(key)
-            local rows = {}
-            for i = 1, ah.GetNumItemSearchResults(key) do
-                local row = ah.GetItemSearchResultInfo(key, i)
-                if row then
-                    rows[#rows + 1] = row
-                end
-            end
-            return rows
-        end,
-    }
+    local api = addon.newListingSearch(ah)
+    api.request = ah.ReplicateItems
+    api.count = ah.GetNumReplicateItems
+    api.read = read
+    api.ready = ah.IsThrottledMessageSystemReady
+    return api
 end

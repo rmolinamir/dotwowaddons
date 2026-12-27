@@ -39,9 +39,12 @@ function addon.evaluate(sold, asks, cost, house)
 end
 
 function addon.premiums(db)
-    local groups = {}
+    local groups, counts = {}, {}
     for _, history in pairs(db.items) do
         for _, sale in pairs(history.sales) do
+            if sale.group then
+                counts[sale.group] = (counts[sale.group] or 0) + 1
+            end
             if sale.group and sale.base and sale.base > 0 then
                 groups[sale.group] = groups[sale.group] or {}
                 local list = groups[sale.group]
@@ -56,11 +59,30 @@ function addon.premiums(db)
             model[group] = { ratio = ratio, samples = #list }
         end
     end
-    return model
+    return model, counts
+end
+
+local function confidence(offer)
+    if offer.value or not offer.scenario then
+        return 3
+    end
+    if offer.scenario.kind == "Next ask" then
+        return 1
+    end
+    return 2
 end
 
 function addon.rank(a, b)
-    local am, bm = a.margin or 0, b.margin or 0
+    local am = a.scenario and a.scenario.margin or a.margin or 0
+    local bm = b.scenario and b.scenario.margin or b.margin or 0
+    -- Keep estimated sales ahead of listings. A lone optimistic seller
+    -- should never outrank a supported estimate solely on price.
+    if am > 0 and bm > 0 then
+        local ca, cb = confidence(a), confidence(b)
+        if ca ~= cb then
+            return ca > cb
+        end
+    end
     if am ~= bm then
         return am > bm
     end

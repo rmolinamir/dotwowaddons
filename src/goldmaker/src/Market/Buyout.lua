@@ -42,15 +42,39 @@ end
 local function makeQuote(search, key, rows, row, now)
     -- Capture immutable values. The provider may reuse or mutate its result rows.
     local id, link, price = row.auctionID, row.itemLink, row.buyoutAmount
+    local queryKey = {
+        itemID = key.itemID,
+        itemLevel = key.itemLevel,
+        itemSuffix = key.itemSuffix,
+        battlePetSpeciesID = key.battlePetSpeciesID,
+    }
     return {
         item = search.item,
+        key = queryKey,
         id = id,
         price = price,
         link = link,
         expires = now + 15,
         competitor = competitor(rows, id, link),
         valid = function()
-            for _, live in ipairs(search.api.results(key)) do
+            local latest = search.api.results(key)
+            if search.item.sales and search.item.target then
+                local other = competitor(latest, id, link)
+                if other and other < search.item.target then
+                    return false
+                end
+                local scenario = search.item.scenario
+                if
+                    not other
+                    and scenario
+                    and scenario.kind == "Next ask"
+                    and search.api.complete
+                    and search.api.complete(key, latest)
+                then
+                    return false
+                end
+            end
+            for _, live in ipairs(latest) do
                 if
                     live.auctionID == id
                     and live.itemLink == link
@@ -68,15 +92,29 @@ end
 
 function addon.findBuyout(search, key, now)
     local variant = addon.variant(search.item.link)
+    local base = not variant and addon.tradeKey(search.item.link)
     local rows = search.api.results(key)
-    local matched = false
+    local matched, readable = false, true
+    local listing
     for _, row in ipairs(rows) do
-        if matches(row, search.item, variant) then
+        if not row.itemLink or not row.quantity or row.quantity < 1 then
+            readable = false
+        elseif matches(row, search.item, variant) then
             matched = true
-            if verified(row) then
-                return makeQuote(search, key, rows, row, now), true
+            if verified(row) and not listing then
+                listing = row
             end
+        elseif base and row.buyoutAmount == search.item.cost and addon.tradeKey(row.itemLink) == base then
+            -- Another link context can describe the same gear. Keep it for review.
+            readable = false
         end
     end
-    return nil, matched
+    -- A partial page, a missing link or an unrelated query cannot retire a deal.
+    local complete = readable and search.api.complete and search.api.complete(key, rows) == true
+    if listing then
+        local quote = makeQuote(search, key, rows, listing, now)
+        quote.complete = complete
+        return quote, true
+    end
+    return nil, matched, not matched and complete
 end

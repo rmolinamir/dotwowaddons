@@ -66,7 +66,7 @@ end
 -- The application owns a single review and a single outstanding request.
 -- No timer, slash handler or server event can submit a bid.
 ---@param port GMTradingPort
-function addon.newTrading(port, market, changed, purchased)
+function addon.newTrading(port, market, changed, purchased, recheck)
     local trading = { bought = 0, spent = 0 }
     local function report(text)
         trading.message = text
@@ -269,7 +269,11 @@ function addon.newTrading(port, market, changed, purchased)
             if request.commodity then
                 return (call(port.quoteTime) or 0) > 0
             end
-            return port.clock() < request.quote.expires and call(request.quote.valid) == true
+            if port.clock() >= request.quote.expires then
+                return false
+            end
+            local present = call(request.quote.valid)
+            return present == true, present == false
         elseif request.kind == "Post" then
             local item = call(port.slot, request.item.bag, request.item.slot)
             return item
@@ -293,12 +297,27 @@ function addon.newTrading(port, market, changed, purchased)
         end
         return false
     end
+    -- Recheck only the reviewed listing. An error by itself proves neither a
+    -- sale nor a disappearance, and this callback can never resubmit the bid.
+    local function failedPurchase(request, reason, auctionError)
+        local message = report(reason)
+        if recheck and request.kind == "Buy" and not request.commodity then
+            recheck(request.quote, auctionError)
+        end
+        return message
+    end
+
     function trading:confirm()
         local request = self.review
         if not request or self.pending then
             return
         end
-        if not valid(request) then
+        local allowed, listingChanged = valid(request)
+        if listingChanged then
+            self:discard()
+            return failedPurchase(request, "Listing changed. Check again.")
+        end
+        if not allowed then
             return self:fail("Changed or expired. Retry.")
         end
         self.review = nil
@@ -323,7 +342,7 @@ function addon.newTrading(port, market, changed, purchased)
         end
         if not ok then
             self.pending = nil
-            return report("Request failed.")
+            return failedPurchase(request, "Request failed.")
         end
         if request.kind == "Post" and warning then
             request.warning = true
@@ -443,7 +462,7 @@ function addon.newTrading(port, market, changed, purchased)
             or (event == "AUCTION_HOUSE_POST_ERROR" and request.kind == "Post")
         then
             self.pending = nil
-            return report("Auction error. Check status.")
+            return failedPurchase(request, "Auction error. Check status.", id)
         end
         if purchaseMatches(request, event, id, extra) then
             recordPurchase(request)

@@ -47,6 +47,14 @@
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field group? string
+---@field groupSales? number
+---@field scenario? table
+---@field nextAsk? number
+---@field peers? number
+---@field peerPrice? number
+---@field multiple? number
+---@field support? number
 ---@field exit? table
 ---@field premium? table
 ---@field commodity? number
