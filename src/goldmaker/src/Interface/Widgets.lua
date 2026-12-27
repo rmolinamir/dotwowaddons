@@ -82,3 +82,48 @@ function W.gain(value)
     end
     return (value < 0 and "|cffff8070" or "|cff70ef65+") .. W.money(value) .. "|r"
 end
+
+-- Rows and the selected item heading use the same link and tooltip behavior.
+function W.itemButton(parent, selectItem)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetScript("OnClick", function(self)
+        if self.item and IsShiftKeyDown and IsShiftKeyDown() then
+            addon.browseLink(self.item.link)
+        elseif selectItem then
+            selectItem()
+        end
+    end)
+    button:SetScript("OnEnter", function(self)
+        local item = self.item
+        if not item or not item.link:find("item:", 1, true) then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink(item.link)
+        for _, line in ipairs(addon.marketLines(item.link, W.money) or {}) do
+            GameTooltip:AddLine(line)
+        end
+        if self.mode == "suffix" then
+            for _, line in ipairs(addon.suffixLines(item, W.money)) do
+                GameTooltip:AddLine(line)
+            end
+        end
+        GameTooltip:AddLine("Shift-click to search the auction house.", 1, 0.82, 0)
+        GameTooltip:Show()
+    end)
+    local function hideTooltip(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
+        end
+    end
+    button:SetScript("OnLeave", hideTooltip)
+    button:SetScript("OnHide", hideTooltip)
+    function button:ShowItem(item, mode)
+        -- Scrolling or a new scan can replace an item while the cursor is still.
+        if self.item ~= item or self.mode ~= mode then
+            hideTooltip(self)
+        end
+        self.item, self.mode = item, mode
+    end
+    return button
+end

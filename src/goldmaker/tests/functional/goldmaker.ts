@@ -9,34 +9,36 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
-  firstRow: [250, 211],
-  thirdRow: [250, 271],
-  compare: [84, 336],
-  allRolls: [84, 308],
-  findRoll: [346, 394],
-  next: [663, 394],
-  skip: [660, 431],
-  refresh: [634, 30],
-  vendor: [210, 30],
-  suffix: [310, 30],
-  record: [535, 432],
-  gold: [98, 235],
-  save: [98, 320],
-  undo: [613, 432],
-  scan: [520, 30],
-  check: [420, 431],
-  action: [335, 431],
-  back: [300, 357],
-  confirm: [125, 357],
-  dip: [70, 470],
-  materials: [142, 470],
-  materialSearch: [78, 181],
-  oneDay: [80, 278],
-  disenchant: [225, 470],
-  post: [307, 470],
-  cancel: [390, 470],
-  lastSearch: [82, 399],
-  close: [710, 20],
+  firstRow: [299, 198],
+  thirdRow: [299, 250],
+  compare: [90, 332],
+  allRolls: [90, 302],
+  findRoll: [390, 417],
+  next: [735, 417],
+  skip: [645, 466],
+  refresh: [405, 25],
+  vendor: [98, 25],
+  suffix: [179, 25],
+  record: [734, 466],
+  gold: [102, 246],
+  save: [102, 330],
+  undo: [703, 466],
+  scan: [332, 25],
+  check: [497, 466],
+  action: [572, 466],
+  back: [310, 367],
+  confirm: [135, 367],
+  dip: [481, 25],
+  materials: [558, 25],
+  materialSearch: [85, 172],
+  oneDay: [90, 269],
+  disenchant: [637, 25],
+  post: [705, 25],
+  cancel: [762, 25],
+  lastSearch: [90, 464],
+  goldmaker: [290, 532],
+  browse: [62, 532],
+  close: [787, -6],
 } as const;
 
 export async function openGoldmaker(page: Page) {
@@ -53,6 +55,9 @@ export async function openGoldmaker(page: Page) {
   async function load(zip: "clean" | "fixture") {
     await importZip(zip);
     await lua(probe);
+    await lua("GoldmakerOpenAuctionHouse()");
+    await visible(/GM_BUILD 1\.60\.1 \d+ .*16001/);
+    await healthy();
   }
 
   async function read() {
@@ -83,7 +88,7 @@ export async function openGoldmaker(page: Page) {
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
 
-    return { box, cx, cy, scale, x: cx + (1280 - 730 - 18) * scale, y: cy - (500 * scale) / 2 };
+    return { box, cx, cy, scale, x: cx - 400 * scale, y: cy - (500 * scale) / 2 };
   }
 
   // The host can resize the game surface after it opens the console.
@@ -99,6 +104,18 @@ export async function openGoldmaker(page: Page) {
     await page.mouse.move(x + dx * scale, y + dy * scale);
   }
 
+  async function searchFirstRow() {
+    // The probe left focus in UIForever's console. Return it to the game
+    // before sending a modifier so the canvas receives both key events.
+    await click("firstRow");
+    await page.keyboard.down("Shift");
+    try {
+      await click("firstRow");
+    } finally {
+      await page.keyboard.up("Shift");
+    }
+  }
+
   async function search(control: "materialSearch" | "findRoll", query: string) {
     await click(control);
     await page.keyboard.type(query);
@@ -111,33 +128,23 @@ export async function openGoldmaker(page: Page) {
   }
 
   async function capture(name: string) {
-    const { x, y, scale } = await measureCanvas();
+    const { cx, cy, scale } = await measureCanvas();
     const path = `test-results/${name}.png`;
 
-    // Keep the pointer inside the game so WoW receives OnLeave and hides row tooltips.
-    await page.mouse.move(x + 150 * scale, y + 12 * scale);
-    await page.waitForTimeout(800); // allow streamed textures to settle
+    // Include the native frame, close button and full auction tab strip.
+    await page.mouse.move(cx + 180 * scale, cy - 255 * scale);
+    // The first frame also streams the auction border and tab textures.
+    await page.waitForTimeout(name === "launcher" ? 3000 : 800);
     await page.screenshot({
       path,
-      clip: { x: x - 5, y: y - 5, width: 730 * scale + 10, height: 500 * scale + 10 },
+      clip: { x: cx - 408 * scale, y: cy - 276 * scale, width: 816 * scale, height: 582 * scale },
     });
   }
 
   async function launch() {
-    await lua('print("GM_BUILD",GetBuildInfo())');
-    await visible(/GM_BUILD 1\.60\.1 \d+ .*16001/);
     console.log((await body.innerText()).match(/GM_BUILD 1\.60\.1 .*/)?.[0]);
-    const { box, cx, cy, scale } = await measureCanvas();
-
-    // The launcher sits in the upper-right corner of the simulated auction frame.
-    const path = "test-results/launcher.png";
-    await page.screenshot({
-      path,
-      clip: { x: cx - 402 * scale, y: cy - 271 * scale, width: 804 * scale, height: 60 * scale },
-    });
-    await canvas.click({
-      position: { x: cx - box.x + (400 - 40 - 58) * scale, y: cy - box.y - (269 - 14) * scale },
-    });
+    await capture("launcher");
+    await click("goldmaker");
   }
 
   return {
@@ -145,6 +152,7 @@ export async function openGoldmaker(page: Page) {
     load,
     click,
     capture,
+    searchFirstRow,
     launch,
     searchMaterial: (id: string) => search("materialSearch", id),
     findRoll: (query: string) => search("findRoll", query),
@@ -154,7 +162,7 @@ export async function openGoldmaker(page: Page) {
     firstMarket: () => lua("GoldmakerFirstMarket()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: async () => {
-      await lua("/goldmaker ui");
+      await click("goldmaker");
       await read();
     },
     hoverFirstRow,

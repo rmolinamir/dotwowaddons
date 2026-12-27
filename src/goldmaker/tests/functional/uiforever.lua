@@ -14,6 +14,7 @@ local wands = {
     { suffix = "the Owl", buyout = 28000, median = 19500 },
     { suffix = "Healing", buyout = 11000, median = 30000 },
     { suffix = "the Monkey", buyout = 12500, median = 15700 },
+    { suffix = "the Bear", buyout = 27800, median = 13300 },
 }
 
 for i, wand in ipairs(wands) do
@@ -59,23 +60,10 @@ addon.opportunities = addon.newOpportunities({
         return { [97] = 31000, [98] = 32500, [99] = 33500 }
     end,
 })
--- Stand-in for the account-gated auction frame with Blizzard's 800 x 538 dimensions.
-local host = addon.widgets.box(UIParent, nil, nil, 800, 538, true)
-host:SetPoint("CENTER")
-local label = addon.widgets.text(host, 345, 10, 200, "GameFontNormal")
-label:SetText("Auction House")
-local close = CreateFrame("Button", nil, host, "UIPanelCloseButton")
-close:SetPoint("TOPRIGHT", -4, -2)
-function addon.auctionFrame()
-    return host
+-- AuctionHouseFrame and its tabs come from the simulator's Forever client.
+function GoldmakerSetMarket()
+    addon.house = db.house
 end
--- Exercise the native OnShow fallback without an auction event.
-host:Hide()
-addon.watchAuctionFrame(function()
-    addon.house = "Horde"
-    addon.auctionWindow(true)
-end)
-host:Show()
 
 -- Drive the same scanner and panel as the game, replacing only the network and item cache.
 local gear = {
@@ -228,7 +216,7 @@ function GoldmakerVisitMerchant()
         end,
         GetServerTime
     )
-    GameTooltip:SetOwner(host, "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(UIParent, "ANCHOR_CURSOR")
     GameTooltip:SetText("Linen Cloth")
     addon.showResale(GameTooltip, review(1))
 end

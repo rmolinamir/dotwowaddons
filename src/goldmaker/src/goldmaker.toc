@@ -46,5 +46,7 @@ Interface/Details.lua
 Interface/SaleEditor.lua
 Interface/ResultsList.lua
 Interface/Panel.lua
+Interface/AuctionTab.lua
+Interface/AuctionWindow.lua
 Interface/Commands.lua
 Main.lua

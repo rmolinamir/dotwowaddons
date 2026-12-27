@@ -1,14 +1,20 @@
 local _, addon = ...
 local W = addon.widgets
 function addon.buildDetails(detail, rail)
-    local title = W.text(detail, 12, 12, 532, "GameFontNormalLarge")
-    local summary = W.text(detail, 12, 41, 532, "GameFontHighlight")
-    local evidence = W.text(detail, 12, 65, 532)
-    local note = W.text(detail, 12, 88, 532)
-    local action = W.text(rail, 10, 12, 125, "GameFontNormal")
-    local help = W.text(rail, 10, 42, 120)
+    local heading = W.itemButton(detail)
+    heading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -6)
+    heading:SetSize(470, 24)
+    local title = W.text(heading, 0, 4, 590, "GameFontNormalLarge")
+    local browse = W.button(detail, 490, 6, 114, "View in Buy", function()
+        addon.browseLink(heading.item and heading.item.link)
+    end)
+    local summary = W.text(detail, 12, 37, 590, "GameFontHighlight")
+    local evidence = W.text(detail, 12, 60, 590)
+    local note = W.text(detail, 12, 82, 590)
+    local action = W.text(rail, 10, 12, 144, "GameFontNormal")
+    local help = W.text(rail, 10, 42, 144)
     help:SetWordWrap(true)
-    local footer = W.text(rail, 10, 248, 120)
+    local footer = W.text(rail, 10, 248, 144)
     footer:SetWordWrap(true)
     return function(state)
         local post = state.mode == "post"
@@ -45,6 +51,13 @@ function addon.buildDetails(detail, rail)
             footer:SetText("Estimates only. Prices can change.")
         end
         local selected = state.selected
+        heading:ShowItem(selected, state.mode)
+        local selectedLink = selected and selected.link
+        local canBrowse = selectedLink
+            and selectedLink:find("item:", 1, true)
+            and addon.auctionFrameAvailable(addon.auctionFrame())
+        browse:SetShown(canBrowse or false)
+        title:SetWidth(canBrowse and 470 or 590)
         local empty = state.message
             or (
                 next(state.skipped) and "Refresh to restore skipped rows."

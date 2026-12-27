@@ -20,7 +20,8 @@ See [code boundaries](../adr/0002-goldmaker-boundaries.md) for ownership and [te
 | REQ-013 | Find a suffix lead without history and compare all rolls of that item. | Peer and sibling medians, duplicate copies, gear groups, filters, Compare and Find | Check localized names and compare a known item with Blizzard’s list. |
 | REQ-014 | Check and review a deal before scan completion. Keep the last complete scan on Stop. | First-batch review in UIForever, stale clicks, cold merchant data, selection and saved lows | Verify input remains responsive on a large market. |
 | REQ-015 | Retire only verified misses. Leave a rejected purchase unconfirmed. | Exact keys, incomplete searches, new competition, rechecks and stale events | Check ownership flags, error events and other add-ons sharing the throttle. |
-| REQ-016 | Shift-click a Goldmaker result to search by base name. | Widget click, chat priority, busy search and absent frame | Use Blizzard’s Buy tab and verify that the matching rolls appear. |
+| REQ-016 | Open Buy from the heading or a result and search by base name. | View in Buy, Shift-click, bag forwarding, stack split, chat, busy search and absent frame | Check active Buy filters, localized item names and modified clicks from bags. |
+| REQ-017 | Open a Goldmaker tab without losing Blizzard’s other tabs. | Native and shared tab strips, parked frame, close and reopen, review dismissal and return from Buy | Switch between Buy, Sell, Auctions and Goldmaker. Repeat with TSM and other auction add-ons. |
 
 The [Forever auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua) passes the reviewed buyout and auction ID to `PlaceBid`. Goldmaker isolates the actual client calls in `Integrations/Trading.lua`. The simulator injects a replacement. No browser test spends player gold.
 
@@ -34,7 +35,7 @@ In the live client, check for a replication response, compare a known vendor val
 
 [The browser stories](../../src/goldmaker/tests/functional/) exercise the panel in Chromium.
 One case starts with 16 fixture listings and no price history. Another holds the scan after 250 of 251 rows and opens the exact buyout review.
-One story loads the clean ZIP. The others use simulated data and a stand-in for [Blizzard’s auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml).
+The driver loads [Blizzard’s auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml) in UIForever. One story opens the unmodified ZIP. The other stories use simulated listings and trade responses.
 For example, 35 tracked sales in seven days give a five-unit shortcut. The review shows five units at 25 copper each.
 
 ## Source evidence
@@ -60,7 +61,7 @@ Start with **Back** in the review dialog. Confirm that no money changes hands. C
 
 ## Native panel review
 
-Open the auction house, click goldmaker, move the window and check all tabs at normal and reduced UI scale. Check coin spacing, long suffix links, hover tooltips, keyboard focus, closing during an edit and reopening after a search. Compare an identical item in chat and the panel. Test with no providers, TSM alone and AHDB alone. Record build and screenshots. No client screenshot has been captured yet.
+Open the auction house and select the Goldmaker tab next to Auctions. Check all tabs at normal and reduced UI scale. With a replacement auction window, check the movable panel and return to Blizzard’s tabs. Check coin spacing, long suffix links, hover tooltips, keyboard focus, closing during an edit and reopening after a search. Compare an identical item in chat and the panel. Test with no providers, TSM alone and AHDB alone. Record the build and screenshots. The images for this tab come from UIForever.
 
 The [Forever SharedXML manifest](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_SharedXML/Blizzard_SharedXML.toc) includes Backdrop and the family panel templates. Actual client loading still needs confirmation. The implementation uses a fixed row pool and a single pending frame update. See [TSM's UI manager](https://github.com/TradeSkillMaster/LibTSMReactive/blob/main/Source/UIManager.lua) and [object pool](https://github.com/TradeSkillMaster/LibTSMUtil/blob/main/Source/BaseType/ObjectPool.lua) for related patterns.
 

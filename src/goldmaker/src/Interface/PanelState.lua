@@ -8,7 +8,7 @@ function addon.newPanelState()
         search = "",
         suffixQuery = "",
         origin = "all",
-        pageSize = 6,
+        pageSize = 8,
         duration = 3,
         undercut = 0,
         minSales = 0,

@@ -5,7 +5,7 @@ beforeEach(function()
     local widget = {}
     local function noop() end
     for name in
-        ("SetSize SetPoint SetBackdrop SetBackdropColor SetBackdropBorderColor SetAllPoints SetWidth SetJustifyH SetWordWrap SetFrameStrata SetClampedToScreen SetMovable EnableMouse RegisterForDrag SetColorTexture SetFontObject SetTextInsets SetAutoFocus SetNumeric SetMaxLetters ClearFocus SetFocus SetFrameLevel ClearAllPoints"):gmatch(
+        ("SetSize SetPoint SetBackdrop SetBackdropColor SetBackdropBorderColor SetAllPoints SetWidth SetJustifyH SetWordWrap SetFrameStrata SetClampedToScreen SetMovable EnableMouse RegisterForDrag SetColorTexture SetTexture SetFontObject SetTextInsets SetAutoFocus SetNumeric SetMaxLetters ClearFocus SetFocus SetFrameLevel ClearAllPoints"):gmatch(
             "%S+"
         )
     do
@@ -60,7 +60,14 @@ beforeEach(function()
         self.shown = value
     end
     function widget:Show()
+        local changed = not self.shown
         self.shown = true
+        if changed and self.scripts.OnShow then
+            self.scripts.OnShow(self)
+        end
+    end
+    function widget:IsVisible()
+        return self.shown and (not self.parent or self.parent:IsVisible())
     end
     function widget:Hide()
         self.shown = false
@@ -155,7 +162,6 @@ it("anchors to Blizzard when visible and falls back when hidden", function()
     AuctionHouseFrame:Hide()
     expect(button.parent).toBe(UIParent)
     AuctionHouseFrame:Show()
-    AuctionHouseFrame.scripts.OnShow()
     expect(button.parent).toBe(AuctionHouseFrame)
     frame:OnEvent("AUCTION_HOUSE_CLOSED")
     AuctionHouseFrame:Hide()
@@ -222,9 +228,287 @@ it("opens from the native frame when the auction show event is missing", functio
     AuctionHouseFrame:Hide()
     frame:OnEvent("ADDON_LOADED", "Blizzard_AuctionHouseUI")
     AuctionHouseFrame:Show()
-    AuctionHouseFrame.scripts.OnShow()
     expect(find("goldmaker").parent).toBe(AuctionHouseFrame)
     expect(addon.house).toBe("Horde")
+end)
+
+describe("Goldmaker in the auction house", function()
+    local host, searchText, searches, nextFrame
+    beforeEach(function()
+        host = CreateFrame("Frame", nil, UIParent)
+        AuctionHouseFrame = host
+        AuctionHouseFrameDisplayMode = { Buy = { "SearchBar" }, ItemSell = { "ItemSellFrame" } }
+        host.AuctionsTab = CreateFrame("Button", nil, host)
+        host.Tabs = { CreateFrame("Button"), CreateFrame("Button"), host.AuctionsTab }
+        function host:SetTitle(text)
+            self.title = text
+        end
+        function host:SetDisplayMode(mode)
+            self.displayMode = mode
+        end
+        function host:SetSearchText(name)
+            if self.displayMode ~= AuctionHouseFrameDisplayMode.Buy then
+                return false
+            end
+            searchText = name
+            return true
+        end
+        searches, searchText = 0, nil
+        nextFrame = nil
+        C_Timer = {
+            After = function(_, callback)
+                nextFrame = callback
+            end,
+        }
+        function IsShiftKeyDown()
+            return true
+        end
+        host.SearchBar = {
+            StartSearch = function()
+                searches = searches + 1
+            end,
+        }
+        C_AuctionHouse.IsThrottledMessageSystemReady = function()
+            return true
+        end
+        function hooksecurefunc(target, method, callback)
+            local original = target[method]
+            target[method] = function(...)
+                local result = original(...)
+                callback(...)
+                return result
+            end
+        end
+        function PanelTemplates_SelectTab(button)
+            button.selected = true
+            button:SetEnabled(false)
+        end
+        function PanelTemplates_DeselectTab(button)
+            button.selected = false
+            button:SetEnabled(true)
+        end
+        function PanelTemplates_TabResize() end
+    end)
+
+    it("opens inside the native window and yields to Sell without adding a Blizzard mode", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        local tab = find("Goldmaker")
+        expect(tab.anchor[2]).toBe(host.AuctionsTab)
+        click("Goldmaker")
+        local content = find("Refresh").parent
+        expect(content.parent.parent).toBe(host)
+        expect(content:IsVisible()).toBeTruthy()
+        expect(host.title).toBe("Goldmaker")
+        expect(tab.selected).toBeTruthy()
+        expect(#host.Tabs).toBe(3)
+        host:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)
+        expect(content:IsVisible()).toBeFalsy()
+        expect(tab.selected).toBeFalsy()
+        expect(host.displayMode).toBe(AuctionHouseFrameDisplayMode.ItemSell)
+    end)
+
+    it("switches to Buy and searches once for a Shift-clicked row", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        function C_Item.GetItemNameByID()
+            return "Cap"
+        end
+        addon.browseLink(wolf)
+        expect(host.displayMode).toBe(AuctionHouseFrameDisplayMode.Buy)
+        expect(searchText).toBe("Cap")
+        expect(searches).toBe(1)
+        expect(find("Refresh").parent:IsVisible()).toBeFalsy()
+    end)
+
+    local function openItem()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        rows = { auction(wolf, 1, 10) }
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+        local panel = find("Refresh").parent
+        panel.scripts.OnUpdate(panel)
+        function C_Item.GetItemNameByID()
+            return "Cap"
+        end
+    end
+
+    it("searches for the selected item from View in Buy without a modifier", function()
+        openItem()
+        IsShiftKeyDown = function()
+            return false
+        end
+        click("View in Buy")
+        expect(searchText).toBe("Cap")
+        expect(searches).toBe(1)
+    end)
+
+    it("shows a tooltip on the selected item heading and supports Shift-click", function()
+        openItem()
+        local heading = find(wolf).parent
+        local link
+        GameTooltip = {
+            SetOwner = function(_, owner)
+                expect(owner).toBe(heading)
+            end,
+            SetHyperlink = function(_, value)
+                link = value
+            end,
+            Show = function() end,
+            AddLine = function() end,
+            IsOwned = function()
+                return false
+            end,
+        }
+        heading.scripts.OnEnter(heading)
+        expect(link).toBe(wolf)
+        heading.scripts.OnClick(heading)
+        expect(searchText).toBe("Cap")
+        expect(searches).toBe(1)
+    end)
+
+    it("handles a Shift-click forwarded from Blizzard without taking over other tabs", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        host:SetSearchText("Linen Cloth")
+        nextFrame()
+        expect(searchText).toBe("Linen Cloth")
+        expect(searches).toBe(1)
+        host:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)
+        host:SetSearchText("Wool Cloth")
+        expect(host.displayMode).toBe(AuctionHouseFrameDisplayMode.ItemSell)
+        expect(searches).toBe(1)
+    end)
+
+    it("leaves a Shift-clicked stack with Blizzard's split dialog", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        host:SetSearchText("Linen Cloth")
+        StackSplitFrame = CreateFrame("Frame")
+        nextFrame()
+        expect(searches).toBe(0)
+        expect(find("Refresh").parent:IsVisible()).toBeTruthy()
+    end)
+
+    it("discards pending bag searches after leaving Goldmaker", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        host:SetSearchText("Linen Cloth")
+        host:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)
+        click("Goldmaker")
+        nextFrame()
+        expect(searches).toBe(0)
+    end)
+
+    it("stops if another add-on prevents the switch to Buy", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        function host:SetDisplayMode() end
+        addon.browseLink(wolf)
+        expect(nextFrame).toBeNil()
+        expect(searches).toBe(0)
+    end)
+
+    it("opens a standalone panel when TSM parks the auction frame off screen", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        function UIParent:GetEffectiveScale()
+            return 1
+        end
+        function host:GetEffectiveScale()
+            return 0.001
+        end
+        function host:GetCenter()
+            return 100000, 100000
+        end
+        function host:GetWidth()
+            return 800
+        end
+        function host:GetHeight()
+            return 538
+        end
+        addon.togglePanel()
+        expect(find("Refresh").parent.parent.parent).toBe(UIParent)
+        expect(find("Goldmaker").selected).toBeFalsy()
+    end)
+
+    it("moves the launcher when another add-on parks and restores the visible frame", function()
+        local scale = 1
+        function UIParent:GetEffectiveScale()
+            return 1
+        end
+        function host:GetEffectiveScale()
+            return scale
+        end
+        function host:GetCenter()
+            return nil
+        end
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        scale = 0.001
+        host:SetDisplayMode({})
+        local launcher = find("goldmaker")
+        expect(launcher:IsVisible()).toBeTruthy()
+        expect(launcher.parent).toBe(UIParent)
+
+        scale = 1
+        host:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+        expect(launcher:IsVisible()).toBeFalsy()
+        click("Goldmaker")
+        expect(find("Refresh").parent.parent.parent).toBe(host)
+    end)
+
+    it("falls back to a native tab when LibStub has no usable tab library", function()
+        LibStub = {
+            GetLibrary = function()
+                return {}
+            end,
+        }
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        expect(find("Goldmaker").selected).toBeTruthy()
+    end)
+
+    it("joins a shared tab strip provided by another add-on", function()
+        local count, attached, button = 0
+        local shared = {}
+        function shared:CreateTab(id, page, label)
+            expect(id).toBe("goldmaker")
+            attached = page
+            button = CreateFrame("Button", nil, host)
+            button:SetText(label)
+            count = count + 1
+        end
+        function shared:GetButton()
+            return button
+        end
+        function shared:SetSelected(id)
+            expect(id).toBe("goldmaker")
+            attached:Show()
+        end
+        LibStub = {
+            GetLibrary = function(_, name, optional)
+                expect(name).toBe("LibAHTab-1-0")
+                expect(optional).toBeTruthy()
+                return shared
+            end,
+        }
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        addon.togglePanel()
+        expect(find("Refresh").parent.parent).toBe(attached)
+        expect(count).toBe(1)
+    end)
+
+    it("reuses the tab when the auctioneer opens twice", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        local count = #objects
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        frame:OnEvent("AUCTION_HOUSE_CLOSED")
+        expect(find("Refresh").parent:IsVisible()).toBeFalsy()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("Goldmaker")
+        expect(#objects).toBe(count)
+        expect(find("Refresh").parent:IsVisible()).toBeTruthy()
+    end)
 end)
 
 it("sends the clicked row to auction search only while Shift is held", function()

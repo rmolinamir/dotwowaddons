@@ -71,11 +71,11 @@ describe("reviewing a deal", () => {
 
     await panel.click("skip");
 
-    expect(await panel.read()).toContain("7 rows");
+    expect(await panel.read()).toContain("8 rows");
 
     await panel.click("refresh");
 
-    expect(await panel.read()).toContain("8 rows");
+    expect(await panel.read()).toContain("9 rows");
   });
 
   it("lets a player undo a sale they entered by mistake", async () => {

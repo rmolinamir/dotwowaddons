@@ -1,8 +1,7 @@
 local _, addon = ...
 local W = addon.widgets
 function addon.saleEditor(f, state)
-    local editor = W.box(f, 0, 0, 730, 500, false)
-    f.editor = editor
+    local editor = W.box(f, 8, 10, 784, 478, false)
     editor:SetFrameLevel(f:GetFrameLevel() + 12)
     local surface = editor:CreateTexture(nil, "BORDER")
     surface:SetPoint("TOPLEFT", 5, -5)
@@ -24,7 +23,7 @@ function addon.saleEditor(f, state)
     local copper = W.number(editor, 320, 224, 90, 2)
     local hint = W.text(editor, 48, 269, 620)
     local pending
-    local record = W.button(f, 471, 419, 136, "Record sale", function()
+    local record = W.button(f, 681, 454, 108, "Record sale", function()
         pending = state.selected
         if not pending then
             return
