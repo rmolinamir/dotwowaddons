@@ -1,0 +1,92 @@
+# What the trader needs at each step
+
+The [challenge](https://youtu.be/HNIcYHuO3I0?t=81) starts with a player who has 1s and no sales history.
+The job changes as the player accumulates stock. First find something that pays immediately.
+Then find an underpriced roll, protect enough cash to list it and decide whether to try again if it expires.
+A high return on paper helps only if the player can complete the trade.
+
+This is a comparison with the [auction tab build](https://github.com/rmolinamir/dotwowaddons/pull/22).
+The video shows an interface and selected trades. It does not reveal every formula or data source.
+The [test matrix](IMPLEMENTATION-MATRIX.md) tracks what later builds actually support.
+
+## What the video shows
+
+| Scene | Visible controls or behavior | Goldmaker at the time of review |
+|---|---|---|
+| [1:24 · Vendor](https://youtu.be/HNIcYHuO3I0?t=84) | Full market ladder followed by a continuing search. Start, stop, pause and clear. Unit cost, vendor price, gain, maximum price, minimum vendor and disenchant gain. Session count and margin. Verified quantity, total, Buy and Cancel. | Partial. Live rows, Stop, Check, merchant gain and a separate review work. No continuous search, unit filters or confirmed merchant receipts. |
+| [1:48 · Rough Stone](https://youtu.be/HNIcYHuO3I0?t=108) | Three watch slots. Link or ID, maximum price, need, crafting or resale, history, View in Buy, percentage rounded up, batch total, price levels, regional average, next wall of stock and units left. Stock age, search budget, focused slot, stop and bait controls. | Partial. Materials shows low levels, search and local turnover. Dip Watch uses TSM. Buying part of the stock invalidates the old quote. There is no targeted check for the remaining supply. |
+| [2:12 · Linen Bag](https://youtu.be/HNIcYHuO3I0?t=132) | The player buys cloth, makes bolts and bags and sells to a merchant. This is a strategy in the narration. | No recipe calculation. [Batch model](OPPORTUNITIES.md#first-experiment-for-the-next-batch) includes other reagents and rising input prices. |
+| [3:07 · Light Feather](https://youtu.be/HNIcYHuO3I0?t=187) | Eligible stock, budget limit, maximum payable price, cash outlay, remaining competition, prices by volume. The player later reports slow sales behind a large queue. | Partial. One quoted level per purchase and a one-day shortcut. A regional estimate can exceed the cheapest remaining ask. No mixed-price purchase. |
+| [4:28 · Chart](https://youtu.be/HNIcYHuO3I0?t=268) and [9:46 · Explanation](https://youtu.be/HNIcYHuO3I0?t=586) | Premiums vary by item group and stats. The author describes learning from paid prices and warns that the chart is dated. | The [deal model](DEAL-MODEL.md) separates peer asks, group sales, exact sales and other rolls of this item. The original training data and formula are unknown. |
+| [4:48 · Suffix](https://youtu.be/HNIcYHuO3I0?t=288) and [9:38 · Suffix](https://youtu.be/HNIcYHuO3I0?t=578) | Buy and post caps, minimum profit, minimum sales, price after cut, ROI, sold/listed counts, own stock or time seen, gear capital and session totals. Two queues, red failed values, estimate markers, Check, Skip and per-row Buy. A cheaper copy stops a deal. | Partial. Both caps start off. **Min sales** starts at 0 to support a first visit. The video explicitly labels 3 as its default. **Min profit** starts at 60%. The video shows 60 entered, but does not establish a default. All rolls includes rejected rows. Sales and listed counts measure different things. |
+| [4:56 · Boots](https://youtu.be/HNIcYHuO3I0?t=296) and [5:24 · Leggings](https://youtu.be/HNIcYHuO3I0?t=324) | A purchase can leave too little cash for a deposit. The player holds inventory to avoid tying up the rest. | The purchase review shows remaining cash. The exact deposit needs a bag item. There is no reserve or direct comparison with the merchant exit. |
+| [9:48 · Post](https://youtu.be/HNIcYHuO3I0?t=588) and [9:54 · Next post](https://youtu.be/HNIcYHuO3I0?t=594) | Bag count, selection, queued count, source filters, quantity, cost, post price and reason, deposit, ROI, Skip, Rescan and progress. Gear and Dip durations, separate price window, minimum gear price and an option to shorten when undercutting. Sold after cut and listed totals. | Partial. Bag refresh, source, 2/8/24-hour durations, copper undercut, price edit, deposit and review work. A copper adjustment differs from shortening the duration. No multi-select queue. The Cancel button alone does not establish its rules. |
+| [9:38 · Surrounding window](https://youtu.be/HNIcYHuO3I0?t=578) | Bottom tab beside Blizzard and TSM, top toolbar, narrow left rail, selected offer above lists. Side list for live deals, disenchant opportunities and possible dips. | Native tab, shared tab support, one toolbar, eight rows, scan counters and separate views. No extra side window. Goldmaker adds tooltips, Shift-click and a movable fallback. |
+
+Keep trade submission on the visible confirmation button. The wheel moves selection. No automatic purchases, bait posts or unobserved sales.
+The challenge progress graphic and the creator’s earnings are video context. Neither is a target for the add-on.
+
+## Which gaps can cost gold?
+
+In the [discussion](https://www.reddit.com/r/woweconomy/comments/1ytgr82/flipping_1s_to_1000g_in_one_week/), the poster describes selling an unsold green to a merchant at a loss after a week.
+A different commenter raises pre-raid timing. These reports suggest a risk. Neither gives the probability of selling a specific item.
+
+~~~mermaid
+flowchart LR
+    Lead[Provisional deal] --> Check[Check price and competition]
+    Check -->|Changed| Decide[Reconsider or skip]
+    Check -->|Same terms| Review[Review cost and cash left]
+    Review -->|Player confirms| Wait[Wait for purchase evidence]
+    Wait -->|Confirmed| Lot[Keep cost and resale plan]
+    Lot --> Mail[Collect from mail]
+    Mail --> Bag[Match bag item]
+    Bag --> Merchant[Compare merchant exit]
+    Bag --> Post[Review price and deposit]
+    Post -->|Player confirms| Listed[Track listing ID]
+    Listed -->|Sold| Receipt[Record sale once]
+    Listed -->|Expired or canceled| Loss[Carry lost charges]
+    Loss --> Bag
+~~~
+
+### 1. Check the same exit everywhere
+
+Two copies cost 1g each. A TSM base value of 5g suggests a 3g 75s gain. Buying one still leaves a 1g competitor.
+Matching that price loses 5s after the faction cut. **Suffix** and **Dip Watch** must agree on the competing price.
+Recheck before opening a review and again before submitting. A new cheaper copy invalidates the review.
+Only resale depends on a competing copy. The merchant payout and disenchant estimate have different inputs.
+
+### 2. Keep the purchase plan and account for losses
+
+- Carry the reviewed price, evidence, observation time and total paid on a confirmed purchase. Keep the character, market, variant, quantity and origin. Show the plan’s age and let new competition lower it. A plan is never a sale.
+- Match whole lots by quantity and variant in purchase order. Identical copies remain ambiguous. Leave unmatchable stacks unpriced. Keep old saved costs readable.
+- Show the best supported price and the minimum profitable price separately. Never raise the market estimate to manufacture a 1c profit.
+- A 1g purchase sold at 1g 20s yields 14s after a 5% cut. Two lost 12s deposits and a 4s cancellation fee turn that into **a 14s loss**. A new refundable deposit ties up cash. Do not subtract it again on success.
+- Immediate and later confirmed sales must consume the same matched lot once. Missing, mismatched and partial events cannot prove a full sale. Cancellation and expiry are different outcomes.
+- From 41s 19c, buying boots at 39s 90c leaves **1s 29c**. Show remaining funds and any known deposit shortfall. Do not invent a deposit to fill a missing value.
+
+### 3. Show demand without changing the resale price
+
+Use [TSM’s regional rate](https://support.tradeskillmaster.com/custom-strings/which-value-sources-can-i-use-and-what-do-they-mean) only for the base item.
+[TSM 4.15.15](https://www.curseforge.com/wow/addons/tradeskill-master/files/10532531) resolves regional data without a separate rate per random suffix.
+Two rolls share that reference. Distinguish them with observed sales and expired listings for each roll.
+
+Keep the existing gain order by default. Offer a sale-rate order within each price evidence tier.
+Show positive local histories first, then positive regional rates, then unknowns, then local histories with no sales.
+Use at least five resolved 24-hour posts for the exact variant in the last 30 days. Show the count and source.
+A known 0/5 takes precedence over any regional rate. A missing TSM value stays unknown.
+Neither rate satisfies **Min sales** or changes profit. Explain rejected rows in **All rolls**.
+
+### 4. Recheck quantities without a new full scan
+
+Six Rough Stone at 5c cost 30c. Buying two costs 10c. Availability stays unknown until a complete matching response arrives.
+One targeted request should update Vendor, Materials and Dip Watch. Ignore other item IDs. A partial response or timeout cannot prove that stock is gone.
+If the new low is 15c, require a new review. At a 6c merchant payout, two units bought for 10c yield 2c.
+
+For Light Feather, 33% of 1,776 rounded up is 587. The screen shows 175 for 32s 13c with 1,601 still below the cap.
+Selling those 175 at 20c yields only **1s 12c** after the 5% cut and before lost deposits.
+Display competition and total spend. Keep purchases to one price level until the quote, history and relisting calculation all handle mixed prices.
+
+## Measure the result
+
+Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.
+Keep unsold asking values out of realized profit. Verify actual event ordering and balances in Forever before drawing conclusions from the simulator.

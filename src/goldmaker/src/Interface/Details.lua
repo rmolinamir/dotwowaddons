@@ -167,11 +167,34 @@ function addon.buildDetails(detail, rail)
                 )
                 if watch then
                     local rate = selected.reference.rate
-                    evidence:SetText(
-                        (state.mode == "dip" and "TSM DBMarket" or "TSM Destroy")
-                            .. (rate and ("     Regional sale rate %.2f%%"):format(rate / 100) or "")
-                    )
-                    note:SetText("Base item estimate. Confirm the current price before spending.")
+                    local rateLabel = rate and ("    Regional sale rate %.2f%%"):format(rate / 100) or ""
+                    if selected.resale == "dip" then
+                        summary:SetText(
+                            "Buy  "
+                                .. W.money(selected.cost)
+                                .. "    Resale cap  "
+                                .. W.money(selected.target)
+                                .. "    Est. gain  "
+                                .. W.gain(selected.margin)
+                        )
+                        evidence:SetText(
+                            "TSM DBMarket  "
+                                .. W.money(selected.value)
+                                .. "    Next copy  "
+                                .. W.money(selected.nextAsk)
+                                .. rateLabel
+                        )
+                        note:SetText(
+                            selected.target < selected.value
+                                    and "A cheaper copy limits resale. Estimate assumes a sale after the 5% cut."
+                                or "TSM prices the base item. Check the exact roll before spending."
+                        )
+                    else
+                        evidence:SetText(
+                            (state.mode == "dip" and "TSM DBMarket" or "TSM Destroy") .. rateLabel
+                        )
+                        note:SetText("Base item estimate. Confirm the current price before spending.")
+                    end
                 elseif suffix then
                     local target = selected.target
                     summary:SetText(

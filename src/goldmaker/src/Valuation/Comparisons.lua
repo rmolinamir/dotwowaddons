@@ -122,6 +122,10 @@ function addon.newComparisons()
         if not roll then
             roll = { key = key, id = id, link = link, cost = cost, group = group }
             variants[key] = roll
+            -- Plain gear can have competing copies but is never a sibling roll.
+            if not id then
+                return
+            end
             local rolls = bases[id] or {}
             bases[id] = rolls
             rolls[#rolls + 1] = roll
@@ -136,10 +140,17 @@ function addon.newComparisons()
             roll.nextAsk = roll.cost
             roll.live = nil
             roll.cost, roll.link = cost, link
-            dirty[id] = bases[id]
+            if id then
+                dirty[id] = bases[id]
+            end
         elseif not roll.live and (not roll.nextAsk or cost < roll.nextAsk) then
             roll.nextAsk = cost
         end
+    end
+
+    function comparisons:nextAsk(key)
+        local roll = variants[key]
+        return roll and roll.nextAsk
     end
 
     -- A complete lookup is newer than every row in this replication
@@ -170,6 +181,10 @@ function addon.newComparisons()
                     return candidate == key
                 end
             end
+            return
+        end
+        if not roll.id then
+            variants[key] = nil
             return
         end
         local affectedGroups = {}

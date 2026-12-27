@@ -48,6 +48,7 @@ function addon.newPricing(ports)
         local externalLows = ports.lows(db, key, link)
         local sold, asks, external = (ports.samples or addon.samples)(db, key, externalLows)
         local result = addon.evaluate(sold, asks, cost, db.house)
+        result.resale = "suffix"
         if result.value and result.margin and ports.outcomes then
             local sample = ports.outcomes(key, db.day)
             if sample then
@@ -81,37 +82,20 @@ function addon.newPricing(ports)
             regional = ports.regionalVolume and ports.regionalVolume(tostring(id)),
         }
     end
-    function prices.watch(db, row, cache, targets)
+    function prices.watch(db, row, cache, targets, nextAsk)
         local id = row.itemLink:match("item:(%d+)")
         local ref = prices.reference(id, cache)
         if not ref.destroyChecked then
             ref.destroy = ports.destroy and ports.destroy(id)
             ref.destroyChecked = true
         end
-        local function add(mode, value)
-            if not value or db.house == "Neutral" then
-                return
-            end
-            local margin = math.floor(value * 95 / 100) - row.buyoutAmount
-            if margin <= 0 then
-                return
-            end
+        local function add(mode)
             local list = targets[mode]
-            list[#list + 1] = addon.present({
-                link = row.itemLink,
-                commodity = row.commodity,
-                available = row.available,
-                key = addon.tradeKey(row.itemLink),
-                cost = row.buyoutAmount,
-                value = value,
-                margin = margin,
-                discount = 1 - row.buyoutAmount / value,
-                reference = ref,
-            })
+            list[#list + 1] = addon.watchOffer(mode, db.house, ref, row, nextAsk)
         end
-        add("dip", ref.price)
+        add("dip")
         if not row.commodity then
-            add("destroy", ref.destroy)
+            add("destroy")
         end
     end
     function prices.plan(item, db, lowest, undercut)

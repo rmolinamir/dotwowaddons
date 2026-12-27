@@ -93,12 +93,14 @@ The after-cut TSM estimate assumes a sale at the base market value and excludes 
 
 ## Watch prices
 
-- **Dip Watch** shows scan lows below TSM's base market estimate after a 5% cut. **History** switches between the preceding UTC hour and the preceding 24 complete hours. Only matching deals from your scans contribute. A dash means there is no observation.
+- **Dip Watch** compares scan lows with TSM’s base market estimate after a 5% cut. For gear, a cheaper copy of the exact roll limits the resale price. When a check changes the competition, read the revised estimate before clicking **Buy** again. **History** switches between the preceding UTC hour and the preceding 24 complete hours. Only matching deals from your scans contribute. A dash means there is no observation.
 - **Disenchant** compares gear with TSM's average material value after the same cut. Verify your skill and the market for those materials. Goldmaker does not disenchant items.
 
 These two lists need their respective TSM sources. A green profit estimate does not guarantee a buyer.
 
-![Dip Watch in UIForever with simulated prices](uiforever-dip.png)
+The boots below cost 30s. TSM’s base price is 1g 12s, but another copy costs 80s. Matching it would leave 76s after the cut, or **46s above cost** before lost deposits. A second pair at 30s would remove this deal.
+
+![A competing pair of boots caps the resale estimate in UIForever](uiforever-dip.png)
 
 ## Post and cancel
 
@@ -262,7 +264,7 @@ node .claude/skills/wow-client-targets/scripts/targets.mjs forever
 node .claude/skills/wow-api-index/scripts/query.mjs forever ItemSearchResultInfo --compact
 ```
 
-See the [deal model](DEAL-MODEL.md), [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
+See the [video workflow comparison](TRADER-WORKFLOWS.md), [deal model](DEAL-MODEL.md), [requirements and test matrix](IMPLEMENTATION-MATRIX.md), [feature research](OPPORTUNITIES.md) and [architecture decisions](../adr/README.md).
 
 ## Design preview
 

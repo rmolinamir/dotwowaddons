@@ -201,7 +201,12 @@ SlashCmdList.GOLDMAKER = function(msg)
                     money(row.cost),
                     source,
                     money(row.value),
-                    row.deposit and (" / Deposit " .. money(row.deposit)) or ""
+                    row.resale == "dip"
+                            and (" / Next copy " .. money(row.nextAsk) .. " / Resale cap " .. money(
+                                row.target
+                            ) .. " / Est. gain " .. money(row.margin))
+                        or row.deposit and (" / Deposit " .. money(row.deposit))
+                        or ""
                 )
             )
         end
