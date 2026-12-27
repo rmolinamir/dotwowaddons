@@ -15,18 +15,42 @@ describe("tracked material turnover", function()
         expect(addon.unitsSold(book, 43, day + 1)).toBeNil()
         expect(addon.unitsSold(addon.ledger.forCharacter(addon.market(), "other"), 42, day + 1)).toBeNil()
     end)
-    it("excludes missing, expired, mismatched and partially observed stacks", function()
+
+    it("leaves a partial fill unresolved until the full stack sale is confirmed", function()
+        row.quantity, row.bidAmount = 5, 75
+        addon.ledger.settle(book, { row }, 1, "Horde", day)
+        expect(book.listings[80]).toBeTruthy()
+        expect(book.proceeds).toBeNil()
+        expect(addon.unitsSold(book, 42, day + 1)).toBeNil()
+
+        row.quantity, row.bidAmount = 20, 300
+        addon.ledger.settle(book, { row }, 1, "Horde", day)
+        expect(book.listings[80]).toBeNil()
+        expect(book.proceeds).toBe(285)
+        expect(addon.unitsSold(book, 42, day + 1)).toBe(20)
+    end)
+
+    it("rejects a unit price presented as the complete paid total", function()
+        row.bidAmount = 15
+        addon.ledger.settle(book, { row }, 1, "Horde", day)
+        expect(book.listings[80]).toBeTruthy()
+        expect(book.proceeds).toBeNil()
+        expect(addon.unitsSold(book, 42, day + 1)).toBeNil()
+    end)
+
+    it("rejects an item link that contradicts the matching item key", function()
+        row.itemLink = "item:43"
+        addon.ledger.settle(book, { row }, 1, "Horde", day)
+        expect(book.listings[80]).toBeTruthy()
+        expect(book.proceeds).toBeNil()
+        expect(addon.unitsSold(book, 42, day + 1)).toBeNil()
+    end)
+
+    it("keeps expired and absent auctions out of volume", function()
         addon.ledger.settle(book, {}, 1, "Horde", day)
         addon.ledger.returnListing(book, 80, day)
-        for _, change in ipairs({ { quantity = 5 }, { bidAmount = 200 }, { itemKey = { itemID = 99 } } }) do
-            addon.ledger.post(book, 80, trade)
-            for name, value in pairs(change) do
-                local original = row[name]
-                row[name] = value
-                addon.ledger.settle(book, { row }, 1, "Horde", day)
-                row[name] = original
-            end
-        end
+        addon.ledger.settle(book, { row }, 1, "Horde", day)
+        expect(book.proceeds).toBeNil()
         expect(addon.unitsSold(book, 42, day + 1)).toBeNil()
     end)
 end)

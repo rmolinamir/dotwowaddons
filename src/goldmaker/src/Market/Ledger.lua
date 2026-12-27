@@ -35,10 +35,7 @@ function ledger.purchase(book, trade)
 end
 
 function ledger.post(book, id, trade)
-    local listing = { deposit = trade.charge, price = trade.price, link = trade.link }
-    listing.commodity = trade.item.commodity
-    listing.duration = trade.duration
-    listing.quantity = trade.item.quantity or 1
+    local listing = addon.postedListing(trade)
     book.posted = (book.posted or 0) + 1
     book.listings[id] = listing
 
@@ -72,16 +69,33 @@ function ledger.returnListing(book, id, expiryDay)
     book.listings[id] = nil
 end
 
-function ledger.settle(book, rows, soldStatus, house, day)
+local function settleListing(book, listing, row, house, day)
+    addon.recordVolume(book, listing, day)
+    addon.resolvePost(book, listing, true, day)
+    if house ~= "Neutral" then
+        book.proceeds = (book.proceeds or 0) + math.floor(row.bidAmount * 95 / 100)
+    end
+    book.listings[row.auctionID] = nil
+end
+
+-- Only verified rows can affect either personal proceeds or market history.
+function ledger.settle(book, rows, soldStatus, house, day, reserved)
+    local sales = {}
     for _, row in ipairs(rows) do
-        local listing = book.listings[row.auctionID]
-        if listing and row.status == soldStatus and row.bidAmount and row.bidAmount > 0 then
-            addon.recordVolume(book, listing, row, day)
-            addon.resolvePost(book, listing, true, day)
-            if house ~= "Neutral" then
-                book.proceeds = (book.proceeds or 0) + math.floor(row.bidAmount * 95 / 100)
+        local id = row.auctionID
+        local listing = book and book.listings[id]
+        -- A rejected creation event must not re-enter as an unrelated sale.
+        local unverified = not listing and reserved and reserved[id]
+        if not unverified and addon.confirmedSale(row, soldStatus, listing) then
+            if listing then
+                settleListing(book, listing, row, house, day)
             end
-            book.listings[row.auctionID] = nil
+            local link = listing and listing.link or row.itemLink
+            local key = not (listing and listing.commodity) and addon.variant(link)
+            if key then
+                sales[#sales + 1] = { key = key, link = link, price = row.bidAmount, id = id }
+            end
         end
     end
+    return sales
 end

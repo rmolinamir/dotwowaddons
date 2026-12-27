@@ -120,7 +120,6 @@ local function handleEvent(self, event, key, extra)
             and Enum.AuctionStatus.Sold
         then
             local rows = C_AuctionHouse.GetOwnedAuctions()
-            addon.recordOwned(rows, Enum.AuctionStatus.Sold)
             addon.trading:settle(rows, Enum.AuctionStatus.Sold)
             addon.invalidatePanel()
         end

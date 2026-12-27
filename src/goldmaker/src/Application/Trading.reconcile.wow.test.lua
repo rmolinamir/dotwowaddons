@@ -138,3 +138,96 @@ describe("immediate commodity sales", function()
         end
     )
 end)
+
+describe("sales of a posted suffix item", function()
+    local variant, costs
+    beforeEach(function()
+        variant = addon.variant(wolf)
+        item.costRecord = { price = 20, quantity = 1 }
+        costs = { item.costRecord }
+        book.costs[variant] = costs
+        submit()
+        trading:event(created, 75)
+    end)
+
+    local function sold()
+        local row = listing(75)
+        row.itemKey = { itemID = 123 }
+        row.status, row.bidAmount = 1, 50
+        return row
+    end
+
+    local function expectSettledOnce()
+        expect(trading.pending).toBeNil()
+        expect(#costs).toBe(0)
+        expect(book.listings[75]).toBeNil()
+        expect(book.proceeds).toBe(47)
+        expect(addon.postSample(book, variant, day).total).toBe(1)
+        local sales = addon.samples(addon.market(), variant)
+        expect(#sales).toBe(1)
+        expect(sales[1]).toBe(50)
+    end
+
+    it("consumes the lot once if the first owned update already shows a sale", function()
+        trading:settle({ sold() }, 1)
+        trading:settle({ sold() }, 1)
+        expectSettledOnce()
+    end)
+
+    it("checks the exact roll before accepting an immediate sale", function()
+        local row = sold()
+        row.itemLink = bear
+        trading:settle({ row }, 1)
+        expect(trading.pending).toBeTruthy()
+        expect(#costs).toBe(1)
+        expect(next(addon.market().items)).toBeNil()
+        trading:settle({ sold() }, 1)
+        expectSettledOnce()
+    end)
+
+    it("keeps an immediate sale pending without an exact link", function()
+        local row = sold()
+        row.itemLink = nil
+        trading:settle({ row }, 1)
+        expect(trading.pending).toBeTruthy()
+        expect(#costs).toBe(1)
+        expect(book.proceeds).toBeNil()
+    end)
+
+    it("uses an already verified listing if the sold row omits its link and buyout", function()
+        trading:settle({ listing(75) }, 1)
+        local row = sold()
+        row.itemLink, row.buyoutAmount = nil, nil
+        trading:settle({ row }, 1)
+        expectSettledOnce()
+    end)
+
+    it("leaves the original listing open for a later correction to a contradictory sale", function()
+        trading:settle({ listing(75) }, 1)
+        local original = book.listings[75]
+        local row = sold()
+        row.bidAmount, row.buyoutAmount = 5, 5
+        trading:settle({ row }, 1)
+        expect(book.listings[75]).toBe(original)
+        expect(book.proceeds).toBeNil()
+        expect(addon.postSample(book, variant, day)).toBeNil()
+        expect(next(addon.market().items)).toBeNil()
+        trading:settle({ sold() }, 1)
+        expectSettledOnce()
+    end)
+end)
+
+describe("a sale visible before the auction creation event", function()
+    it("matches the later creation ID without waiting for another owned update", function()
+        submit()
+        local row = listing(93)
+        row.status, row.bidAmount = 1, 50
+        owned = { row }
+        trading:settle(owned, 1)
+        expect(trading.pending).toBeTruthy()
+        trading:event(created, 93)
+        expect(trading.pending).toBeNil()
+        expect(book.proceeds).toBe(47)
+        expect(addon.postSample(book, addon.variant(wolf), day).sold).toBe(1)
+    end)
+end)

@@ -9,23 +9,10 @@ function addon.sale(db, key, price, auctionID, link)
     return true
 end
 
-function addon.recordOwned(rows, soldStatus)
-    local db = addon.market()
-    for _, row in ipairs(rows) do
-        -- Require a final bid matching the buyout. A posted buyout alone proves nothing.
-        local key = addon.variant(row.itemLink)
-        if
-            key
-            and row.status == soldStatus
-            and row.quantity == 1
-            and row.auctionID
-            and row.auctionID > 0
-            and row.bidAmount
-            and row.bidAmount > 0
-            and row.bidAmount == row.buyoutAmount
-        then
-            addon.sale(db, key, row.bidAmount, row.auctionID, row.itemLink)
-        end
+function addon.recordOwned(db, rows, soldStatus, book, created)
+    local sales = addon.ledger.settle(book, rows, soldStatus, db.house, db.day, created)
+    for _, sale in ipairs(sales) do
+        addon.sale(db, sale.key, sale.price, sale.id, sale.link)
     end
 end
 

@@ -1,28 +1,10 @@
 local _, addon = ...
 
--- OwnedAuctionInfo can omit the link even when the item key is known.
-function addon.materialMatches(row, id)
-    local key = row.itemKey and row.itemKey.itemID
-    local linkID = row.itemLink and tonumber(row.itemLink:match("item:(%d+)"))
-    if key and linkID and key ~= linkID then
-        return false
-    end
-    return (key or linkID) == id
-end
-
 -- Keep the current UTC day and seven complete days. The sale date here
 -- is the day we first observed the confirmed sale, not the posting date.
-function addon.recordVolume(book, listing, row, day)
+function addon.recordVolume(book, listing, day)
     local id = listing.commodity
-    if
-        not id
-        or not day
-        or row.quantity ~= listing.quantity
-        or row.bidAmount ~= listing.price * listing.quantity
-    then
-        return
-    end
-    if not addon.materialMatches(row, id) then
+    if not id or not day then
         return
     end
     book.volume = book.volume or {}

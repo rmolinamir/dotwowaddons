@@ -3,7 +3,7 @@ describe("one 24-hour suffix listing", function()
     beforeEach(function()
         book = addon.ledger.forCharacter(addon.market(), "buyer")
         key = addon.variant(wolf)
-        listing = { link = wolf, duration = 3, quantity = 1, deposit = 20 }
+        listing = { link = wolf, duration = 3, quantity = 1, deposit = 20, price = 1000 }
     end)
 
     it("keeps unresolved posts and cancellations out of both counts", function()
@@ -18,7 +18,7 @@ describe("one 24-hour suffix listing", function()
         for i = 1, 6 do
             book.listings[i] = listing
             if i <= 3 then
-                local sold = { auctionID = i, status = 1, bidAmount = 1000 }
+                local sold = { auctionID = i, status = 1, quantity = 1, itemLink = wolf, bidAmount = 1000 }
                 addon.ledger.settle(book, { sold, sold }, 1, "Horde", day)
             else
                 addon.ledger.returnListing(book, i, day)
