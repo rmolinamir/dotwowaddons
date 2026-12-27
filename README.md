@@ -6,7 +6,7 @@ Independent World of Warcraft add-ons. Each folder under `src/` is a private pnp
 
 ## Try goldmaker
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and click **goldmaker** in the upper right of the auction house title bar. Choose **Suffix → Full Scan** to find [underpriced rolls](docs/goldmaker/README.md#why-this-tunic-appeared) on day one. Click **Compare** to see the other rolls. Use **Vendor** for merchant profits. You can check listings during the scan. Click **Buy** to get a live quote, then **Back** to leave without spending. Only **Confirm Buy** submits a purchase. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and select the **Goldmaker** tab beside **Auctions**. Choose **Suffix → Full Scan** to find [underpriced rolls](docs/goldmaker/README.md#why-this-tunic-appeared) on day one. Click **Compare** to see the other rolls. Use **Vendor** for merchant profits. You can check listings during the scan. Click **Buy** to get a live quote, then **Back** to leave without spending. Only **Confirm Buy** submits a purchase. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
 
 ## Contribute
 

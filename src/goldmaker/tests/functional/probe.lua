@@ -1,3 +1,14 @@
+function GoldmakerOpenAuctionHouse()
+    C_AddOns.LoadAddOn("Blizzard_AuctionHouseUI")
+    AuctionHouseFrame:ClearAllPoints()
+    AuctionHouseFrame:SetPoint("CENTER")
+    AuctionHouseFrame:Show()
+    if GoldmakerSetMarket then
+        GoldmakerSetMarket()
+    end
+    print("GM_BUILD", GetBuildInfo())
+end
+
 function GoldmakerRead(tag)
     local lines = {}
     local function visit(f)
@@ -12,11 +23,30 @@ function GoldmakerRead(tag)
             end
         end
     end
-    for _, f in ipairs({ UIParent:GetChildren() }) do
-        if f:IsShown() and math.abs(f:GetWidth() - 730) < 1 and math.abs(f:GetHeight() - 500) < 1 then
-            table.insert(lines, "[open]")
-            visit(f)
+    local function inspect(parent)
+        for _, child in ipairs({ parent:GetChildren() }) do
+            if
+                child:IsVisible()
+                and math.abs(child:GetWidth() - 800) < 1
+                and math.abs(child:GetHeight() - 500) < 1
+            then
+                table.insert(lines, "[open]")
+                visit(child)
+            end
         end
+    end
+    if AuctionHouseFrame and AuctionHouseFrame:IsVisible() then
+        local search = AuctionHouseFrame.SearchBar.SearchBox
+        if search:IsVisible() then
+            table.insert(lines, "[Buy] " .. search:GetText())
+        end
+        for _, page in ipairs({ AuctionHouseFrame:GetChildren() }) do
+            if page:IsVisible() then
+                inspect(page)
+            end
+        end
+    else
+        inspect(UIParent)
     end
     if GameTooltip and GameTooltip:IsShown() then
         visit(GameTooltip)

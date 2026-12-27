@@ -1,46 +1,32 @@
 local _, addon = ...
 local W = addon.widgets
-local panel, launcher, activeScan
+local panel, activeScan
 local state = addon.newPanelState()
-local function build()
-    local f = W.box(UIParent, nil, nil, 730, 500, true)
-    f:SetPoint("RIGHT", UIParent, "RIGHT", -18, 0)
-    f:SetFrameStrata("DIALOG")
-    f:SetClampedToScreen(true)
-    f:SetMovable(true)
-    f:EnableMouse(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self)
-        self:StartMoving()
-    end)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-    end)
+local function build(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(800, 500)
     f:Hide()
-    W.text(f, 24, 21, 142, "GameFontNormalLarge"):SetText("goldmaker")
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -6, -6)
-    local rail = W.box(f, 13, 53, 142, 364)
-    local detail = W.box(f, 159, 53, 557, 114)
-    local list = W.box(f, 159, 170, 557, 247)
+    local rail = W.box(f, 8, 44, 164, 442)
+    local detail = W.box(f, 178, 44, 614, 109)
+    local list = W.box(f, 178, 159, 614, 280)
     local details = addon.buildDetails(detail, rail)
-    local status = W.text(f, 20, 428, 276)
-    local page = W.text(list, 248, 218, 110)
+    local status = W.text(f, 184, 448, 275)
+    local page = W.text(list, 314, 252, 154)
     local rows, tabs = nil, {}
     local filters = CreateFrame("Frame", nil, rail)
     filters:SetAllPoints()
     local fields = {}
     local function field(key, label, y)
-        W.text(filters, 10, y, 122):SetText(label)
-        local box = W.number(filters, 10, y + 16, 105, 7)
+        W.text(filters, 10, y, 144):SetText(label)
+        local box = W.number(filters, 10, y + 16, 144, 7)
         box:SetText(tostring(state[key]))
         fields[key] = box
     end
     local function limit(label, y)
-        W.text(filters, 10, y, 122):SetText(label)
-        local g = W.number(filters, 10, y + 15, 48, 5)
-        local s = W.number(filters, 60, y + 15, 34, 2)
-        local c = W.number(filters, 96, y + 15, 34, 2)
+        W.text(filters, 10, y, 144):SetText(label)
+        local g = W.number(filters, 10, y + 15, 60, 5)
+        local s = W.number(filters, 73, y + 15, 39, 2)
+        local c = W.number(filters, 115, y + 15, 39, 2)
         for _, box in ipairs({ g, s, c }) do
             box:SetText("0")
         end
@@ -59,9 +45,11 @@ local function build()
     field("minSales", "Min sales", 166)
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
     local rollToggle, compare, findRoll, findLabel
-    local totals = W.text(f, 432, 466, 278, "GameFontNormalSmall")
+    local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
-    local progress = W.text(rail, 10, 304, 122, "GameFontNormalSmall")
+    local editor
+    local session = 0
+    local progress = W.text(rail, 10, 351, 144, "GameFontNormalSmall")
     progress:SetWordWrap(true)
     function f:ScanStatus()
         local scan = addon.scan
@@ -206,19 +194,26 @@ local function build()
         state:refresh(mode, keep)
         render()
     end
-    for index, mode in ipairs({ "vendor", "suffix", "sales" }) do
-        tabs[mode] = W.button(
-            f,
-            164 + (index - 1) * 100,
-            18,
-            96,
-            ({ "Vendor", "Suffix", "My sales" })[index],
-            function()
-                f:Refresh(mode)
-            end
-        )
+    -- Leave the portrait clear. Keep each action in the same position as
+    -- players switch views, including while the scan counters change.
+    local toolbarX = 58
+    local function tool(title, width, click)
+        local button = W.button(f, toolbarX, 13, width, title, click)
+        toolbarX = toolbarX + width + 2
+        return button
     end
-    scanButton = W.button(f, 465, 18, 116, "Full Scan", function()
+    local function view(mode, title, width)
+        tabs[mode] = tool(title, width, function()
+            if mode == "cancel" then
+                addon.trading:query()
+            end
+            f:Refresh(mode)
+        end)
+    end
+    view("vendor", "Vendor", 79)
+    view("suffix", "Suffix", 80)
+    view("sales", "My sales", 69)
+    scanButton = tool("Full Scan", 77, function()
         addon.trading.message = nil
         if addon.scan.busy then
             addon.scan:stop()
@@ -226,16 +221,16 @@ local function build()
             addon.scan:start()
         end
     end)
-    scope = W.button(rail, 10, 334, 122, "Last search", function()
+    scope = W.button(rail, 10, 408, 144, "Last search", function()
         addon.scan.show = not addon.scan.show
         f:Refresh()
     end)
-    check = W.button(f, 377, 419, 90, "Check", function()
+    check = W.button(f, 463, 454, 68, "Check", function()
         addon.trading.message = nil
         state.pinned = true
         addon.scan:check(state.selected)
     end)
-    buy = W.button(f, 298, 419, 75, "Buy", function()
+    buy = W.button(f, 535, 454, 73, "Buy", function()
         local item, mode = state.selected, state.mode
         local trade = addon.trading
         if
@@ -263,10 +258,12 @@ local function build()
         if checked then
             return trade:buy(checked, mode)
         end
+        local current = session
         addon.scan:check(item, function(quote)
             if
                 f:IsShown()
-                and not f.editor:IsShown()
+                and session == current
+                and not editor:IsShown()
                 and state.selected == item
                 and state.mode == mode
                 and addon.house
@@ -275,28 +272,18 @@ local function build()
             end
         end)
     end)
-    for i, mode in ipairs({ "dip", "materials", "destroy", "post", "cancel" }) do
-        tabs[mode] = W.button(
-            f,
-            18 + (i - 1) * 83,
-            458,
-            82,
-            ({ "Dip Watch", "Materials", "Disenchant", "Post", "Cancel" })[i],
-            function()
-                if mode == "cancel" then
-                    addon.trading:query()
-                end
-                f:Refresh(mode)
-            end
-        )
-    end
-    W.button(f, 587, 18, 95, "Refresh", function()
+    tool("Refresh", 67, function()
         if state.mode == "cancel" then
             addon.trading:query()
         end
         f:Refresh()
     end)
-    W.button(filters, 10, 214, 110, "Apply", function()
+    view("dip", "Dip Watch", 79)
+    view("materials", "Materials", 71)
+    view("destroy", "Disenchant", 83)
+    view("post", "Post", 52)
+    view("cancel", "Cancel", 59)
+    W.button(filters, 10, 215, 144, "Apply", function()
         for key, box in pairs(fields) do
             state[key] = tonumber(box:GetText()) or 0
             box:ClearFocus()
@@ -306,29 +293,29 @@ local function build()
         state:filter()
         render()
     end)
-    rollToggle = W.button(filters, 10, 243, 122, "All rolls", function()
+    rollToggle = W.button(filters, 10, 246, 144, "All rolls", function()
         state.allRolls = not state.allRolls
         state:filter()
         render()
     end)
-    compare = W.button(filters, 10, 271, 122, "Compare", function()
+    compare = W.button(filters, 10, 276, 144, "Compare", function()
         state:toggleCompare()
         render()
     end)
     rows = addon.resultsList(list, state, render)
-    previous = W.button(list, 10, 212, 90, "Previous", function()
+    previous = W.button(list, 10, 246, 92, "Previous", function()
         state:select((state.page - 2) * state.pageSize + 1)
         render()
     end)
-    nextPage = W.button(list, 456, 212, 90, "Next", function()
+    nextPage = W.button(list, 511, 246, 92, "Next", function()
         state:select(state.page * state.pageSize + 1)
         render()
     end)
-    local editor
     editor, record = addon.saleEditor(f, state)
-    findLabel = W.text(list, 108, 218, 38, "GameFontNormalSmall")
+    f.editor = editor
+    findLabel = W.text(list, 112, 252, 38, "GameFontNormalSmall")
     findLabel:SetText("Find")
-    findRoll = W.input(list, 140, 212, 94, 48, false)
+    findRoll = W.input(list, 146, 246, 152, 48, false)
     findRoll:SetScript("OnTextChanged", function(self)
         if state.mode == "suffix" then
             state.suffixQuery = self:GetText()
@@ -336,19 +323,19 @@ local function build()
             render()
         end
     end)
-    skip = W.button(f, 615, 419, 92, "Skip", function()
+    skip = W.button(f, 612, 454, 65, "Skip", function()
         state:skip()
         render()
     end)
-    undo = W.button(f, 550, 419, 157, "Undo manual sale", function()
+    undo = W.button(f, 617, 454, 172, "Undo manual sale", function()
         if state.selected and state.selected.undoable then
             addon.undoSale(addon.market())
             f:Refresh()
         end
     end)
-    quantityLabel = W.text(rail, 10, 160, 120, "GameFontNormal")
+    quantityLabel = W.text(rail, 10, 160, 144, "GameFontNormal")
     quantityLabel:SetText("Quantity")
-    quantity = W.number(rail, 10, 180, 110, 6)
+    quantity = W.number(rail, 10, 180, 144, 6)
     quantity:SetText("1")
     quantity:SetScript("OnTextChanged", function(_, userInput)
         if userInput then
@@ -359,13 +346,13 @@ local function build()
     postControls = addon.postControls(rail, state, function(mode)
         f:Refresh(mode)
     end)
-    window = W.button(rail, 10, 119, 122, "History 1h", function()
+    window = W.button(rail, 10, 119, 144, "History 1h", function()
         state.window = state.window == 1 and 24 or 1
         render()
     end)
-    searchLabel = W.text(rail, 10, 96, 122, "GameFontNormal")
+    searchLabel = W.text(rail, 10, 96, 144, "GameFontNormal")
     searchLabel:SetText("Name or item ID")
-    search = W.input(rail, 10, 116, 120, 48, false)
+    search = W.input(rail, 10, 116, 144, 48, false)
     search:SetScript("OnTextChanged", function(self)
         if state.mode == "materials" then
             state.search = self:GetText()
@@ -373,7 +360,7 @@ local function build()
             render()
         end
     end)
-    useDay = W.button(rail, 10, 213, 122, "Use 1 day", function()
+    useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
         local item = state.selected
         local count = item and addon.dayQuantity(item, addon.trading:cash())
         if count and count > 0 then
@@ -389,7 +376,7 @@ local function build()
         destroy = "other",
         other = "all",
     }
-    origin = W.button(rail, 10, 237, 122, "From: all", function()
+    origin = W.button(rail, 10, 237, 144, "From: all", function()
         state.origin = nextOrigin[state.origin]
         state:filter()
         render()
@@ -427,90 +414,36 @@ local function build()
         end)
     end
     f:SetScript("OnHide", function()
+        -- A reply to an earlier Buy click must not reopen a review after changing tabs.
+        session = session + 1
         if addon.trading.review or (addon.trading.pending and addon.trading.pending.kind == "Quote") then
             addon.trading:fail("Review closed.")
         end
         f.dialog:Hide()
         editor:Hide()
         f:SetScript("OnUpdate", nil)
-        state:clear()
         rows:clear()
     end)
     return f
 end
 
-function addon.togglePanel()
-    panel = panel or build()
-    if panel:IsShown() then
+-- The auction tab and the standalone window share one set of controls.
+function addon.showPanel(parent)
+    panel = panel or build(parent)
+    panel:SetParent(parent)
+    panel:ClearAllPoints()
+    panel:SetPoint("CENTER", parent, "CENTER")
+    panel:Show()
+    panel:Refresh(nil, true)
+end
+
+function addon.hidePanel(closed)
+    if panel then
         panel:Hide()
-    else
-        panel:Show()
-        panel:Refresh()
     end
-end
-
--- Anchor inside the title bar, leaving Blizzard's close button and display tabs alone.
--- The default auction UI can load after AUCTION_HOUSE_SHOW or be hidden by another add-on.
-local watched, auctionOpen, onOpen
-function addon.auctionFrame()
-    return AuctionHouseFrame
-end
-
-local function placeLauncher()
-    local host = addon.auctionFrame()
-    if host and host ~= watched then
-        watched = host
-        host:HookScript("OnShow", function()
-            if auctionOpen then
-                placeLauncher()
-            else
-                onOpen()
-            end
-        end)
-        host:HookScript("OnHide", placeLauncher)
-    end
-    if not auctionOpen then
-        return
-    end
-    launcher:ClearAllPoints()
-    if host and host:IsShown() then
-        launcher:SetParent(host)
-        launcher:SetPoint("TOPRIGHT", host, "TOPRIGHT", -40, -2)
-        launcher:SetFrameLevel(host:GetFrameLevel() + 5)
-    else
-        launcher:SetParent(UIParent)
-        launcher:SetPoint("TOP", UIParent, "TOP", 0, -28)
-        launcher:SetFrameLevel(UIParent:GetFrameLevel() + 5)
-    end
-end
-
--- Observe a frame that loads before the interaction event, or is already visible.
-function addon.watchAuctionFrame(open)
-    onOpen = open
-    placeLauncher()
-    if watched and watched:IsShown() and not auctionOpen then
-        open()
-    end
-end
-
-function addon.auctionWindow(open)
-    if not UIParent then
-        return
-    end
-    auctionOpen = open
-    if open then
-        launcher = launcher or W.button(UIParent, 0, 0, 116, "goldmaker", addon.togglePanel)
-        placeLauncher()
-        if C_Timer and not addon.auctionFrame() then
-            C_Timer.After(0, placeLauncher)
-        end
-    end
-    if launcher then
-        launcher:SetShown(open)
-    end
-    if not open and panel then
+    if closed then
         activeScan = nil
-        panel:Hide()
+        state:clear()
     end
 end
 

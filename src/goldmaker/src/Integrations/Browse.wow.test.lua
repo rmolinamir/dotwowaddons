@@ -68,6 +68,9 @@ describe("Shift-clicking a Goldmaker row", function()
     end)
 
     it("preserves an open chat link instead of starting a search", function()
+        IsShiftKeyDown = function()
+            return true
+        end
         local inserted
         ChatFrameUtil = {
             GetActiveWindow = function()

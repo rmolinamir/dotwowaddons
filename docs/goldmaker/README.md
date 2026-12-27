@@ -4,10 +4,10 @@
 
 ## Try it without any price history
 
-![Goldmaker button on a simulated auction house title bar](uiforever-launcher.png)
+![Goldmaker tab beside Auctions in UIForever](uiforever-launcher.png)
 
 1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Open the auction house. Click **goldmaker** in the upper right of its title bar. Select **Suffix**, then **Full Scan**. Leave **Min sales** at **0**. You can use this view on your first day.
+2. Open the auction house. Click **Goldmaker** on the bottom tab strip, beside **Auctions**. Select **Suffix**, then **Full Scan**. Leave **Min sales** at **0**. You can use this view on your first day.
 3. Keep the auction house open. The server must send the snapshot first. Once numbers start moving, you can inspect and buy deals while Goldmaker processes more rows. A later listing can change the estimate.
 4. Select a row to keep it in view. **Compare** shows other rolls of that same item. **Back to list** returns to your filters. To see something that did not qualify, click **All rolls** and type part of the name or the exact item ID in **Find**.
 5. Click **Check** for a fresh price. For a quick test, click **Buy**, read the review and click **Back**. Only **Confirm Buy** spends gold.
@@ -105,7 +105,7 @@ These two lists need their respective TSM sources. A green profit estimate does 
 1. Collect the item from your mail and click **Post**. Select eligible gear or a commodity stack from your bags. Use **Refresh** after moving items. **From** cycles through the purchase sources and items without a matched cost.
 2. Choose a duration and whether to match or undercut the scanned price by one or two copper. Review the gold, silver and copper fields **after** changing these settings. They reset the suggested price. Edit the price directly if needed. For commodities you post the selected stack at the entered unit price.
 3. Click **Post** on the selected row. Verify the quantity, total, deposit and remaining funds, then click **Confirm Post**. Blizzard may require a second confirmation. A deposit ties up cash and is lost if the auction expires or you cancel it.
-4. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** above the tabs. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
+4. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
 
 ![Simulated bag listings and posting controls](uiforever-post.png)
 
@@ -113,16 +113,22 @@ Purchase costs are matched by character, market, variant and quantity in purchas
 
 ### Reviewing one item
 
-With Blizzard’s **Buy** tab open, **Shift-click** a Goldmaker row to search for the base item and compare its rolls.
+Select a row and click **View in Buy**, or **Shift-click** the row or the selected item’s name.
+Goldmaker switches to Blizzard’s **Buy** tab and searches for the base item so you can compare its rolls.
 If the server is busy, the name stays in the search box. Click Blizzard’s **Search** when it is ready.
-An open chat input takes priority. Finish any trade review first.
-For an individual search, open the item’s auctions and click **Last search** in Goldmaker.
+If you see no results, check the category, level and quality filters. Goldmaker leaves your Buy filters in place.
+
+Close chat and finish editing or reviewing a trade before searching. With chat open, Shift-click inserts a link.
+A Shift-click from your bags can also open Buy when Blizzard forwards the item name. Stack splitting takes priority.
+
+Return to **Goldmaker** to continue the scan. To review an individual search, open the item’s auctions on **Buy**, then choose **Last search** in Goldmaker.
+Leaving the tab closes an unconfirmed review. It does not reverse a purchase you already confirmed.
 
 ![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
 
 In this example, the first wand costs 89 silver. A merchant pays 1 gold 25 silver, leaving **36 silver profit**. Verify the current price and merchant value before buying in your usual auction window.
 
-If another add-on hides the Blizzard auction window, the button moves to the top center of the screen while the auction house is open. You can also use `/goldmaker ui` to toggle the panel.
+Other auction add-ons can change the tab order. If an add-on hides Blizzard’s auction window, look for **goldmaker** at the top center of your screen. The button opens a movable panel. If the window lacks tab support, look for the button in its title bar. You can also use `/goldmaker ui` to toggle the panel.
 
 ## What gets compared?
 

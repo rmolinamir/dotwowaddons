@@ -3,7 +3,7 @@ local W = addon.widgets
 local durations = { "2h", "8h", "24h" }
 
 function addon.tradeDialog(parent)
-    local dialog = W.box(parent, 0, 0, 730, 500, true)
+    local dialog = W.box(parent, 8, 10, 784, 478, true)
     dialog:SetFrameLevel(parent:GetFrameLevel() + 24)
     local background = dialog:CreateTexture(nil, "BORDER")
     background:SetPoint("TOPLEFT", 6, -6)
@@ -11,11 +11,11 @@ function addon.tradeDialog(parent)
     background:SetColorTexture(0.045, 0.037, 0.032, 1)
     dialog:EnableMouse(true)
     dialog:Hide()
-    local title = W.text(dialog, 48, 58, 632, "GameFontNormalLarge")
-    local item = W.text(dialog, 48, 109, 632, "GameFontHighlightLarge")
-    local amount = W.text(dialog, 48, 159, 632, "GameFontNormalLarge")
-    local funds = W.text(dialog, 48, 202, 632, "GameFontHighlight")
-    local note = W.text(dialog, 48, 248, 632, "GameFontNormal")
+    local title = W.text(dialog, 48, 58, 688, "GameFontNormalLarge")
+    local item = W.text(dialog, 48, 109, 688, "GameFontHighlightLarge")
+    local amount = W.text(dialog, 48, 159, 688, "GameFontNormalLarge")
+    local funds = W.text(dialog, 48, 202, 688, "GameFontHighlight")
+    local note = W.text(dialog, 48, 248, 688, "GameFontNormal")
     note:SetWordWrap(true)
     local confirm = W.button(dialog, 48, 345, 178, "Confirm Buy", function()
         if dialog:IsShown() then
@@ -103,14 +103,14 @@ function addon.postControls(rail, state, refresh)
     local fields = {}
     for i, unit in ipairs({ "Gold", "Silver", "Copper" }) do
         local y = 38 + (i - 1) * 44
-        W.text(controls, 10, y, 120):SetText(unit)
-        fields[i] = W.number(controls, 10, y + 14, 112, i == 1 and 7 or 2)
+        W.text(controls, 10, y, 144):SetText(unit)
+        fields[i] = W.number(controls, 10, y + 14, 144, i == 1 and 7 or 2)
     end
-    local duration = W.button(controls, 10, 177, 122, "24h", function()
+    local duration = W.button(controls, 10, 177, 144, "24h", function()
         state.duration = state.duration % 3 + 1
         refresh("post")
     end)
-    local offset = W.button(controls, 10, 207, 122, "Match", function()
+    local offset = W.button(controls, 10, 207, 144, "Match", function()
         state.undercut = (state.undercut + 1) % 3
         refresh("post")
     end)
