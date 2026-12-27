@@ -6,8 +6,12 @@ addon.errors = {
     no_search = "Open an individual gear search at the auction house first.",
 }
 
-function addon.matchesMaterial(item, query)
-    if query == "" or tonumber(query) == item.commodity then
+function addon.matchesName(item, query)
+    if
+        query == ""
+        or query == item.link:match("item:(%d+)")
+        or (item.commodity and tonumber(query) == item.commodity)
+    then
         return true
     end
     local name = item.link:match("%[(.-)%]") or item.link
@@ -24,11 +28,26 @@ end
 
 function addon.results(mode)
     local scan = addon.scan
+    if scan and scan.show and scan.preview then
+        local feed = scan.preview
+        return {
+            items = feed:rows(mode),
+            count = feed.count,
+            missing = feed.missing,
+            comparisons = feed.comparisons,
+            live = true,
+        }
+    end
     if scan and scan.show and scan.data then
         if mode == "suffix" then
             scan:revalue()
         end
-        return { items = scan.data[mode] or {}, count = scan.data.count, missing = scan.data.missing }
+        return {
+            items = scan.data[mode] or {},
+            count = scan.data.count,
+            missing = scan.data.missing,
+            comparisons = scan.data.comparisons,
+        }
     end
     if mode == "materials" or mode == "dip" or mode == "destroy" then
         return nil, "Run Full Scan or select Scan results."
@@ -41,7 +60,12 @@ function addon.results(mode)
     for i, offer in ipairs(snapshot.items) do
         items[i] = addon.present(offer)
     end
-    return { items = items, count = snapshot.count, missing = snapshot.missing }
+    return {
+        items = items,
+        count = snapshot.count,
+        missing = snapshot.missing,
+        comparisons = snapshot.comparisons,
+    }
 end
 
 function addon.marketLines(link, money)
@@ -53,4 +77,66 @@ function addon.marketLines(link, money)
         return ("%s (%dm ago)  %s"):format(side.house, side.minutes, money(side.ask))
     end
     return { "Scanned asks per unit, before fees", line(pair.home), line(pair.neutral) }
+end
+
+function addon.suffixEvidence(item)
+    local scenario = item.scenario
+    if not scenario then
+        return item.value and "Median sale" or "No target"
+    end
+    return scenario.kind
+end
+
+function addon.suffixLines(item, money)
+    local lines = { "Exact sales in 30 days: " .. item.sales }
+    if item.value then
+        lines[#lines + 1] = "Median sale: " .. money(item.value)
+    end
+    if item.groupSales and item.groupSales > 0 then
+        lines[#lines + 1] = "Same suffix and gear type, including this roll: " .. item.groupSales .. " sales"
+    end
+    if item.floor then
+        lines[#lines + 1] = ("Median daily low (%d days): "):format(item.days) .. money(item.floor)
+    end
+    if item.reference and item.reference.price then
+        lines[#lines + 1] = "TSM base item: " .. money(item.reference.price)
+    end
+    if item.multiple then
+        lines[#lines + 1] = ("Same suffix on %d other items: %.2fx their usual ask"):format(
+            item.support,
+            item.multiple
+        )
+    end
+    if item.scenario and not item.exit then
+        lines[#lines + 1] = "Est. gain assumes a sale after the 5% cut. Deposits can be lost."
+    end
+    return lines
+end
+
+function addon.suffixReason(item)
+    local scenario = item.scenario
+    if not item.margin and addon.house == "Neutral" then
+        return "Neutral market: cut unknown."
+    end
+    if not item.target then
+        return "No reliable comparison yet. Compare rolls or Shift-click to search."
+    end
+    if not scenario then
+        return "If sold at the median after the 5% cut. Excludes lost deposits."
+    end
+    if scenario.kind == "Peer asks" then
+        return ("%d other items list this suffix at %.2fx their usual price. Demand unknown."):format(
+            scenario.samples,
+            item.multiple
+        )
+    elseif scenario.kind == "Group sales" then
+        return ("%d sales of this suffix and gear type, scaled to the TSM base price."):format(
+            scenario.samples
+        )
+    elseif scenario.kind == "Prior low" then
+        return ("Median of %d prior listing days. Demand unknown."):format(scenario.samples)
+    elseif item.margin <= 0 then
+        return "Another copy leaves no gain after the cut. Skip this offer."
+    end
+    return "Based on the next listing. Check demand before buying."
 end

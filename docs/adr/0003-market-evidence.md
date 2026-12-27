@@ -2,6 +2,8 @@
 
 Accepted · 2026-12-26 · [Pricing formulas and sources](../goldmaker/PRICING.md)
 
+Partly superseded by [0007 · Live deals](0007-live-deals.md) for use of asking prices for conditional estimates.
+
 ## Why
 
 Two items can share an item ID and sell for different prices because their bonuses differ.

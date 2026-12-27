@@ -1,3 +1,16 @@
+beforeEach(function()
+    frame:OnEvent("AUCTION_HOUSE_SHOW")
+end)
+
+it("ignores late auction responses after leaving the auctioneer", function()
+    addon.house = "Neutral"
+    frame:OnEvent("AUCTION_HOUSE_CLOSED")
+    rows = { auction(wolf, 1, 221) }
+    frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+    expect(addon.lastKey).toBeNil()
+    expect(next(addon.market().items)).toBeNil()
+end)
+
 it("excludes account listings and flags unavailable vendor prices", function()
     rows = {
         auction("small", 1, 50),

@@ -28,8 +28,13 @@ Valuation/Resale.lua
 Integrations/Merchant.lua
 Application/Resale.lua
 Valuation/Suffix.lua
+Valuation/Comparisons.lua
 Integrations/Search.lua
+Integrations/Browse.lua
+Integrations/ListingSearch.lua
 Integrations/Replication.lua
+Application/Ranking.lua
+Application/ScanFeed.lua
 Application/Scanner.lua
 Application/Opportunities.lua
 Interface/Presentation.lua
@@ -39,6 +44,7 @@ Interface/Merchant.lua
 Interface/TradeReview.lua
 Interface/Details.lua
 Interface/SaleEditor.lua
+Interface/ResultsList.lua
 Interface/Panel.lua
 Interface/Commands.lua
 Main.lua

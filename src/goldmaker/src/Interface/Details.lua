@@ -23,8 +23,9 @@ function addon.buildDetails(detail, rail)
                 or "Verify that a merchant accepts the item before buying."
         )
         action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
+        footer:SetShown(not suffix)
         footer:SetText(
-            suffix and "Zero means no cap. Matches appear first."
+            suffix and ""
                 or sales and "Undo removes only the latest manual entry."
                 or "Only profitable buyouts appear here."
         )
@@ -61,6 +62,17 @@ function addon.buildDetails(detail, rail)
         title:SetText(selected and selected.link or empty)
         evidence:SetText("")
         note:SetText("")
+        if suffix and not selected and addon.scan.show then
+            if state.suffixQuery ~= "" and not state.compareID then
+                title:SetText("No matches. Clear Find or try All rolls.")
+            elseif not state:showAll() then
+                title:SetText(
+                    addon.scan.preview and "Looking for suffix deals..." or "No rolls meet your filters."
+                )
+                summary:SetText("Click All rolls to compare prices. Set Min sales to 0 to include estimates.")
+                evidence:SetText("Check verifies availability. A listing alone cannot prove demand.")
+            end
+        end
         if state.mode == "materials" then
             action:SetText("Materials")
             help:SetText("At low shows units at the first price.")
@@ -148,38 +160,38 @@ function addon.buildDetails(detail, rail)
                     )
                     note:SetText("Base item estimate. Confirm the current price before spending.")
                 elseif suffix then
-                    evidence:SetText(
-                        ("Sales: %d    Prior days: %d    Median daily low: %s"):format(
-                            selected.sales,
-                            selected.days,
-                            W.money(selected.floor)
-                        )
+                    local target = selected.target
+                    summary:SetText(
+                        "Buy  "
+                            .. W.money(selected.cost)
+                            .. "     "
+                            .. addon.suffixEvidence(selected)
+                            .. "  "
+                            .. W.money(target)
+                            .. "     Est. gain  "
+                            .. W.gain(selected.margin)
                     )
-                    local base = selected.reference.price
-                    if selected.premium and base then
-                        footer:SetText(
-                            ("Armor group %.2fx base from %d sales."):format(
-                                selected.premium.ratio / 10000,
-                                selected.premium.samples
+                    local others = selected.peers or 0
+                    local comparison = others > 0
+                            and ("    Median of %d other rolls  "):format(others) .. W.money(
+                                selected.peerPrice
                             )
-                        )
-                    end
-                    note:SetText(
-                        (
-                            not selected.value and "Need 3 matching sales"
-                            or not selected.margin and "Neutral market: cut unknown"
-                            or "If sold after 5% cut. No 24h estimate."
-                        )
-                            .. (base and "    TSM base: " .. W.money(base) or "")
-                            .. (selected.external and "    AHDB asks" or "")
-                    )
+                        or ""
+                    local more = selected.nextAsk and "    Next copy  " .. W.money(selected.nextAsk) or ""
+                    local group = selected.groupSales
+                            and selected.groupSales > 0
+                            and "    Group sales: " .. selected.groupSales
+                        or ""
+                    evidence:SetText("Sales: " .. selected.sales .. group .. comparison .. more)
+                    note:SetText(addon.suffixReason(selected))
                     if selected.exit then
                         local exit = selected.exit
+                        local breakEven = selected.scenario and selected.scenario.breakEven or exit.breakEven
                         note:SetText(
                             ("24h: %d/%d sold    Break-even %s    Deposit %s    Vendor if expired"):format(
                                 exit.sold,
                                 exit.total,
-                                W.money(exit.breakEven),
+                                W.money(breakEven),
                                 W.money(exit.deposit)
                             )
                         )
@@ -191,8 +203,9 @@ function addon.buildDetails(detail, rail)
                 end
             end
         end
-        if selected and suffix and addon.scan.show and addon.scan.data then
-            local listed = addon.scan.data.counts[selected.key]
+        local scan = addon.scan.preview or addon.scan.data
+        if selected and suffix and addon.scan.show and scan then
+            local listed = scan.counts[selected.key]
             if listed then
                 evidence:SetText(evidence:GetText() .. "    Listed: " .. listed)
             end

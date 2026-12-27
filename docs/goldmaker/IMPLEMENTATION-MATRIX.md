@@ -17,6 +17,10 @@ See [code boundaries](../adr/0002-goldmaker-boundaries.md) for ownership and [te
 | REQ-010 | Show three commodity price levels, seven days of local sales and optional regional volume. Keep quantity selection separate from buying. | Partial stacks, provider absence, quantity limits and filters | Verify partial fills and TSM volume. |
 | REQ-011 | Estimate resale for one merchant bundle using a recent faction ask. | Binding, token costs, recipe prices and stock | Verify the purchase tooltip and buyback tab. |
 | REQ-012 | Show both market asks and ages for the same variant. | Missing, stale and mismatched scans, row reuse and simulated hover | Identify each auctioneer and compare both prices. |
+| REQ-013 | Find a suffix lead without history and compare all rolls of that item. | Peer and sibling medians, duplicate copies, gear groups, filters, Compare and Find | Check localized names and compare a known item with Blizzard’s list. |
+| REQ-014 | Check and review a deal before scan completion. Keep the last complete scan on Stop. | First-batch review in UIForever, stale clicks, cold merchant data, selection and saved lows | Verify input remains responsive on a large market. |
+| REQ-015 | Retire only verified misses. Leave a rejected purchase unconfirmed. | Exact keys, incomplete searches, new competition, rechecks and stale events | Check ownership flags, error events and other add-ons sharing the throttle. |
+| REQ-016 | Shift-click a Goldmaker result to search by base name. | Widget click, chat priority, busy search and absent frame | Use Blizzard’s Buy tab and verify that the matching rolls appear. |
 
 The [Forever auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua) passes the reviewed buyout and auction ID to `PlaceBid`. Goldmaker isolates the actual client calls in `Integrations/Trading.lua`. The simulator injects a replacement. No browser test spends player gold.
 
@@ -28,7 +32,8 @@ In the live client, check for a replication response, compare a known vendor val
 
 ## Browser coverage
 
-[The 14 browser stories](../../src/goldmaker/tests/functional/) passed in Chromium for [the comparison build](https://github.com/rmolinamir/dotwowaddons/pull/16).
+[The browser stories](../../src/goldmaker/tests/functional/) exercise the panel in Chromium.
+One case starts with 16 fixture listings and no price history. Another holds the scan after 250 of 251 rows and opens the exact buyout review.
 One story loads the clean ZIP. The others use simulated data and a stand-in for [Blizzard’s auction frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml).
 For example, 35 tracked sales in seven days give a five-unit shortcut. The review shows five units at 25 copper each.
 

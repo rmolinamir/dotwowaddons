@@ -20,7 +20,9 @@ local function schedule()
     local trade = addon.trading
     local active = addon.scan.busy or trade.pending or trade.review
     events:SetScript("OnUpdate", active and function()
-        addon.scan:tick()
+        if not trade.pending and not trade.review then
+            addon.scan:tick()
+        end
         trade:tick()
     end or nil)
 end
@@ -28,16 +30,20 @@ function addon.tradeChanged()
     schedule()
     addon.updateTrade()
 end
-addon.trading = addon.newTrading(
-    addon.blizzardTrading(),
-    function()
-        return addon.market()
-    end,
-    addon.tradeChanged,
-    function(q)
-        addon.scan:purchased(q)
+local function recheck(quote, reason)
+    if reason and Enum and Enum.AuctionHouseError and reason == Enum.AuctionHouseError.NotEnoughMoney then
+        return
     end
-)
+    addon.scan:check(quote.item, nil, quote)
+end
+
+function addon.connectTrading(port)
+    addon.trading = addon.newTrading(port, addon.market, addon.tradeChanged, function(purchase)
+        addon.scan:purchased(purchase)
+    end, recheck)
+end
+addon.connectTrading(addon.blizzardTrading())
+
 local tradeEvents = {
     "COMMODITY_PRICE_UPDATED",
     "COMMODITY_PURCHASED",
@@ -54,6 +60,9 @@ for _, event in ipairs(tradeEvents) do
     events:RegisterEvent(event)
 end
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
+events:RegisterEvent("ITEM_SEARCH_RESULTS_ADDED")
+events:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+events:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
 events:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 events:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
@@ -90,6 +99,18 @@ local function handleEvent(self, event, key, extra)
     if event == "AUCTION_HOUSE_SHOW" then
         return openAuctionHouse()
     end
+    -- A late response can belong to a neutral auctioneer. After close the
+    -- default database belongs to the player's faction, so discard it.
+    if
+        not addon.house
+        and (
+            event == "ITEM_SEARCH_RESULTS_UPDATED"
+            or event == "ITEM_SEARCH_RESULTS_ADDED"
+            or event == "OWNED_AUCTIONS_UPDATED"
+        )
+    then
+        return
+    end
     if event == "OWNED_AUCTIONS_UPDATED" then
         if
             C_AuctionHouse
@@ -105,7 +126,10 @@ local function handleEvent(self, event, key, extra)
         end
         return
     end
-    if event == "ITEM_SEARCH_RESULTS_UPDATED" then
+    if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
+        return addon.scan:browsed()
+    end
+    if event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_ADDED" then
         addon.lastKey = key
         addon.scan:searched(key)
         addon.invalidatePanel()

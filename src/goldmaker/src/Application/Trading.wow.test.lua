@@ -81,9 +81,87 @@ it("rejects insufficient funds, canceled reviews and changed listings", function
         expect(t.review).toBeTruthy()
         rows[1][field] = value
         t:confirm()
+        -- A changed listing triggers a read-only recheck, never a new review.
+        expect(scan.checking).toBeTruthy()
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
         expect(t.review).toBeFalsy()
         expect(bids).toBe(0)
     end
+end)
+
+describe("a failed gear purchase", function()
+    it("stops before bidding and reprices when competition removes the gain", function()
+        local index = addon.newComparisons()
+        local variant = addon.variant(wolf)
+        index:add(variant, "123", wolf, 400)
+        index:add(variant, "123", wolf, 1600)
+        item = addon.present({ key = variant, link = wolf, cost = 400, sales = 0 })
+        addon.reprice(item, index, "Horde")
+        scan.show = true
+        scan.data = { suffix = { item }, comparisons = index }
+        start()
+        expect(trading.review).toBeTruthy()
+        rows[2] = { auctionID = 100, itemLink = wolf, quantity = 1, buyoutAmount = 400 }
+        trading:confirm()
+        expect(bids).toBe(0)
+        expect(scan.checking).toBeTruthy()
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+        expect(item.target).toBe(400)
+        expect(item.margin).toBe(-20)
+        expect(trading.review).toBeNil()
+        expect(scan.quote).toBeNil()
+    end)
+
+    it("withdraws only after the original key returns a complete miss", function()
+        ah.HasFullItemSearchResults = function()
+            return true
+        end
+        start()
+        trading:confirm()
+        ready = false
+        local queries = 0
+        ah.SendSearchQuery = function(k)
+            expect(k.itemID).toBe(key.itemID)
+            queries = queries + 1
+        end
+        frame:OnEvent("AUCTION_HOUSE_SHOW_ERROR", 4)
+        expect(queries).toBe(0)
+        expect(item.purchased).toBeFalsy()
+        ready = true
+        frame:OnUpdate()
+        expect(queries).toBe(1)
+        rows = {}
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+        expect(scan.message).toContain("Listing gone")
+        expect(trading.spent).toBe(0)
+        expect(trading.bought).toBe(0)
+        expect(bids).toBe(1)
+    end)
+
+    it("keeps a fresh identical offer and never reopens its review", function()
+        ah.HasFullItemSearchResults = function()
+            return true
+        end
+        start()
+        trading:confirm()
+        frame:OnEvent("AUCTION_HOUSE_SHOW_ERROR", 4)
+        rows[1].auctionID = 888
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+        expect(scan.checking).toBeFalsy()
+        expect(trading.review).toBeFalsy()
+        expect(item.purchased).toBeFalsy()
+        expect(bids).toBe(1)
+    end)
+
+    it("does not recheck a server rejection for insufficient funds", function()
+        Enum = { AuctionHouseError = { NotEnoughMoney = 0 } }
+        start()
+        trading:confirm()
+        frame:OnEvent("AUCTION_HOUSE_SHOW_ERROR", 0)
+        expect(scan.checking).toBeFalsy()
+        expect(item.purchased).toBeFalsy()
+        expect(bids).toBe(1)
+    end)
 end)
 
 it("rechecks cash, expiry and throttling at confirmation", function()

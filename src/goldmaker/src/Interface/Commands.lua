@@ -29,18 +29,42 @@ local function describe(e)
         parts[#parts + 1] = ("%.0f%% of prior low median"):format(100 * cost / e.floor)
     end
     if e.premium and base then
-        parts[#parts + 1] = ("armor group %.2fx (%d sales), indicative %s"):format(
+        parts[#parts + 1] = ("gear group %.2fx (%d sales), indicative %s"):format(
             e.premium.ratio / 10000,
             e.premium.samples,
             money(math.floor(base * e.premium.ratio / 10000))
         )
     end
+    if e.groupSales and e.groupSales > 0 then
+        parts[#parts + 1] = e.groupSales .. " sales for this suffix and gear type (includes exact matches)"
+    end
+    if e.peerPrice then
+        parts[#parts + 1] = ("%d other rolls, median ask %s"):format(e.peers, money(e.peerPrice))
+    end
+    if e.nextAsk then
+        parts[#parts + 1] = "next copy " .. money(e.nextAsk)
+    end
     local margin = e.margin
-    if e.value then
-        parts[#parts + 1] = "median sold " .. money(e.value)
-        if base then
-            parts[#parts + 1] = ("%.2fx base"):format(e.value / base)
+    if e.value and base then
+        parts[#parts + 1] = ("%.2fx base"):format(e.value / base)
+    end
+    if e.scenario then
+        parts[#parts + 1] = addon.suffixEvidence(e) .. " " .. money(e.target)
+        parts[#parts + 1] = "est. after 5% " .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
+        if e.scenario.breakEven then
+            parts[#parts + 1] = ("24h %d/%d sold, vendor on expiry, break-even %s"):format(
+                e.exit.sold,
+                e.exit.total,
+                money(e.scenario.breakEven)
+            )
+        else
+            parts[#parts + 1] = addon.suffixReason(e)
         end
+        if e.value then
+            parts[#parts + 1] = "median sold " .. money(e.value)
+        end
+    elseif e.value then
+        parts[#parts + 1] = "median sold " .. money(e.value)
         if margin then
             local label = "if sold after 5% "
             if e.exit then
@@ -53,7 +77,7 @@ local function describe(e)
             parts[#parts + 1] = label .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
         end
     else
-        parts[#parts + 1] = "need 3 sales for valuation"
+        parts[#parts + 1] = "need 3 sales for a sale median. Use Full Scan for listing comparisons."
     end
     return table.concat(parts, " / ")
 end
@@ -136,7 +160,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         end
         local count = 0
         for _, item in ipairs(result.items) do
-            if addon.matchesMaterial(item, query) then
+            if addon.matchesName(item, query) then
                 count = count + 1
                 print(
                     ("%s / %s / Sold 7d %s / Region per AH/day %s / One day %s"):format(
@@ -217,7 +241,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         return print("goldmaker: " .. addon.scan:status())
     end
     if msg == "search" or msg == "results" then
-        if msg == "results" and not addon.scan.data then
+        if msg == "results" and not (addon.scan.preview or addon.scan.data) then
             return print("No completed scan.")
         end
         addon.scan.show = msg == "results"

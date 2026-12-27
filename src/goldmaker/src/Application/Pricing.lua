@@ -5,22 +5,44 @@ function addon.newPricing(ports)
     local prices = {}
     function prices.reference(id, cache)
         cache = cache or {}
-        cache[id] = cache[id] or ports.reference(id) or {}
+        cache[id] = cache[id] or (ports.reference and ports.reference(id)) or {}
         return cache[id]
     end
     local model
+    local function groupHistory(db)
+        if model and model.db == db and model.day == db.day then
+            return model
+        end
+        local premiums, counts = addon.premiums(db)
+        model = { db = db, day = db.day, premiums = premiums, counts = counts }
+        return model
+    end
+
     function prices.record(sale, link)
         model = nil
         local group = ports.group and link and ports.group(link)
         if group then
+            sale.group = group
             local ref = prices.reference(link:match("item:(%d+)"))
-            if ref.price then
-                sale.base, sale.group = ref.price, group
+            if ref.price and ref.price > 0 then
+                sale.base = ref.price
             end
         end
     end
     function prices.invalidate()
         model = nil
+    end
+
+    function prices.refreshGroup(db, result)
+        if not result.group then
+            return false
+        end
+        local history = groupHistory(db)
+        local prior = result.premium
+        local base = result.reference and result.reference.price
+        result.groupSales = history.counts[result.group] or 0
+        result.premium = base and base > 0 and history.premiums[result.group] or nil
+        return (prior and prior.ratio) ~= (result.premium and result.premium.ratio)
     end
     function prices.estimate(db, key, id, link, cost, cache)
         local externalLows = ports.lows(db, key, link)
@@ -36,15 +58,8 @@ function addon.newPricing(ports)
             end
         end
         result.reference = prices.reference(id, cache)
-        if result.reference.price and ports.group then
-            local group = ports.group(link)
-            if group then
-                if not model or model.db ~= db or model.day ~= db.day then
-                    model = { db = db, day = db.day, premiums = addon.premiums(db) }
-                end
-                result.premium = model and model.premiums[group]
-            end
-        end
+        result.group = ports.group and link and ports.group(link)
+        prices.refreshGroup(db, result)
         result.external = external
         result.link, result.key, result.cost = link, key, cost
         return result

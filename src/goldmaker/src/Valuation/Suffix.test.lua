@@ -28,3 +28,37 @@ describe("resale", function()
         expect(pricing.rank({ margin = 1 }, { margin = -1 })).toBeTruthy()
     end)
 end)
+
+describe("group evidence", function()
+    it("counts all grouped sales but uses only positive base prices for a premium", function()
+        local db = {
+            items = {
+                cap = {
+                    sales = {
+                        { price = 200, group = "1/Healing", base = 100 },
+                        { price = 300, group = "1/Healing", base = 100 },
+                        { price = 999, group = "1/Healing" },
+                        { price = 999, group = "1/Healing", base = 0 },
+                        { price = 100 },
+                    },
+                },
+                robe = { sales = { { price = 100, group = "1/Healing", base = 100 } } },
+            },
+        }
+        local premiums, counts = pricing.premiums(db)
+        expect(counts["1/Healing"]).toBe(5)
+        expect(premiums["1/Healing"].samples).toBe(3)
+        expect(premiums["1/Healing"].ratio).toBe(20000)
+    end)
+end)
+
+describe("confidence of a flip", function()
+    it("shows recorded sale estimates ahead of larger asking-price spreads", function()
+        local sold = { value = 100, margin = 30, sales = 3 }
+        local other = { scenario = { kind = "Peer asks", margin = 3000 } }
+        local single = { scenario = { kind = "Next ask", margin = 10000 } }
+        expect(pricing.rank(sold, other)).toBeTruthy()
+        expect(pricing.rank(other, single)).toBeTruthy()
+        expect(pricing.rank(single, sold)).toBeFalsy()
+    end)
+end)

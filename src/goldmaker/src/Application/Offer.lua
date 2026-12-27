@@ -1,15 +1,39 @@
 local _, addon = ...
 
+function addon.sameOffer(a, b)
+    return a == b or (a and b and a.key == b.key and a.link == b.link and a.cost == b.cost)
+end
+
+-- A new competitor or missing sibling changes the comparison. Reuse the
+-- original sale estimate without querying all price providers a second time.
+function addon.reprice(item, comparisons, house)
+    local target = item.target
+    local basis = item.scenario and item.scenario.kind
+    comparisons:apply(item, house)
+    local scenario = item.scenario
+    item.margin = scenario and scenario.margin or item.saleMargin
+    item.target = scenario and scenario.price or item.value
+    item.roi = item.margin and item.margin * 100 / item.cost
+    -- A peer estimate can equal a competing ask while carrying more weight
+    -- in the ranking. Publish the change even when the copper amount ties.
+    return item.target ~= target or basis ~= (scenario and scenario.kind)
+end
+
 ---@param offer GMOpportunity
 function addon.present(offer)
+    local scenario = offer.scenario
+    local margin = scenario and scenario.margin or offer.margin
     local roi
-    if offer.margin and offer.cost and offer.cost > 0 then
-        roi = offer.margin * 100 / offer.cost
+    if margin and offer.cost and offer.cost > 0 then
+        roi = margin * 100 / offer.cost
     end
     return {
         key = offer.key,
         exit = offer.exit,
         premium = offer.premium,
+        group = offer.group,
+        groupSales = offer.groupSales,
+        saleMargin = offer.margin,
         commodity = offer.commodity,
         available = offer.available,
         discount = offer.discount,
@@ -17,7 +41,14 @@ function addon.present(offer)
         cost = offer.cost,
         quantity = offer.quantity or 1,
         value = offer.value,
-        margin = offer.margin,
+        margin = margin,
+        target = scenario and scenario.price or offer.value,
+        scenario = scenario,
+        nextAsk = offer.nextAsk,
+        peers = offer.peers,
+        peerPrice = offer.peerPrice,
+        multiple = offer.multiple,
+        support = offer.support,
         roi = roi,
         sales = offer.sales,
         days = offer.days,

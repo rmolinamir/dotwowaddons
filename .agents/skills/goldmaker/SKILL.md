@@ -14,7 +14,13 @@ Start with the decision the evidence supports. Identify the exact linked variant
 - Use integer copper. One gold is 10,000 copper. For a 24h row, subtract buyout from the displayed break-even value. This already accounts for the cut and estimated lost deposit. Explain the merchant fallback and the number of observations. For the conditional faction estimate, round 95% of gross median down, then subtract buyout. Deduct lost deposits separately if supplied. Never apply the fee twice. Neutral markets have no built-in fee estimate.
 - If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
 
-To discover deals, have the player open the auction house and click Full Scan or enter `/goldmaker scan`. Check progress with `/goldmaker status`. Use Check on a selected row before considering a purchase. Switch views with `/goldmaker search` or `/goldmaker results`. In the active view, enter `/goldmaker` for vendor profit or `/goldmaker suffix` for up to five variants. Check that another search has not replaced the item. Use `/goldmaker value ` followed by a shift-clicked link to inspect one variant.
+For a new player, start in **Suffix** with **Min sales** at **0**. TSM is optional.
+Use **Compare** to see the other rolls. Use **All rolls** and **Find** to investigate a nonmatch.
+The player can resell the same variant. A cheaper roll cannot turn into a premium one.
+Read **Based on**. Peer asks, the next copy and daily lows are listing evidence. Group sales may include the exact sales.
+Explain the assumed resale price and the competitor cap. Show the risk of a slow or failed sale.
+
+To discover deals, have the player open the auction house and click Full Scan or enter `/goldmaker scan`. Check progress with `/goldmaker status`. Live results can change. Shift-click a result on the Buy tab to search for other copies. A failed bid alone cannot prove that an offer is gone. Use Check on a selected row before considering a purchase. Switch views with `/goldmaker search` or `/goldmaker results`. In the active view, enter `/goldmaker` for vendor profit or `/goldmaker suffix` for up to five variants. Check that another search has not replaced the item. Use `/goldmaker value ` followed by a shift-clicked link to inspect one variant.
 
 For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.
 

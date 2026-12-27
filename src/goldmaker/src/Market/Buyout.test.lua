@@ -24,3 +24,109 @@ it("checks the original quoted price even if both source rows change", function(
     search.item.cost = 400
     expect(quote.valid()).toBe(false)
 end)
+
+describe("live evidence that a scanned offer is gone", function()
+    local key, search, rows
+    beforeEach(function()
+        key = { itemID = 123, itemLevel = 44, itemSuffix = 12 }
+        rows = {}
+        search = {
+            item = { link = wolf, cost = 300 },
+            api = {
+                results = function()
+                    return rows
+                end,
+                complete = function()
+                    return true
+                end,
+            },
+        }
+    end)
+
+    it("can retire a price after a complete search returns only a higher offer", function()
+        rows[1] = { itemLink = wolf, quantity = 1, buyoutAmount = 400 }
+        local _, _, gone = addon.findBuyout(search, key, 100)
+        expect(gone).toBe(true)
+    end)
+
+    it("keeps a matching price with unknown ownership but withholds the quote", function()
+        rows[1] = { itemLink = wolf, quantity = 1, buyoutAmount = 300 }
+        local quote, matched, gone = addon.findBuyout(search, key, 100)
+        expect(matched).toBeTruthy()
+        expect(quote).toBeNil()
+        expect(gone).toBeFalsy()
+    end)
+
+    it("retains the offer when a row has no link", function()
+        rows[1] = { quantity = 1, buyoutAmount = 300 }
+        local _, _, gone = addon.findBuyout(search, key, 100)
+        expect(gone).toBeFalsy()
+    end)
+
+    it("keeps ordinary gear when its link changed but the price is identical", function()
+        search.item.link = "item:123::::::::50:"
+        rows[1] = { itemLink = "item:123::::::::60:", quantity = 1, buyoutAmount = 300 }
+        local quote, _, gone = addon.findBuyout(search, key, 100)
+        expect(quote).toBeNil()
+        expect(gone).toBeFalsy()
+    end)
+
+    it("does not treat incomplete results as proof", function()
+        search.api.complete = function()
+            return false
+        end
+        local _, _, gone = addon.findBuyout(search, key, 100)
+        expect(gone).toBeFalsy()
+    end)
+
+    it("keeps the original key for a fresh query after failure", function()
+        rows[1] = {
+            auctionID = 7,
+            itemLink = wolf,
+            quantity = 1,
+            buyoutAmount = 300,
+            containsOwnerItem = false,
+            containsAccountItem = false,
+        }
+        local quote = addon.findBuyout(search, key, 100)
+        key.itemSuffix = 99
+        expect(quote.key.itemSuffix).toBe(12)
+    end)
+end)
+
+describe("rechecking competition at confirmation", function()
+    local live, search
+    beforeEach(function()
+        live = {
+            {
+                auctionID = 123,
+                itemLink = wolf,
+                quantity = 1,
+                buyoutAmount = 100,
+                containsAccountItem = false,
+                containsOwnerItem = false,
+            },
+        }
+        search = {
+            api = {
+                results = function()
+                    return live
+                end,
+            },
+            item = { link = wolf, cost = 100, target = 400, sales = 0 },
+        }
+    end)
+
+    it("declines a suffix purchase when a cheaper competitor appears during review", function()
+        local quote = addon.findBuyout(search, {}, 100)
+        live[2] = { auctionID = 234, itemLink = wolf, quantity = 1, buyoutAmount = 100 }
+        expect(quote.valid()).toBeFalsy()
+    end)
+
+    it("preserves a merchant exit regardless of new competing asking prices", function()
+        search.item.sales = nil
+        local quote = addon.findBuyout(search, {}, 100)
+        live[2] = { auctionID = 234, itemLink = wolf, quantity = 1, buyoutAmount = 100 }
+        expect(quote.valid()).toBeTruthy()
+    end)
+end)

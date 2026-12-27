@@ -92,7 +92,10 @@ it("batches replication, ranks both strategies and respects cooldown", function(
     expect(data.vendor[1].margin).toBe(41)
     expect(#data.suffix).toBe(3)
     expect(data.suffix[1].link).toBe(wolf)
-    expect(data.suffix[1].margin).toBe(80)
+    -- The 100c sale median remains visible, but the next copy costs just 20c.
+    expect(data.suffix[1].value).toBe(100)
+    expect(data.suffix[1].target).toBe(20)
+    expect(data.suffix[1].margin).toBe(4)
     expect(db.items[addon.variant(wolf)].asks[100]).toBe(15)
     run("status", "Scanned 501")
     run("scan", "cooldown")

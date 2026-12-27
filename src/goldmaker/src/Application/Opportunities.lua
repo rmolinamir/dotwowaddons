@@ -6,19 +6,29 @@ function addon.newOpportunities(sources)
     local service = { prices = addon.newPricing(sources) }
     service.inspect = service.prices.estimate
 
+    function service.compare(index, key, id, link, cost)
+        index:add(key, id, link, cost, sources.group and sources.group(link))
+    end
+
     local function suffix(db, rows)
+        local index = addon.newComparisons()
         local lowest, cache, results = {}, {}, {}
         for _, row in ipairs(rows) do
             local key, id = addon.observe(db, row)
+            if key then
+                service.compare(index, key, id, row.itemLink, row.buyoutAmount)
+            end
             if key and (not lowest[key] or row.buyoutAmount < lowest[key].cost) then
                 lowest[key] = { id = id, cost = row.buyoutAmount, link = row.itemLink }
             end
         end
         for key, row in pairs(lowest) do
-            results[#results + 1] = service.inspect(db, key, row.id, row.link, row.cost, cache)
+            local offer = service.inspect(db, key, row.id, row.link, row.cost, cache)
+            index:apply(offer, db.house)
+            results[#results + 1] = offer
         end
         table.sort(results, addon.rank)
-        return results
+        return results, index
     end
 
     local function vendor(snapshot)
@@ -59,7 +69,7 @@ function addon.newOpportunities(sources)
         if mode == "vendor" then
             snapshot.items = vendor(snapshot)
         else
-            snapshot.items = suffix(addon.market(), snapshot.rows)
+            snapshot.items, snapshot.comparisons = suffix(addon.market(), snapshot.rows)
         end
         return snapshot
     end

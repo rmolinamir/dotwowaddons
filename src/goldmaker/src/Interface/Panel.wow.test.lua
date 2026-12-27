@@ -226,3 +226,28 @@ it("opens from the native frame when the auction show event is missing", functio
     expect(find("goldmaker").parent).toBe(AuctionHouseFrame)
     expect(addon.house).toBe("Horde")
 end)
+
+it("sends the clicked row to auction search only while Shift is held", function()
+    frame:OnEvent("AUCTION_HOUSE_SHOW")
+    click("goldmaker")
+    local panel = find("Refresh").parent
+    rows = { auction(bear, 1, 5), auction(wolf, 1, 10) }
+    frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
+    panel.scripts.OnUpdate(panel)
+    click("Vendor")
+
+    local row = find(wolf).parent
+    local held, searched = false, nil
+    IsShiftKeyDown = function()
+        return held
+    end
+    addon.browseLink = function(link)
+        searched = link
+    end
+
+    row.scripts.OnClick(row)
+    expect(searched).toBeNil()
+    held = true
+    row.scripts.OnClick(row)
+    expect(searched).toBe(wolf)
+end)

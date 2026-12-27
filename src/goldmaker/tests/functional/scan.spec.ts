@@ -1,6 +1,46 @@
 import { describe, expect, it } from "vitest";
 
-import { scanMarket } from "./fixtures.ts";
+import { openPanel, scanMarket } from "./fixtures.ts";
+
+describe("checking live results", () => {
+  it("removes the boots when a fresh search confirms another buyer took them", async () => {
+    const panel = await scanMarket();
+
+    await panel.loseAuction();
+    await panel.click("action");
+
+    expect(await panel.read()).toContain("Auction #701");
+
+    await panel.click("confirm");
+
+    const result = await panel.read();
+
+    expect(result).toContain("Listing gone. Removed.");
+    expect(result).not.toContain("Travel Boots of the Bear");
+    expect(result).toContain("Bought 0");
+  });
+
+  it("opens a buy review for a live bargain before the last batch arrives", async () => {
+    const panel = await openPanel();
+
+    await panel.holdFirstBatch();
+    await panel.click("vendor");
+    await panel.click("scan");
+
+    await expect.poll(panel.read, { timeout: 30_000 }).toContain("Read 250 / 251");
+
+    expect(await panel.read()).toContain("Travel Boots of the Bear");
+
+    await panel.capture("live-scan");
+    await panel.click("action");
+
+    expect(await panel.read()).toContain("Auction #701");
+
+    await panel.click("back");
+
+    expect(await panel.read()).toContain("Bought 0");
+  });
+});
 
 describe("full auction scan", () => {
   it("compares vendor returns across items and returns to the last search", async () => {
