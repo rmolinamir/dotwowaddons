@@ -93,7 +93,7 @@ function W.itemButton(parent, selectItem)
             selectItem()
         end
     end)
-    button:SetScript("OnEnter", function(self)
+    local function showTooltip(self)
         local item = self.item
         if not item or not item.link:find("item:", 1, true) then
             return
@@ -110,7 +110,8 @@ function W.itemButton(parent, selectItem)
         end
         GameTooltip:AddLine("Shift-click to search the auction house.", 1, 0.82, 0)
         GameTooltip:Show()
-    end)
+    end
+    button:SetScript("OnEnter", showTooltip)
     local function hideTooltip(self)
         if GameTooltip and GameTooltip:IsOwned(self) then
             GameTooltip:Hide()
@@ -122,6 +123,9 @@ function W.itemButton(parent, selectItem)
         -- Scrolling or a new scan can replace an item while the cursor is still.
         if self.item ~= item or self.mode ~= mode then
             hideTooltip(self)
+        elseif item and GameTooltip and GameTooltip:IsOwned(self) then
+            -- A scan can reprice an existing row in place.
+            showTooltip(self)
         end
         self.item, self.mode = item, mode
     end

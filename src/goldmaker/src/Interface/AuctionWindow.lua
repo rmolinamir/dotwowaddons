@@ -65,8 +65,11 @@ local function enterTab(page)
 end
 
 local function hideFallback()
-    if launcher and addon.auctionFrameAvailable(watched) then
+    if launcher then
         launcher:Hide()
+    end
+    if window and window:IsShown() then
+        window:Hide()
     end
 end
 

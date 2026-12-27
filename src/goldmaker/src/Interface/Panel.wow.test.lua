@@ -366,6 +366,51 @@ describe("Goldmaker in the auction house", function()
         expect(searches).toBe(1)
     end)
 
+    it("leaves an open chat draft alone when clicking View in Buy", function()
+        openItem()
+        IsShiftKeyDown = function()
+            return false
+        end
+        ChatFrameUtil = {
+            GetActiveWindow = function()
+                return {}
+            end,
+            InsertLink = function()
+                error("Unexpected chat insertion")
+            end,
+        }
+        click("View in Buy")
+        expect(searches).toBe(0)
+    end)
+
+    it("updates the tooltip when the same offer gains more peer evidence", function()
+        openItem()
+        local heading = find(wolf).parent
+        local item, owner, text = heading.item
+        GameTooltip = {
+            SetOwner = function(_, button)
+                owner, text = button, ""
+            end,
+            SetHyperlink = function() end,
+            AddLine = function(_, line)
+                text = text .. line
+            end,
+            Show = function() end,
+            Hide = function()
+                owner = nil
+            end,
+            IsOwned = function(_, button)
+                return owner == button
+            end,
+        }
+        item.multiple, item.support = 2, 3
+        heading.scripts.OnEnter(heading)
+        expect(text:find("2.00x", 1, true)).toBeTruthy()
+        item.multiple, item.support = 1.1, 7
+        heading:ShowItem(item, "suffix")
+        expect(text:find("1.10x", 1, true)).toBeTruthy()
+    end)
+
     it("handles a Shift-click forwarded from Blizzard without taking over other tabs", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         click("Goldmaker")
@@ -447,10 +492,14 @@ describe("Goldmaker in the auction house", function()
         local launcher = find("goldmaker")
         expect(launcher:IsVisible()).toBeTruthy()
         expect(launcher.parent).toBe(UIParent)
+        click("goldmaker")
+        local standalone = find("Refresh").parent.parent
+        expect(standalone:IsVisible()).toBeTruthy()
 
         scale = 1
         host:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
         expect(launcher:IsVisible()).toBeFalsy()
+        expect(standalone:IsVisible()).toBeFalsy()
         click("Goldmaker")
         expect(find("Refresh").parent.parent.parent).toBe(host)
     end)

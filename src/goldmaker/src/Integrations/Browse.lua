@@ -68,7 +68,9 @@ function addon.browseLink(link)
         return
     end
     if chatActive() then
-        ChatFrameUtil.InsertLink(link)
+        if IsShiftKeyDown and IsShiftKeyDown() then
+            ChatFrameUtil.InsertLink(link)
+        end
         return
     end
     local base = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
