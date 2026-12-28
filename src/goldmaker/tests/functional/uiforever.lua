@@ -236,6 +236,63 @@ local fake = {
 }
 addon.connectTrading(fake)
 
+-- One silver is enough for the stone or the blade, but not the axe.
+function GoldmakerVendorBudget()
+    local cash = 100
+    -- Match the simulated player's purse to the trading port.
+    local purse = AuctionHouseFrame.MoneyFrameBorder.MoneyFrame
+    purse:SetAmount(cash)
+    local stone = {
+        itemLink = "|cffffffff|Hitem:2835|h[Rough Stone]|h|r",
+        commodity = 2835,
+        quantity = 1,
+        available = 20,
+        buyoutAmount = 5,
+        vendor = 7,
+    }
+    gear = {
+        {
+            itemLink = "|cffffffff|Hitem:2480|h[Battle Axe]|h|r",
+            quantity = 1,
+            buyoutAmount = 101,
+            vendor = 201,
+        },
+        {
+            itemLink = "|cffffffff|Hitem:25|h[Practice Blade]|h|r",
+            quantity = 1,
+            buyoutAmount = 50,
+            vendor = 60,
+        },
+        stone,
+    }
+    for i, row in ipairs(gear) do
+        row.auctionID = 800 + i
+        row.containsOwnerItem = false
+        row.containsAccountItem = false
+    end
+    function fake.cash()
+        return cash
+    end
+    function fake.vendor(link)
+        for _, row in ipairs(gear) do
+            if row.itemLink == link then
+                return row.vendor
+            end
+        end
+    end
+    function fake.requestQuote(id, units)
+        assert(id == stone.commodity and units <= stone.available)
+        addon.trading:event("COMMODITY_PRICE_UPDATED", stone.buyoutAmount, stone.buyoutAmount * units)
+    end
+    function fake.buyCommodity(id, units)
+        assert(id == stone.commodity and units == 20 and cash == 100)
+        cash = cash - stone.buyoutAmount * units
+        purse:SetAmount(cash)
+        stone.available = stone.available - units
+        addon.trading:event("COMMODITY_PURCHASED", id, units)
+    end
+end
+
 function GoldmakerAddCheaperBoots()
     gear[#gear + 1] = {
         auctionID = 799,

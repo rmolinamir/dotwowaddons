@@ -292,12 +292,16 @@ SlashCmdList.GOLDMAKER = function(msg)
     end
     local best, count, missing = result.items[1], result.count, result.missing
     if best then
+        local batch = addon.vendorBatch(best, addon.trading:cash())
+        if batch and batch.units == 0 then
+            return print("goldmaker: No vendor offer fits your cash.")
+        end
         print(
             ("goldmaker: %s x%d | Buyout %s | Vendor profit %s"):format(
                 best.link,
-                best.quantity,
-                money(best.cost),
-                money(best.margin)
+                batch and batch.units or best.quantity,
+                money(batch and batch.spend or best.cost),
+                money(batch and batch.gain or best.margin)
             )
         )
     elseif count == 0 then

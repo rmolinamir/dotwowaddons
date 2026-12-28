@@ -1,6 +1,17 @@
 local _, addon = ...
 local W = addon.widgets
 local durations = { "2h", "8h", "24h" }
+local function vendorNote(q)
+    if not q.vendorPayout then
+        return ""
+    end
+    return "\nVendor payout   "
+        .. W.money(q.vendorPayout)
+        .. "     Projected gain   "
+        .. W.gain(q.vendorPayout - q.charge)
+        .. "\nSell to a merchant to collect the payout."
+end
+
 local function buyNote(q)
     local plan = q.plan
     local lines = { "One item   •   Auction #" .. q.id }
@@ -23,7 +34,7 @@ local function buyNote(q)
         end
     end
     lines[#lines + 1] = "Confirm spends the exact buyout above. Resale is not guaranteed."
-    return table.concat(lines, "\n")
+    return table.concat(lines, "\n") .. vendorNote(q)
 end
 
 local function postNote(q)
@@ -49,6 +60,7 @@ local function reviewNote(q)
             .. " at "
             .. W.money(q.charge / q.quantity)
             .. " each. Confirm spends the total above."
+            .. vendorNote(q)
     elseif q.kind == "Buy" then
         return buyNote(q)
     elseif q.kind == "Post" then

@@ -766,3 +766,75 @@ describe("sale rates in an open suffix scan", function()
         expect(first.item.posts).toBeNil()
     end)
 end)
+
+describe("a vendor purchase with limited cash", function()
+    local cash, requested, stone
+    beforeEach(function()
+        cash = 24
+        requested = nil
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("goldmaker")
+        function addon.trading:cash()
+            return cash
+        end
+        function addon.trading:quote(item, quantity)
+            requested = { item = item, quantity = quantity }
+        end
+        stone = {
+            link = "item:2835",
+            key = "2835",
+            cost = 5,
+            quantity = 1,
+            commodity = 2835,
+            available = 6,
+            value = 7,
+            margin = 2,
+            discount = 0,
+        }
+        addon.scan.show = true
+        addon.scan.data = { vendor = { stone }, suffix = {}, count = 1, missing = 0 }
+        click("Vendor")
+    end)
+
+    it("fills only four units without sending a quote until Buy", function()
+        click("Max affordable")
+        expect(requested).toBeNil()
+        click("Buy")
+        expect(requested.item).toBe(stone)
+        expect(requested.quantity).toBe(4)
+    end)
+
+    it("keeps a chosen quantity when more money arrives", function()
+        click("Max affordable")
+        cash = 100
+        frame:OnEvent("PLAYER_MONEY")
+        find("Max 6 units     Spend 30c     Vendor payout 42c     Gain |cff70ef65+12c|r")
+        click("Buy")
+        expect(requested.quantity).toBe(4)
+    end)
+
+    it("disables the shortcut when current funds are unknown", function()
+        cash = nil
+        frame:OnEvent("PLAYER_MONEY")
+        expect(find("Max affordable").enabled).toBeFalsy()
+        expect(requested).toBeNil()
+    end)
+
+    it("resets quantity when a matching search reports a smaller supply", function()
+        click("Max affordable")
+        local revised = {}
+        for field, value in pairs(stone) do
+            revised[field] = value
+        end
+        revised.available = 3
+        addon.scan.data.vendor[1] = revised
+        addon.scanChanged("stock")
+        click("Buy")
+        expect(requested.quantity).toBe(1)
+    end)
+
+    it("prints the same affordable order in chat", function()
+        run("", "x4 | Buyout 0g 0s 20c | Vendor profit 0g 0s 8c")
+        expect(requested).toBeNil()
+    end)
+end)

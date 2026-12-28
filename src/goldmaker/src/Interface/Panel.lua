@@ -1,6 +1,6 @@
 local _, addon = ...
 local W = addon.widgets
-local panel, activeScan
+local panel, activeScan, budgetChanged
 local state = addon.newPanelState()
 
 local function suffixHistoryChanged()
@@ -52,7 +52,7 @@ local function build(parent)
     field("minROI", "Min profit (%)", 122)
     field("minSales", "Min sales", 166)
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls
-    local quantity, quantityLabel, shareButton
+    local quantity, quantityLabel, shareButton, maxAffordable
     local orderPreview = W.text(rail, 10, 247, 144)
     orderPreview:SetWordWrap(true)
     local rollToggle, compare, findRoll, findLabel, order, rateKey
@@ -80,10 +80,15 @@ local function build(parent)
         if offers and state.selected and state.selected.commodity then
             count = tonumber(quantity:GetText()) or 0
         end
-        local material = state.mode == "materials" and state.selected
-        orderPreview:SetShown(material ~= nil and material ~= false)
-        if material then
-            orderPreview:SetText(addon.orderText(material, count, cash, W.money))
+        local chosen = state.selected
+        local showOrder = chosen
+            and chosen.commodity
+            and (state.mode == "materials" or state.mode == "vendor")
+        orderPreview:SetShown(showOrder or false)
+        if showOrder then
+            orderPreview:SetText(
+                addon.orderText(chosen, count, cash, W.money, state.mode == "vendor" and W.gain)
+            )
         end
         local share = cash
             and cash > 0
@@ -165,13 +170,20 @@ local function build(parent)
             postControls:display(state.selected)
         end
         local selected = state.selected
-        if not addon.sameOffer(selected, lastMaterial) or (lastMaterial and lastMaterial.purchased) then
+        if
+            not addon.sameOffer(selected, lastMaterial)
+            or (lastMaterial and selected and lastMaterial.available ~= selected.available)
+        then
             quantity:SetText("1")
-            lastMaterial = selected
         end
+        lastMaterial = selected
         search:SetShown(materials)
         searchLabel:SetShown(materials)
         local limit = materials and selected and addon.dayQuantity(selected, addon.trading:cash())
+        local vendor = state.mode == "vendor" and selected and selected.commodity
+        local batch = vendor and addon.vendorBatch(selected, addon.trading:cash())
+        maxAffordable:SetShown(vendor and true or false)
+        maxAffordable:SetEnabled(batch and batch.units > 0 or false)
         shareButton:SetShown(materials and selected ~= nil)
         shareButton:SetEnabled(
             materials and selected and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
@@ -226,6 +238,7 @@ local function build(parent)
         if mode and mode ~= state.mode and not addon.trading.pending then
             addon.trading.message = nil
         end
+        budgetChanged = nil
         state:refresh(mode, keep)
         render()
     end
@@ -408,8 +421,15 @@ local function build(parent)
         if count and count > 0 then
             state.pinned, state.recheck = true, nil
             quantity:SetText(tostring(count))
+            f:ScanStatus()
         end
     end
+    maxAffordable = W.button(rail, 10, 213, 144, "Max affordable", function()
+        fillQuantity(function(item, cash)
+            local batch = addon.vendorBatch(item, cash)
+            return batch and batch.units
+        end)
+    end)
     shareButton = W.button(rail, 89, 180, 65, "33%", function()
         fillQuantity(addon.shareQuantity)
     end)
@@ -434,6 +454,9 @@ local function build(parent)
         local trade = addon.trading
         self.dialog:showReview(trade.review)
         if not trade.review and not trade.pending then
+            if budgetChanged then
+                return self:Refresh(nil, true)
+            end
             if state.mode == "post" or state.mode == "cancel" then
                 return self:Refresh()
             end
@@ -558,6 +581,18 @@ function addon.refreshScope()
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         panel:Refresh()
     end
+end
+
+-- Avoid changing a reviewed order if a money event arrives during a trade.
+function addon.refreshBudget()
+    if not panel or not panel:IsShown() or (state.mode ~= "vendor" and state.mode ~= "materials") then
+        return
+    end
+    if addon.trading.pending or panel.dialog:IsShown() then
+        budgetChanged = true
+        return
+    end
+    panel:Refresh(nil, true)
 end
 
 function addon.updateTrade()

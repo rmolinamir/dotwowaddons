@@ -1,5 +1,25 @@
 local _, addon = ...
 local W = addon.widgets
+
+local function affordableText(item)
+    local batch = addon.vendorBatch(item, addon.trading:cash())
+    if not batch then
+        return "Cash unknown. Check funds before buying."
+    end
+    if batch.units == 0 then
+        return "Not enough cash for this offer."
+    end
+    return "Max "
+        .. batch.units
+        .. (batch.units == 1 and " unit" or " units")
+        .. "     Spend "
+        .. W.money(batch.spend)
+        .. "     Vendor payout "
+        .. W.money(batch.payout)
+        .. "     Gain "
+        .. W.gain(batch.gain)
+end
+
 function addon.buildDetails(detail, rail)
     local heading = W.itemButton(detail)
     heading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -6)
@@ -29,13 +49,15 @@ function addon.buildDetails(detail, rail)
                 or "Verify that a merchant accepts the item before buying."
         )
         action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
-        footer:SetShown(not suffix)
+        footer:SetShown(not suffix and not vendor)
         footer:SetText(
             suffix and ""
                 or sales and "Undo removes only the latest manual entry."
                 or "Only profitable buyouts appear here."
         )
-        if post then
+        if vendor then
+            help:SetText("Ranked by the gain you can afford. Check the merchant price before buying.")
+        elseif post then
             action:SetText("Post buyout")
             footer:SetText("")
         elseif cancel then
@@ -226,10 +248,9 @@ function addon.buildDetails(detail, rail)
                             )
                         )
                     end
-                else
-                    evidence:SetText(
-                        "Quantity: " .. selected.quantity .. "     Prices cover the whole listing."
-                    )
+                elseif vendor then
+                    evidence:SetText(affordableText(selected))
+                    note:SetText("Prices cover the whole listing. Sell to a merchant to collect the gain.")
                 end
             end
         end

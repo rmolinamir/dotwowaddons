@@ -93,6 +93,10 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         end
         if request.kind == "Buy" then
             request.existing = addon.ledger.existing(request.link, call(port.bags))
+            if request.source == "vendor" then
+                local price = request.vendor or call(port.vendor, request.link) or request.quote.item.value
+                request.vendorPayout = price and price * (request.quantity or 1)
+            end
         end
         request.cash = cash
         request.expires = math.min(port.clock() + 15, request.quote and request.quote.expires or math.huge)
