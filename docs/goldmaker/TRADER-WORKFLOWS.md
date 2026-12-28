@@ -114,6 +114,13 @@ Use the same order in chat. Keep Suffix, Dip Watch and material turnover indepen
 - Recheck before buying and show the exact quoted total. Only **Confirm Buy** can spend funds.
 - Keep projected gains separate from receipts. Compare actual merchant receipts less purchases per minute at equal starting cash.
 
+### Checks that must hold when the market moves
+
+- Only rank gear the buyer can check. A four-item search row costing 101c may look profitable, but the gear purchase API here verifies one item. Exclude the row. Materials use their own quantity and quote.
+- If a player buys from a first scan and presses **Stop**, discard the unfinished market. Keep **Check again** and any complete item checks until the auction house closes. Label those results **Checked stock**. They cannot establish daily lows, cross-market prices or the rest of the market.
+- A 251-price response takes two frames to read. If the server reports a different total quantity between frames, leave the previous rows alone and ask for a new check. The number of prices can stay the same.
+- If the purse changes during **Check again**, keep following the requested item. A manual selection takes precedence. A failed check must not affect a later selection.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.
