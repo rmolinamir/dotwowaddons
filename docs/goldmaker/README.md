@@ -73,7 +73,14 @@ A buyer might never pay 80c. Check fees, travel time, stock and local demand bef
 4. Wait for the server. If the result is unclear, check the auction house and mailbox before trying again. Goldmaker never retries a purchase automatically.
 5. After a failed gear purchase, Goldmaker can check the original listing again. A complete, matching search that proves the offer is gone removes it. Incomplete results, a timeout or insufficient funds leave the offer unverified. An equivalent listing needs a new review.
 
-![Reviewing a simulated buyout in UIForever](uiforever-buy.png)
+On **Suffix** and gear in **Dip Watch**, compare **Gain if sold** with **Vendor gain**.
+In the simulation below, selling the boots to a merchant earns 62s. Selling them at the TSM base estimate earns 76s 40c after the cut.
+The extra 14s 40c requires a buyer. One expired listing costs 13s 50c in this example.
+
+![Reviewing a simulated gear purchase with two possible exits in UIForever](uiforever-buy-plan.png)
+
+If an earlier 24-hour listing of that roll resolved, the review shows its deposit and any cash shortfall.
+The actual deposit depends on the item in your bags. Keep enough cash to post it.
 
 **Bought** and **Spent** count confirmed units and spending this session. The cash percentage compares the selected buyout to your available gold. For materials the row is priced per unit. Review the full quantity in the confirmation window.
 
@@ -109,9 +116,22 @@ The boots below cost 30s. TSM’s base price is 1g 12s, but another copy costs 8
 3. Click **Post** on the selected row. Verify the quantity, total, deposit and remaining funds, then click **Confirm Post**. Blizzard may require a second confirmation. A deposit ties up cash and is lost if the auction expires or you cancel it.
 4. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
 
-![Simulated bag listings and posting controls](uiforever-post.png)
+![Simulated bag listings with the original purchase plan and a minimum profitable price](uiforever-plan.png)
 
-Purchase costs are matched by character, market, variant and quantity in purchase order. Identical copies can be ambiguous. A dash means the cost is unknown. The panel's suggested profit uses the suggested price. The confirmation uses the edited price. Check **My sales** for known sales and tracked deposits.
+**Buy plan** uses the price you reviewed for this roll. The last line shows its source and age.
+After 24 hours it stays visible for comparison. Goldmaker needs another price source or a price you enter.
+A recent exact sale median takes priority. A cheaper scanned copy can lower the suggestion.
+
+**Paid** covers the whole lot. **Min for profit each** includes the auction cut, lost deposits and known cancellation fees.
+A red **Gain if sold** warns you about a loss at the suggested price.
+Edit the unit price on the left. Check the result for your edited price in the confirmation.
+
+![UIForever posting confirmation with deposit, estimated gain and vendor payout](uiforever-post-plan.png)
+
+Goldmaker matches whole lots by character, market, variant and quantity in purchase order.
+It excludes matching items already visible in your bags at purchase. Identical new copies can still be ambiguous.
+A dash means a value is unknown. After a partial stack sale, the original cost cannot safely transfer to the rest.
+Check **My sales** for known sales and tracked charges.
 
 ### Reviewing one item
 
@@ -240,7 +260,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker markets [link]` | Shift-click the item to compare faction and neutral asks. |
 | `/goldmaker merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
-| `/goldmaker ledger` | Show session spending and tracked posting totals. |
+| `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
 | `/goldmaker scan` | Request one full scan at the auction house. |
 | `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
 | `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
