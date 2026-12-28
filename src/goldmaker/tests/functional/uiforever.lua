@@ -179,9 +179,7 @@ local fake = {
     character = function()
         return "sample"
     end,
-    cash = function()
-        return 900000
-    end,
+    cash = GetMoney,
     ready = function()
         return true
     end,

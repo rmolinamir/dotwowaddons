@@ -144,6 +144,18 @@ A high regional price can coexist with many cheaper listings. Show the marginal 
 - With 20 units at 25c, buying four costs 1s. Sixteen units remain at 25c. Matching them loses 5c. The first profitable price is 27c each. Buying all 20 and matching the next 31c ask yields 89c if sold.
 - A price level cannot prove demand. Keep regional data separate. Leave neutral fees and missing prices unknown. Show cash left for deposits. Preserve the option to buy for personal use.
 
+### When the last competing price changes
+
+The first batch can show 20 cloth at 25c and the next level at 31c. One more unit at 25c reverses the result.
+A 20-unit order now leaves a competitor at 25c. Matching it loses 25c after the cut.
+
+- Mark estimates from a partial scan as provisional. A complete targeted check can settle the observed stock for that item while the rest of the scan continues.
+- If the scanner has already replaced the selected row, refresh it before requesting a quote. Let the player review the changed figures and click **Buy** again.
+- If no reliable comparison remains at review time, say so in the confirmation window. Someone who wants the materials for another use can still choose to buy.
+- If a later check fails, keep the cached price visible with a warning until a new check or scan verifies it. Stopping a scan must never turn an unverified comparison into a verified one.
+- If a newer scan changes a suggestion while **Post** is open, refresh the estimate. Preserve a price the player typed for the same stack. Detect a change before opening a review.
+- Carry a complete check into **Post** on the same visit. At 25c per unit, a four-unit stack bought for 1s loses 5c. A regional 45c reference cannot override that competition.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.

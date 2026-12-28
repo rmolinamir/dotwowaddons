@@ -1,4 +1,5 @@
 local addon = {}
+assert(loadfile("src/goldmaker/src/Valuation/Posting.lua"))("goldmaker", addon)
 assert(loadfile("src/goldmaker/src/Valuation/Materials.lua"))("goldmaker", addon)
 
 describe("commodity depth", function()
@@ -42,5 +43,103 @@ describe("the 33% shortcut", function()
         expect(addon.shareQuantity(item, 24)).toBe(0)
         expect(addon.shareQuantity(item, nil)).toBeNil()
         expect(addon.shareQuantity({ cost = 1, available = 5000000 }, 6000000)).toBe(999999)
+    end)
+end)
+
+describe("reselling a material against the remaining supply", function()
+    local cloth
+    beforeEach(function()
+        cloth = {
+            commodity = 2589,
+            cost = 25,
+            available = 20,
+            levels = { { price = 25, units = 20 }, { price = 31, units = 8 } },
+        }
+    end)
+
+    it("matches the remaining low even when the regional estimate is higher", function()
+        cloth.net = 50
+        local resale = addon.materialResale(cloth, 4, "Horde")
+        expect(resale.ask).toBe(25)
+        expect(resale.remaining).toBe(16)
+        expect(resale.gain).toBe(-5)
+        expect(resale.minimum).toBe(27)
+        expect(resale.below).toBe(16)
+        expect(resale.lowerBound).toBe(false)
+        expect(cloth.levels[1].units).toBe(20)
+    end)
+
+    it("matches the next ask after buying the low and rounds the cut on the whole order", function()
+        local resale = addon.materialResale(cloth, 20, "Alliance")
+        expect(resale.ask).toBe(31)
+        expect(resale.remaining).toBe(8)
+        expect(resale.gain).toBe(89)
+        expect(resale.minimum).toBe(27)
+        expect(resale.below).toBe(0)
+    end)
+
+    it("counts all remaining units strictly below the first profitable price", function()
+        cloth.levels[2] = { price = 26, units = 4 }
+        cloth.levels[3] = { price = 27, units = 10 }
+        local resale = addon.materialResale(cloth, 4, "Horde")
+        expect(resale.remaining).toBe(16)
+        expect(resale.below).toBe(20)
+        expect(resale.lowerBound).toBe(false)
+    end)
+
+    it("marks a lower bound only if another distinct price could fit below the minimum", function()
+        local ore = {
+            commodity = 2770,
+            cost = 100,
+            available = 2,
+            levels = { { price = 100, units = 2 }, { price = 101, units = 5 }, { price = 102, units = 3 } },
+        }
+        local resale = addon.materialResale(ore, 2, "Horde")
+        expect(resale.minimum).toBe(106)
+        expect(resale.below).toBe(8)
+        expect(resale.lowerBound).toBe(true)
+        ore.levels[3].price = 105
+        expect(addon.materialResale(ore, 2, "Horde").lowerBound).toBe(false)
+    end)
+
+    it("marks even a short ladder as provisional during a live scan", function()
+        local resale = addon.materialResale(cloth, 4, "Horde", true)
+        expect(resale.below).toBe(16)
+        expect(resale.lowerBound).toBe(true)
+    end)
+
+    it("keeps the known minimum without inventing a resale when no ask remains", function()
+        cloth.levels[2] = nil
+        local resale = addon.materialResale(cloth, 20, "Horde")
+        expect(resale.ask).toBeNil()
+        expect(resale.remaining).toBeNil()
+        expect(resale.gain).toBeNil()
+        expect(resale.minimum).toBe(27)
+        expect(resale.below).toBe(0)
+    end)
+
+    it("shows observed neutral competition without guessing its cut", function()
+        local resale = addon.materialResale(cloth, 4, "Neutral")
+        expect(resale.ask).toBe(25)
+        expect(resale.remaining).toBe(16)
+        expect(resale.gain).toBeNil()
+        expect(resale.minimum).toBeNil()
+        expect(resale.below).toBeNil()
+        expect(resale.lowerBound).toBeNil()
+    end)
+
+    it("rejects invalid quantities and purchases that span two price levels", function()
+        for _, quantity in ipairs({ 0, -1, 1.5, "1", 21 }) do
+            expect(addon.materialResale(cloth, quantity, "Horde")).toBeNil()
+        end
+        expect(addon.materialResale(cloth, nil, "Horde")).toBeNil()
+    end)
+
+    it("does not price gear, vendor offers or a stale material row", function()
+        local vendor = { commodity = 2589, cost = 25, available = 20, margin = 2 }
+        expect(addon.materialResale(vendor, 1, "Horde")).toBeNil()
+        expect(addon.materialResale({ levels = cloth.levels }, 1, "Horde")).toBeNil()
+        cloth.levels[1].units = 4
+        expect(addon.materialResale(cloth, 1, "Horde", true)).toBeNil()
     end)
 end)

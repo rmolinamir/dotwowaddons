@@ -17,7 +17,7 @@ local function build(parent)
     local rail = W.box(f, 8, 44, 164, 442)
     local detail = W.box(f, 178, 44, 614, 109)
     local list = W.box(f, 178, 159, 614, 280)
-    local details = addon.buildDetails(detail, rail)
+    local details, showResale = addon.buildDetails(detail, rail)
     local status = W.text(f, 184, 448, 275)
     local page = W.text(list, 314, 252, 154)
     local rows, tabs = nil, {}
@@ -81,11 +81,12 @@ local function build(parent)
             count = tonumber(quantity:GetText()) or 0
         end
         local chosen = state.selected
-        local showOrder = chosen
-            and chosen.commodity
-            and (state.mode == "materials" or state.mode == "vendor")
+        local showOrder = chosen and chosen.commodity and state:showsCommodities()
         orderPreview:SetShown(showOrder or false)
         if showOrder then
+            if state.mode ~= "vendor" then
+                showResale(chosen, count)
+            end
             orderPreview:SetText(
                 addon.orderText(chosen, count, cash, W.money, state.mode == "vendor" and W.gain)
             )
@@ -144,7 +145,7 @@ local function build(parent)
         end
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
-    local function render()
+    local function render(keepPrice)
         local materials = state.mode == "materials"
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
@@ -170,7 +171,7 @@ local function build(parent)
         compare:SetText(state.compareID and "Back to list" or "Compare")
         postControls:SetShown(post)
         if post then
-            postControls:display(state.selected)
+            postControls:display(state.selected, keepPrice)
         end
         local selected = state.selected
         if
@@ -187,9 +188,10 @@ local function build(parent)
         local batch = vendor and addon.vendorBatch(selected, addon.trading:cash())
         maxAffordable:SetShown(vendor and true or false)
         maxAffordable:SetEnabled(batch and batch.units > 0 or false)
-        shareButton:SetShown(materials and selected ~= nil)
+        local share = (materials or state.mode == "dip") and selected and selected.commodity
+        shareButton:SetShown(share and true or false)
         shareButton:SetEnabled(
-            materials and selected and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
+            share and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
         )
         useDay:SetShown(materials and selected ~= nil)
         useDay:SetEnabled(limit and limit > 0 or false)
@@ -243,7 +245,7 @@ local function build(parent)
         end
         budgetChanged = nil
         state:refresh(mode, keep)
-        render()
+        render(keep and state.pinned)
     end
     -- Leave the portrait clear. Keep each action in the same position as
     -- players switch views, including while the scan counters change.
@@ -296,6 +298,10 @@ local function build(parent)
         end
         state.pinned = true
         if mode == "post" then
+            if state:postChanged(item) then
+                trade.message = "Market changed. Review and click Post again."
+                return f:Refresh(mode, true)
+            end
             return trade:post(item, state.duration, postControls:price())
         end
         if mode == "cancel" then
@@ -303,6 +309,9 @@ local function build(parent)
         end
         trade.message = nil
         if item.commodity then
+            if addon.scan:refreshChangedStock(item, mode) then
+                return
+            end
             return trade:quote(item, tonumber(quantity:GetText()), mode)
         end
         local checked = addon.scan:takeQuote(item)
@@ -532,15 +541,24 @@ function addon.scanChanged(refresh)
         state.recheck = nil
     end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
+        local scan = addon.scan
+        local data = scan.preview or scan.data
+        if state.mode == "post" then
+            activeScan = data and data.comparisons
+            -- A failed stock check can change the evidence without a new price.
+            local passive = not refresh or refresh == "batch"
+            if passive and not state:postPricesChanged() then
+                return panel:ScanStatus()
+            end
+            return panel:Refresh("post", true)
+        end
         if refresh then
             if refresh == "stopped" then
                 activeScan = nil
             end
-            local scan = addon.scan
             if refresh == "removed" then
                 addon.trading.message = nil
             end
-            local data = scan.preview or scan.data
             local mode = state.mode
             local keep = true
             if refresh == "batch" or refresh == "complete" then
@@ -550,11 +568,11 @@ function addon.scanChanged(refresh)
                 if data.comparisons ~= activeScan then
                     activeScan = data.comparisons
                     keep = false
-                    if mode == "sales" or mode == "post" or mode == "cancel" then
+                    if mode == "sales" or mode == "cancel" then
                         mode = "suffix"
                     end
                 end
-                if keep and (mode == "sales" or mode == "post" or mode == "cancel") then
+                if keep and (mode == "sales" or mode == "cancel") then
                     return panel:ScanStatus()
                 end
             end
@@ -588,7 +606,7 @@ end
 
 -- Avoid changing a reviewed order if a money event arrives during a trade.
 function addon.refreshBudget()
-    if not panel or not panel:IsShown() or (state.mode ~= "vendor" and state.mode ~= "materials") then
+    if not panel or not panel:IsShown() or not (state:showsCommodities() or state.mode == "post") then
         return
     end
     if addon.trading.pending or panel.dialog:IsShown() then
