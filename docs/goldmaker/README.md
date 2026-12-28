@@ -89,12 +89,20 @@ The actual deposit depends on the item in your bags. Keep enough cash to post it
 1. Open **Full Scan → Materials**. You can use this tab without TSM. Type part of a name or the exact item ID to narrow the list. Clear the field to see all materials.
 2. Select an item. **Unit** is the lowest scanned price per unit. **At low** is the number offered at that price across eligible stacks. The top panel shows up to three price levels. Each count applies to that price alone.
 3. Check **Sold 7d**. This is the number of units Goldmaker confirmed sold from your posts on this character in this market during the previous seven complete UTC days. A dash means there is no usable evidence. The list puts your highest tracked volume first.
-4. Enter a quantity or click **Use 1 day**. This fills in one seventh of tracked sales, rounded down and limited by available cash and units at the lowest price. It cannot buy anything. If you sold fewer than seven units, choose a quantity manually. Check existing stock and set aside cash for deposits.
-5. Click **Buy** to request an exact live quote. Check the total, then choose **Back** or **Confirm Buy**. The higher price levels are for comparison. Goldmaker will not silently buy the rest of your order at a higher price.
+4. Click **Check** to request current stock for the selected item. A complete response updates Materials, Vendor and Dip Watch together. Wait for the item name and quantity. If the response is incomplete or the auction house is busy, check again.
+5. Enter a quantity. **Use 1 day** rounds one seventh of tracked sales down. **33%** rounds 33% of the stock at the lowest price up to whole units. Both shortcuts stop at your cash and the first price level. Review the total and the units that would remain. Leave cash for deposits.
+6. Click **Buy** for a live quote. Check the item, quantity and total. Choose **Back** or **Confirm Buy**. Higher levels are for comparison only.
+7. After purchase, the old stock disappears. Use **Check again** under the last purchased item to find out what remains. This also works with an empty list. Recheck the selection before buying.
 
 ![Materials tab with a simulated Linen Cloth order](uiforever-materials.png)
 
-In this example, 35 tracked units over seven days gives five units for one day. At 25 copper each the order costs 1 silver 25 copper. The 20 units at 31 copper are a separate offer. TSM’s regional daily volume describes an average auction house in your region. It cannot predict your own sales.
+Here, **33%** selects seven of the 20 units at 25c. That costs 1s 75c and leaves 13 at that price if no one else trades.
+**Use 1 day** would choose five units based on the 35 sold in seven days. The 20 units at 31 copper are a separate offer. TSM’s regional daily volume describes an average auction house in your region. It cannot predict your own sales.
+
+In a second simulation, you buy five of 20 units and the next check finds only 12 left at 25c.
+Other players can trade while you shop. Goldmaker waits for fresh stock instead of subtracting your order from the scan.
+
+![Checking stock again after buying Linen Cloth in UIForever](uiforever-restock.png)
 
 The after-cut TSM estimate assumes a sale at the base market value and excludes lost deposits. Materials includes unprofitable items. A quantity estimate measures past activity and affordability only. Read the [calculation and coverage limits](PRICING.md#commodity-depth-and-turnover).
 
@@ -262,6 +270,8 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
 | `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
 | `/goldmaker scan` | Request one full scan at the auction house. |
+| `/goldmaker check materials 1` | Request current supply for the first material in scan order. Run `/goldmaker status` to check the result. |
+| `/goldmaker check again` | Recheck the last purchased material while this auction house is open. |
 | `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
 | `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
 | `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |

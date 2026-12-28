@@ -105,4 +105,13 @@ Local volume requires a matched Goldmaker listing and a sold row with the same a
 
 The one-day quantity is the smallest of the weekly count divided by seven, cash divided by the lowest unit price, supply at that price and the six-digit input limit. Round down. Missing cash or history disables the shortcut. A player can set a smaller or larger quantity manually within the available cash and cheapest supply. The shortcut does not know about inventory, outstanding orders or the next deposit.
 
+The percentage shortcut uses ceil(units at the low × 33 / 100), capped by cash, supply and the six-digit field.
+For 20 units at 25c, the shortcut selects seven. You would spend 1s 75c and leave 13 at the low if no other orders intervened.
+A manual quantity can exceed the wallet or supply. Correct it before requesting a quote.
+
+A stock check reads the complete response for one item ID. Skip units owned by this player.
+When account ownership is mixed and the available quantity cannot be determined, keep supply unverified.
+After a purchase, invalidate all three queues for the item. A later row from an older scan cannot restore purchased supply.
+A stock check cannot authorize a purchase. Only the separate live quote can do that.
+
 The optional TSM adapter asks for `100 * dbregionsoldperday` and divides by 100 to retain two decimal places. [TSM defines this as units sold per auction house per day across a region](https://support.tradeskillmaster.com/custom-strings/which-value-sources-can-i-use-and-what-do-they-mean). This differs from the fraction of posted auctions that sell. Neither regional figure affects the one-day quantity. The price comparison uses 95% of DBMarket rounded down in copper. Neutral auction houses omit that comparison.

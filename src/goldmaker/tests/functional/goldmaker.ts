@@ -34,6 +34,7 @@ const controls = {
   materials: [558, 25],
   materialSearch: [85, 172],
   oneDay: [90, 269],
+  share: [129, 236],
   disenchant: [637, 25],
   post: [705, 25],
   cancel: [762, 25],

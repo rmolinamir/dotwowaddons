@@ -3,6 +3,24 @@ import { describe, expect, it } from "vitest";
 import { scanMarket } from "./fixtures.ts";
 
 describe("material prices", () => {
+  it("previews a rounded-up share without requesting a purchase", async () => {
+    const panel = await scanMarket();
+
+    await panel.click("materials");
+    await panel.click("share");
+
+    const preview = await panel.read();
+
+    expect(preview).toContain("13 left at low");
+    expect(preview).toContain("Bought 0");
+    expect(preview).not.toContain("Confirm Buy");
+
+    await panel.capture("share");
+    await panel.click("action");
+
+    expect(await panel.read()).toContain("Quantity 7 at");
+  });
+
   it("filters the price ladder by exact item ID", async () => {
     const scanned = await scanMarket();
 
@@ -44,6 +62,8 @@ describe("material purchases", () => {
     expect(fresh).toMatch(/12 at 25.*20 at 31/);
     expect(fresh).toContain("Bought 5");
     expect(fresh).not.toContain("Confirm Buy");
+
+    await scanned.capture("restock");
   });
 
   it("buys one day of local sales only after confirmation", async () => {

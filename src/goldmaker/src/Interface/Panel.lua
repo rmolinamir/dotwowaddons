@@ -51,7 +51,10 @@ local function build(parent)
     local postCap = limit("Resale cap   g / s / c", 78)
     field("minROI", "Min profit (%)", 122)
     field("minSales", "Min sales", 166)
-    local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
+    local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls
+    local quantity, quantityLabel, shareButton
+    local orderPreview = W.text(rail, 10, 247, 144)
+    orderPreview:SetWordWrap(true)
     local rollToggle, compare, findRoll, findLabel, order, rateKey
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
@@ -76,6 +79,11 @@ local function build(parent)
         local count = 1
         if offers and state.selected and state.selected.commodity then
             count = tonumber(quantity:GetText()) or 0
+        end
+        local material = state.mode == "materials" and state.selected
+        orderPreview:SetShown(material ~= nil and material ~= false)
+        if material then
+            orderPreview:SetText(addon.orderText(material, count, cash, W.money))
         end
         local share = cash
             and cash > 0
@@ -164,6 +172,10 @@ local function build(parent)
         search:SetShown(materials)
         searchLabel:SetShown(materials)
         local limit = materials and selected and addon.dayQuantity(selected, addon.trading:cash())
+        shareButton:SetShown(materials and selected ~= nil)
+        shareButton:SetEnabled(
+            materials and selected and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
+        )
         useDay:SetShown(materials and selected ~= nil)
         useDay:SetEnabled(limit and limit > 0 or false)
         useDay:SetText(limit and ("Use 1 day: " .. limit) or "No daily data")
@@ -364,7 +376,7 @@ local function build(parent)
     end)
     quantityLabel = W.text(rail, 10, 160, 144, "GameFontNormal")
     quantityLabel:SetText("Quantity")
-    quantity = W.number(rail, 10, 180, 144, 6)
+    quantity = W.number(rail, 10, 180, 75, 6)
     quantity:SetText("1")
     quantity:SetScript("OnTextChanged", function(_, userInput)
         if userInput then
@@ -390,12 +402,19 @@ local function build(parent)
             render()
         end
     end)
-    useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
+    local function fillQuantity(calculate)
         local item = state.selected
-        local count = item and addon.dayQuantity(item, addon.trading:cash())
+        local count = item and calculate(item, addon.trading:cash())
         if count and count > 0 then
+            state.pinned, state.recheck = true, nil
             quantity:SetText(tostring(count))
         end
+    end
+    shareButton = W.button(rail, 89, 180, 65, "33%", function()
+        fillQuantity(addon.shareQuantity)
+    end)
+    useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
+        fillQuantity(addon.dayQuantity)
     end)
     local nextOrigin = {
         all = "suffix",
