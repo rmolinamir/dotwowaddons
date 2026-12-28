@@ -78,6 +78,33 @@ describe("finding a first suffix deal", function()
 end)
 
 describe("reviewing a refreshed material", function()
+    it("waits for fresh stock even when a larger budget puts the old offer first", function()
+        local state = addon.newPanelState()
+        local cash = 24
+        addon.trading.cash = function()
+            return cash
+        end
+        local cached = { key = "2835", commodity = 2835, cost = 5, margin = 2, available = 20 }
+        local boots = { key = "boots", cost = 20, margin = 10 }
+        addon.scan.show = true
+        addon.scan.data = { vendor = { cached, boots }, count = 2 }
+        state:refresh("vendor")
+        expect(state.selected).toBe(boots)
+
+        state.recheck = cached.commodity
+        addon.scan.checking = true
+        cash = 100
+        state:refresh(nil, true)
+        expect(state.items[1]).toBe(cached)
+        expect(state.selected).toBe(boots)
+
+        local fresh = { key = "2835", commodity = 2835, cost = 6, margin = 1, available = 4 }
+        addon.scan.data.vendor[1] = fresh
+        addon.scan.checking = false
+        state:refresh(nil, true)
+        expect(state.selected).toBe(fresh)
+    end)
+
     it("follows the selected commodity when the checked price changes its position", function()
         local state = addon.newPanelState()
         local stone = { key = "2835", commodity = 2835, cost = 5 }

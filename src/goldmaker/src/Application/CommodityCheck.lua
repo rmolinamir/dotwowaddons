@@ -55,6 +55,14 @@ function addon.newCommodityCheck(api, item, now)
             end
             return nil, "Partial stock. Waiting...", true
         end
+        -- A sale can change supply between frames without removing a price level.
+        self.initialUnits = nil
+        if total > rowsPerFrame and api.quantity then
+            self.initialUnits = api.quantity()
+            if not count(self.initialUnits) then
+                return nil, incomplete
+            end
+        end
         self.more, self.levels, self.index, self.total = nil, {}, 1, total
         return self:tick()
     end
@@ -85,7 +93,11 @@ function addon.newCommodityCheck(api, item, now)
         if self.index <= self.total then
             return nil, nil, true
         end
-        if api.full() ~= true or api.count() ~= self.total then
+        if
+            api.full() ~= true
+            or api.count() ~= self.total
+            or (self.initialUnits and api.quantity() ~= self.initialUnits)
+        then
             return nil, incomplete
         end
         return self.levels

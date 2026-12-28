@@ -124,7 +124,7 @@ it("keeps a sale tied to the original selection during a search update", functio
 end)
 
 describe("checking the last material purchase", function()
-    local scan, stone, wool, quoted
+    local scan, stone, linen, wool, quoted
     local function material(id, name)
         return {
             key = tostring(id),
@@ -141,10 +141,11 @@ describe("checking the last material purchase", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         scan = addon.scan
         stone, wool = material(2835, "Rough Stone"), material(2592, "Wool Cloth")
+        linen = material(2589, "Linen Cloth")
         scan.lastCommodity = { link = stone.link, commodity = stone.commodity, cost = 5 }
         scan.show = true
         scan.data = {
-            materials = { material(2589, "Linen Cloth"), wool },
+            materials = { linen, wool },
             vendor = {},
             suffix = {},
             count = 2,
@@ -177,12 +178,39 @@ describe("checking the last material purchase", function()
         expect(quoted).toBe(stone)
     end)
 
+    it("keeps following the requested material through a balance update", function()
+        frame:OnEvent("PLAYER_MONEY")
+        finishCheck()
+        click("Buy")
+        expect(quoted).toBe(stone)
+    end)
+
     it("keeps a new selection made while the stock check was pending", function()
+        frame:OnEvent("PLAYER_MONEY")
         local row = find(wool.link).parent
         row.scripts.OnClick(row)
         finishCheck()
         click("Buy")
         expect(quoted).toBe(wool)
+    end)
+
+    it("stops following the purchase when the player changes views", function()
+        frame:OnEvent("PLAYER_MONEY")
+        click("Dip Watch")
+        click("Materials")
+        finishCheck()
+        click("Buy")
+        expect(quoted).toBe(linen)
+    end)
+
+    it("does not redirect a later stock update after a failed check", function()
+        frame:OnEvent("PLAYER_MONEY")
+        scan.checking = false
+        scan.message = "Check timed out. Retry."
+        addon.scanChanged()
+        finishCheck()
+        click("Buy")
+        expect(quoted).toBe(linen)
     end)
 end)
 

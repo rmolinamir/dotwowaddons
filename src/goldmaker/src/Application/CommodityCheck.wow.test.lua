@@ -289,7 +289,8 @@ describe("confirming a live commodity search", function()
         expectQueues(6)
     end)
 
-    it("waits for every row, including results read in another frame", function()
+    it("waits for every row across frames when the total quantity API is missing", function()
+        C_AuctionHouse.GetCommoditySearchResultsQuantity = nil
         stock = {}
         for i = 1, 251 do
             stock[i] = live(5, 1)
@@ -299,6 +300,30 @@ describe("confirming a live commodity search", function()
         expectQueues(6)
         scan:tick()
         expectQueues(251)
+    end)
+
+    it("rejects a changed quantity across 251 prices and accepts a fresh manual check", function()
+        stock = { live(5, 100) }
+        for price = 6, 255 do
+            stock[#stock + 1] = live(price, 1)
+        end
+        scan:check(old)
+        update()
+        expect(scan.checking).toBeTruthy()
+
+        stock[1].quantity = 1
+        scan:tick()
+        expectQueues(6)
+        expect(scan.data.materials[1]).toBe(old)
+        expect(scan:status()).toContain("Incomplete")
+        expect(scan.busy).toBeFalsy()
+
+        clock = clock + 1
+        scan:check(old)
+        update()
+        scan:tick()
+        expect(searches).toBe(2)
+        expectQueues(1)
     end)
 
     it("leaves stock unknown when the client cannot check it", function()
