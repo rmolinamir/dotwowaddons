@@ -77,10 +77,9 @@ it("checks fresh stock after collecting the purchase and selling it to a merchan
   await panel.capture("vendor-reopen");
   await panel.click("checkAgain");
 
-  await expect.poll(panel.read).toContain("Checked stock");
-
   const fresh = await panel.read();
 
+  expect(fresh).toContain("Checked stock");
   expect(fresh).toContain("Max 11 units");
   expect(fresh).toContain("Spend 66");
   expect(fresh).toMatch(/Gain[^~]*\+11/);
