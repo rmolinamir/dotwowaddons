@@ -60,6 +60,24 @@ The blade would earn 10c. The axe costs 1s 1c and stays below both because you h
 A changed price or quantity resets your entry. A cash change updates the ranking and keeps a quantity you chose.
 If the balance is unavailable, **Max affordable** is disabled. No shortcut submits a trade.
 
+### Check again after a merchant trip
+
+After buying a material in **Vendor**, collect your mail and sell the items to a merchant.
+Return to the same auction house with the same character and open **Goldmaker → Vendor**.
+During this session, **Check again** remembers the material even while **Full Scan** is on cooldown.
+You can also use `/goldmaker check again`. A UI reload clears the shortcut.
+
+![UIForever after a merchant trip, before requesting stock](uiforever-vendor-reopen.png)
+
+Click **Check again**. Wait for the item name and the new quantity.
+In this example the seller now asks 6c and only 11 stones remain. The new order costs 66c and would earn 11c at a merchant.
+Read the new terms before selecting **Max affordable**. Each purchase needs a new confirmation.
+
+![UIForever after the fresh response with eleven stones at six copper](uiforever-vendor-return.png)
+
+If Vendor stays empty, read the message beside **Check again**. The item can sell out or cost more than the merchant pays.
+**Materials** also shows stock that has no merchant profit. A partial response needs another check.
+
 ## Check merchant resale
 
 1. Run **Full Scan** at your faction auction house. Wait for the scan to finish.
@@ -294,7 +312,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
 | `/goldmaker scan` | Request one full scan at the auction house. |
 | `/goldmaker check materials 1` | Request current supply for the first material in scan order. Run `/goldmaker status` to check the result. |
-| `/goldmaker check again` | Recheck the last purchased material while this auction house is open. |
+| `/goldmaker check again` | Recheck the last material bought on this visit. A Vendor material also works on a return trip in this session. |
 | `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
 | `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
 | `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |

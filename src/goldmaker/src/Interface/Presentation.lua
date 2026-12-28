@@ -59,6 +59,12 @@ local function rankedRows(items, mode, order)
     return ranked
 end
 
+function addon.lastMaterial()
+    if addon.house then
+        return addon.scan.lastCommodity or addon.trading:lastVendorMaterial()
+    end
+end
+
 function addon.resultsLabel()
     local scan = addon.scan
     if not scan.preview and scan.stock then

@@ -166,6 +166,7 @@ export async function openGoldmaker(page: Page) {
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
+    sellStoneAndReturn: () => lua("GoldmakerSellStoneAndReturn()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: async () => {
       await click("goldmaker");
