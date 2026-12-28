@@ -26,8 +26,49 @@ function addon.levelText(item, money, separator)
     return table.concat(text, separator)
 end
 
+-- A live ranking merges changed rows while the comparator stays the same.
+-- Capture a single balance per sort, even if the player spends gold mid-scan.
+local lastCash, vendorOrder
+local function resultOrder(mode, byDemand)
+    if mode == "suffix" then
+        return byDemand and addon.rankDemand or addon.rank
+    end
+    if mode == "vendor" then
+        local cash = addon.trading:cash()
+        if cash == nil then
+            return addon.rank
+        end
+        if cash ~= lastCash then
+            lastCash, vendorOrder = cash, addon.vendorOrder(cash)
+        end
+        return vendorOrder
+    end
+end
+
+local function rankedRows(items, mode, order)
+    if mode ~= "vendor" then
+        return items
+    end
+    -- Checks can replace a completed row in place. Sort a fresh view so a
+    -- chat command cannot change the list currently displayed by the panel.
+    local ranked = {}
+    for i, item in ipairs(items) do
+        ranked[i] = item
+    end
+    table.sort(ranked, order)
+    return ranked
+end
+
+function addon.resultsLabel()
+    local scan = addon.scan
+    if not scan.preview and scan.stock then
+        return "Checked stock"
+    end
+    return "Scan results"
+end
+
 function addon.results(mode, byDemand)
-    local order = mode == "suffix" and (byDemand and addon.rankDemand or addon.rank) or nil
+    local order = resultOrder(mode, byDemand)
     local scan = addon.scan
     if scan and scan.show and scan.preview then
         local feed = scan.preview
@@ -39,12 +80,17 @@ function addon.results(mode, byDemand)
             live = true,
         }
     end
-    if scan and scan.show and scan.data then
+    if scan and scan.show and (scan.data or scan.stock) then
+        local data = scan.data or scan.stock
+        if scan.stock and not data[mode] then
+            return nil, "Only checked stock remains. Run Full Scan for gear."
+        end
+        local items = mode == "suffix" and scan:suffixRows(order) or rankedRows(data[mode] or {}, mode, order)
         return {
-            items = order and scan:suffixRows(order) or scan.data[mode] or {},
-            count = scan.data.count,
-            missing = scan.data.missing,
-            comparisons = scan.data.comparisons,
+            items = items,
+            count = scan.stock and #data.materials or data.count,
+            missing = data.missing or 0,
+            comparisons = data.comparisons,
         }
     end
     if mode == "materials" or mode == "dip" or mode == "destroy" then
@@ -57,6 +103,9 @@ function addon.results(mode, byDemand)
     local items = {}
     for i, offer in ipairs(snapshot.items) do
         items[i] = addon.present(offer)
+    end
+    if mode == "vendor" then
+        table.sort(items, order)
     end
     return {
         items = items,
@@ -185,13 +234,18 @@ function addon.planText(item, money)
     return table.concat(text, "   •   ")
 end
 
-function addon.orderText(item, count, cash, money)
+---@param count number
+---@param cash number?
+function addon.orderText(item, count, cash, money, gain)
     if count < 1 or count > item.available then
         return "Choose 1 to " .. item.available .. " at this price."
     end
     local total = item.cost * count
     if cash and total > cash then
         return "Short by " .. money(total - cash)
+    end
+    if gain then
+        return "Order " .. count .. "   " .. money(total) .. "\nGain " .. gain(item.margin * count)
     end
     return "Total " .. money(total) .. "\n" .. (item.available - count) .. " left at low"
 end

@@ -1,6 +1,16 @@
 local _, addon = ...
 local W = addon.widgets
 
+local function showVendorRow(row, item, cash)
+    local batch = addon.vendorBatch(item, cash)
+    local affordable = batch and batch.units > 0
+    row.price:SetText(W.money(item.cost))
+    row.profit:SetText(affordable and W.gain(batch.gain) or "—")
+    row.roi:SetText(batch and tostring(batch.units) or "—")
+    row.sales:SetText(item.roi and ("%.0f%%"):format(item.roi) or "—")
+    row.basis:SetText(affordable and W.money(batch.spend) or batch and "|cffff8070Low cash|r" or "—")
+end
+
 function addon.resultsList(list, state, render)
     local rows = {}
     local headings = {}
@@ -42,16 +52,18 @@ function addon.resultsList(list, state, render)
     end
 
     function rows:display()
+        local vendor = state.mode == "vendor"
+        local cash = vendor and addon.trading:cash()
         local materials = state.mode == "materials"
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
         local selected = state.selected
-        sold:SetText(state.byDemand and "Rate" or "Sales")
-        sold:SetShown(suffix)
-        source:SetText(state:showAll() and "Why" or "Based on")
-        source:SetShown(suffix)
+        sold:SetText(vendor and "ROI" or state.byDemand and "Rate" or "Sales")
+        sold:SetShown(suffix or vendor)
+        source:SetText(vendor and "Spend" or state:showAll() and "Why" or "Based on")
+        source:SetShown(suffix or vendor)
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
             or post and { "Item", "Paid", "Ask each", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
@@ -62,7 +74,7 @@ function addon.resultsList(list, state, render)
                 "Est. gain",
                 "ROI",
             }
-            or { "Item", "Buyout", "Profit", "ROI" }
+            or { "Item", "Buyout", "Max gain", "Units" }
         for i, label in ipairs(labels) do
             headings[i]:SetText(label)
         end
@@ -75,32 +87,36 @@ function addon.resultsList(list, state, render)
                 local id = tonumber(item.link:match("item:(%d+)"))
                 local icon = id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
                 row.icon:SetTexture(icon)
-                row.sales:SetText(
-                    suffix and (state.byDemand and addon.demandText(item, true) or tostring(item.sales)) or ""
-                )
                 row.name:SetText(item.link)
-                row.price:SetText(
-                    sales and (item.manual and "Manual" or "Auto") or W.money(post and item.paid or item.cost)
-                )
-                if cancel then
-                    row.price:SetText(W.money(item.value))
+                if vendor then
+                    showVendorRow(row, item, cash)
+                else
+                    row.sales:SetText(
+                        suffix and (state.byDemand and addon.demandText(item, true) or tostring(item.sales))
+                            or ""
+                    )
+                    row.price:SetText(
+                        sales and (item.manual and "Manual" or "Auto")
+                            or cancel and W.money(item.value)
+                            or W.money(post and item.paid or item.cost)
+                    )
+                    row.profit:SetText(
+                        materials and tostring(item.available)
+                            or cancel and W.money(item.cost)
+                            or (post or sales) and W.money(item.value)
+                            or W.gain(item.margin)
+                    )
+                    row.roi:SetText(
+                        materials and tostring(item.soldUnits or "—")
+                            or cancel and W.money(item.bid)
+                            or sales and (item.age .. "d")
+                            or item.roi and ("%.0f%%"):format(item.roi)
+                            or "—"
+                    )
+                    local reason = suffix and state:miss(item)
+                    local basis = suffix and addon.suffixEvidence(item) or ""
+                    row.basis:SetText(reason and "|cffff8070" .. reason .. "|r" or basis)
                 end
-                row.profit:SetText(
-                    materials and tostring(item.available)
-                        or cancel and W.money(item.cost)
-                        or (post or sales) and W.money(item.value)
-                        or W.gain(item.margin)
-                )
-                row.roi:SetText(
-                    materials and tostring(item.soldUnits or "—")
-                        or cancel and W.money(item.bid)
-                        or sales and (item.age .. "d")
-                        or item.roi and ("%.0f%%"):format(item.roi)
-                        or "—"
-                )
-                local reason = suffix and state:miss(item)
-                local basis = suffix and addon.suffixEvidence(item) or ""
-                row.basis:SetText(reason and "|cffff8070" .. reason .. "|r" or basis)
                 row.mark:SetShown(index <= state.matches and suffix)
                 row.bg:SetShown(item == selected)
             end

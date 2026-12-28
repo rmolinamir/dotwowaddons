@@ -1,6 +1,6 @@
 local _, addon = ...
 
-local function singleBuyout(row)
+function addon.singleBuyout(row)
     return row.itemLink
         and not row.containsOwnerItem
         and not row.containsAccountItem
@@ -22,7 +22,7 @@ local function competitor(rows, id, link)
     local key = addon.tradeKey(link)
     local lowest
     for _, other in ipairs(rows) do
-        if other.auctionID ~= id and singleBuyout(other) and addon.tradeKey(other.itemLink) == key then
+        if other.auctionID ~= id and addon.singleBuyout(other) and addon.tradeKey(other.itemLink) == key then
             lowest = math.min(lowest or other.buyoutAmount, other.buyoutAmount)
         end
     end
@@ -30,7 +30,7 @@ local function competitor(rows, id, link)
 end
 
 local function matches(row, item, variant)
-    if not singleBuyout(row) or row.buyoutAmount ~= item.cost then
+    if not addon.singleBuyout(row) or row.buyoutAmount ~= item.cost then
         return false
     end
     if variant then

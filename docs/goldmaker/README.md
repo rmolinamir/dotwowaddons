@@ -28,7 +28,7 @@ All screenshots in this guide use simulated data.
 
 ### Check the vendor queue during a scan
 
-**Vendor** lists buyouts below the merchant price, with the largest return first.
+**Vendor** lists buyouts below the merchant price. It puts the largest gain you can afford first.
 The tab counts let you spot a new deal without leaving **Suffix**. In this example, the boots cost 30s and sell to a merchant for 92s.
 That leaves **62s**. The last listing has yet to load.
 
@@ -36,6 +36,29 @@ That leaves **62s**. The last listing has yet to load.
 
 **Stop** discards unfinished scan results. A previous complete scan remains available. The server can still count the request toward its cooldown.
 A confirmed purchase or a verified missing listing stays removed.
+If you buy a material during your first scan and then stop, click **Check again** in **Materials**.
+**Checked stock** shows only individual checks. These results clear when you close the auction house or complete a new scan.
+
+### Start with one silver
+
+Choose **Vendor → Full Scan**. If you already have scan results, just click **Vendor**.
+You can start with no sales history or price add-ons.
+
+![A one-silver Vendor comparison in UIForever](uiforever-vendor-budget.png)
+
+In this example, a merchant pays 7c per stone and the auction house charges 5c.
+The 2c gain looks small. You can afford 20 stones, so **Max gain** is **40c**.
+The blade would earn 10c. The axe costs 1s 1c and stays below both because you have 1s.
+
+1. Choose an offer. The selected material shows the price and profit for **one unit**. Read **Spend** and **Max gain** for the whole affordable quantity.
+2. Click **Check** to refresh the stock. Enter a quantity or choose **Max affordable**. This can use all your cash. Choose fewer units to keep money for other deals.
+3. Click **Buy**. Compare the quoted cost with **Vendor payout** and **Projected gain**. Click **Back** to practice without spending gold.
+4. After **Confirm Buy** and a successful purchase, collect the items from your mailbox and sell them to a merchant. The projected gain becomes real only when you sell.
+
+![A simulated order for 20 Rough Stone at 5c each](uiforever-vendor-quote.png)
+
+A changed price or quantity resets your entry. A cash change updates the ranking and keeps a quantity you chose.
+If the balance is unavailable, **Max affordable** is disabled. No shortcut submits a trade.
 
 ## Check merchant resale
 
@@ -154,9 +177,9 @@ A Shift-click from your bags can also open Buy when Blizzard forwards the item n
 Return to **Goldmaker** to continue the scan. To review an individual search, open the item’s auctions on **Buy**, then choose **Last search** in Goldmaker.
 Leaving the tab closes an unconfirmed review. It does not reverse a purchase you already confirmed.
 
-![Vendor example with four sample listings in UIForever](uiforever-vendor.png)
+![Simulated scan comparing the boots and a wand](uiforever-vendor.png)
 
-In this example, the first wand costs 89 silver. A merchant pays 1 gold 25 silver, leaving **36 silver profit**. Verify the current price and merchant value before buying in your usual auction window.
+Verify the current price and merchant value before committing to a buyout.
 
 Other auction add-ons can change the tab order. If an add-on hides Blizzard’s auction window, look for **goldmaker** at the top center of your screen. The button opens a movable panel. If the window lacks tab support, look for the button in its title bar. You can also use `/goldmaker ui` to toggle the panel.
 
@@ -276,7 +299,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
 | `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
-| `/goldmaker` | Shows the best positive vendor profit in the active view. |
+| `/goldmaker` | Show the best affordable Vendor order, including quantity, total spend and projected merchant gain. |
 | `/goldmaker suffix demand` | Show up to five variants in sale-rate order. |
 | `/goldmaker check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
 | `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |

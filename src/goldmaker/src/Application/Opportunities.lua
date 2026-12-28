@@ -34,12 +34,7 @@ function addon.newOpportunities(sources)
     local function vendor(snapshot)
         local results = {}
         for index, row in ipairs(snapshot.rows) do
-            if
-                row.buyoutAmount
-                and row.buyoutAmount > 0
-                and not row.containsOwnerItem
-                and not row.containsAccountItem
-            then
+            if addon.singleBuyout(row) then
                 local price = sources.vendor(row.itemLink)
                 local gain = addon.vendorProfit(row, price)
                 if not price then

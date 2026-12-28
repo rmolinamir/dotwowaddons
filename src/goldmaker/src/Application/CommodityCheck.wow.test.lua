@@ -117,12 +117,64 @@ beforeEach(function()
             pages = pages + 1
         end,
     }
+end)
+
+local function completeFirstScan()
     startScan(1)
     scan:tick()
     old = scan.data.materials[1]
+end
+
+describe("stopping the first scan with a material purchase", function()
+    beforeEach(function()
+        startScan(251)
+        purchaseTwo()
+    end)
+
+    it("can check the purchase during the cooldown without publishing incomplete scan history", function()
+        scan:stop()
+        expect(scan:start()).toContain("cooldown")
+        run("check again", "Checking stock")
+        update()
+        expectQueues(4)
+        expect(scan.data).toBeNil()
+        expect(scan.latest).toBeNil()
+        expect(next(scan.markets)).toBeNil()
+        expect(addon.results("suffix")).toBeNil()
+        run("materials", "4 at 0g 0s 5c")
+        run("search", "Latest item search")
+        expect(addon.results("materials")).toBeNil()
+        run("results", "Checked stock")
+        expectQueues(4)
+    end)
+
+    it("keeps a completed check through Stop and forgets it at the next auction house", function()
+        scan:check(scan.lastCommodity)
+        update()
+        scan:stop()
+        expectQueues(4)
+        scan:close()
+        addon.house = "Neutral"
+        expect(scan.lastCommodity).toBeNil()
+        run("results", "No completed scan")
+        expect(addon.results("materials")).toBeNil()
+    end)
+
+    it("replaces the item checks with the next complete market", function()
+        scan:stop()
+        scan:check(scan.lastCommodity)
+        update()
+        expectQueues(4)
+        clock = clock + 901
+        completeFirstScan()
+        expectQueues(6)
+        run("results", "Scan results")
+    end)
 end)
 
 describe("checking stock after a partial purchase", function()
+    beforeEach(completeFirstScan)
+
     it("restores only the supply confirmed by a new item search during the scan cooldown", function()
         purchaseTwo()
         expectQueues(nil)
@@ -188,6 +240,8 @@ describe("checking stock after a partial purchase", function()
 end)
 
 describe("confirming a live commodity search", function()
+    beforeEach(completeFirstScan)
+
     it("uses only a complete response for the requested item", function()
         stock = {}
         scan:check(old)
@@ -289,7 +343,8 @@ describe("confirming a live commodity search", function()
         expectQueues(6)
     end)
 
-    it("waits for every row, including results read in another frame", function()
+    it("waits for every row across frames when the total quantity API is missing", function()
+        C_AuctionHouse.GetCommoditySearchResultsQuantity = nil
         stock = {}
         for i = 1, 251 do
             stock[i] = live(5, 1)
@@ -299,6 +354,30 @@ describe("confirming a live commodity search", function()
         expectQueues(6)
         scan:tick()
         expectQueues(251)
+    end)
+
+    it("rejects a changed quantity across 251 prices and accepts a fresh manual check", function()
+        stock = { live(5, 100) }
+        for price = 6, 255 do
+            stock[#stock + 1] = live(price, 1)
+        end
+        scan:check(old)
+        update()
+        expect(scan.checking).toBeTruthy()
+
+        stock[1].quantity = 1
+        scan:tick()
+        expectQueues(6)
+        expect(scan.data.materials[1]).toBe(old)
+        expect(scan:status()).toContain("Incomplete")
+        expect(scan.busy).toBeFalsy()
+
+        clock = clock + 1
+        scan:check(old)
+        update()
+        scan:tick()
+        expect(searches).toBe(2)
+        expectQueues(1)
     end)
 
     it("leaves stock unknown when the client cannot check it", function()

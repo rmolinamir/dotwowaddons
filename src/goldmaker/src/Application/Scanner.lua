@@ -18,9 +18,17 @@ function addon.newScanner(provider, changed, commodityProvider)
         return message
     end
 
+    function scan:hasMarket()
+        return self.preview ~= nil or self.data ~= nil
+    end
+
+    function scan:hasResults()
+        return self:hasMarket() or self.stock ~= nil
+    end
+
     function scan:stop()
         local refresh = self.preview and "stopped"
-        if job then
+        if job and not self.stock then
             self.show = job.previousView
         end
         job, pending, self.preview, self.checked, self.quote = nil, nil, nil, nil, nil
@@ -29,7 +37,7 @@ function addon.newScanner(provider, changed, commodityProvider)
     end
 
     function scan:close()
-        self.lastCommodity = nil
+        self.lastCommodity, self.stock = nil, nil
         job, pending, self.preview = nil, nil, nil
         self.checked, self.quote, self.checking, self.feedback = nil, nil, nil, nil
         self.busy, self.data, self.message, self.show = nil, nil, nil, nil
@@ -81,7 +89,7 @@ function addon.newScanner(provider, changed, commodityProvider)
     local function finish(snapshot)
         local data = snapshot:complete()
         addon.recordDips(addon.market(), data.dip, GetServerTime())
-        scan.data = data
+        scan.data, scan.stock = data, nil
         scan.latest = { asks = snapshot.asks, at = snapshot.start, house = snapshot.house }
         scan.markets[snapshot.house] = scan.latest
         job, scan.preview = nil, nil
@@ -189,9 +197,12 @@ function addon.newScanner(provider, changed, commodityProvider)
         if job then
             addon.replaceCommodity(job, item, offers)
         end
-        if scan.data then
-            addon.replaceCommodity(scan.data, item, offers)
+        -- A check can finish before the first scan, or after the player stops it.
+        -- Retain only targeted results until a complete market replaces them.
+        if not scan.data and not scan.stock then
+            scan.stock = { materials = {}, vendor = {}, dip = {}, prices = {} }
         end
+        addon.replaceCommodity(scan.data or scan.stock, item, offers)
         if scan.latest and scan.latest.house == addon.house then
             scan.latest.asks[tostring(item.commodity)] = offers.materials and offers.materials.cost
         end

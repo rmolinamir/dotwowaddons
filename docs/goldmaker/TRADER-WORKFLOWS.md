@@ -96,6 +96,31 @@ For 20 units at 25c, 33% gives seven units for 1s 75c and leaves 13. With 99c th
 The projection assumes no one else trades. Replace it with an unknown quantity on purchase until a fresh check succeeds.
 A shortcut cannot request a quote or spend gold. **Buy** requests a quote. **Confirm Buy** spends the reviewed total.
 
+### 5. What can I earn with the cash in my bags?
+
+The [first Vendor purchases](https://youtu.be/HNIcYHuO3I0?t=84) start with 1s and no history.
+Two independent reviews of the stock-check build put this ahead of the next crafting experiment.
+Vendor currently compares the gain on one material with the gain on a whole piece of gear. It can put an unaffordable item first.
+
+Rank **Vendor** by the projected gain a player can afford at the lowest available price.
+With 100c, twenty units at 5c that pay 7c each earn **40c**. They rank before a 10c gear gain.
+A listing that costs 101c stays visible below both. Unknown cash means the maximum is unknown.
+Use the same order in chat. Keep Suffix, Dip Watch and material turnover independent of this ranking.
+
+- For a commodity, take the smallest of available units at the low, affordable units and the quantity field limit. Round down.
+- A gear listing is indivisible. Use its total buyout and total merchant payout. Never split a listing.
+- **Max affordable** fills the field. With 24c and six units at 5c it fills four. Show 20c spend, 28c payout and 8c gain.
+- A player can still choose fewer units. Keep a manual selection through a cash change. Reset the quantity after a stock or price change.
+- Recheck before buying and show the exact quoted total. Only **Confirm Buy** can spend funds.
+- Keep projected gains separate from receipts. Compare actual merchant receipts less purchases per minute at equal starting cash.
+
+### Checks that must hold when the market moves
+
+- Only rank gear the buyer can check. A four-item search row costing 101c may look profitable, but the gear purchase API here verifies one item. Exclude the row. Materials use their own quantity and quote.
+- If a player buys from a first scan and presses **Stop**, discard the unfinished market. Keep **Check again** and any complete item checks until the auction house closes. Label those results **Checked stock**. They cannot establish daily lows, cross-market prices or the rest of the market.
+- A 251-price response takes two frames to read. If the server reports a different total quantity between frames, leave the previous rows alone and ask for a new check. The number of prices can stay the same.
+- If the purse changes during **Check again**, keep following the requested item. A manual selection takes precedence. A failed check must not affect a later selection.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.

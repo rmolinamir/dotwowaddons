@@ -50,7 +50,7 @@ function addon.newPanelState()
     -- Keep both queues visible without forcing a player onto a different tab.
     function state:tabCounts()
         local scan = addon.scan
-        if not scan.show or not (scan.preview or scan.data) then
+        if not scan.show or not scan:hasMarket() then
             return "", ""
         end
         local vendor = scan.preview and scan.preview:rows("vendor") or scan.data.vendor
@@ -146,7 +146,7 @@ function addon.newPanelState()
 
     function state:refresh(mode, keep)
         if not keep or (mode and mode ~= self.mode) then
-            self.skipped, self.compareID = {}, nil
+            self.skipped, self.compareID, self.recheck = {}, nil, nil
         end
         self.mode = mode or self.mode
         self.source, self.message, self.missing = {}, nil, 0
@@ -174,9 +174,17 @@ function addon.newPanelState()
                 end
             end
         end
-        -- Check again follows the purchase unless the player has moved on.
+        -- A balance update can reorder cached offers before Check again returns.
+        -- Keep the current row without treating the refresh as a player click.
+        local recheck = self.recheck
+        if recheck and addon.scan.checking then
+            local pinned = self.pinned
+            self:filter(self.selected)
+            self.recheck, self.pinned = recheck, pinned and self.pinned
+            return
+        end
+
         -- A filtered or sold-out item must not displace a pinned selection.
-        local recheck = keep and self.recheck
         self:filter(keep and self.pinned and self.selected)
         if recheck and self:showsCommodities() then
             for i, item in ipairs(self.items) do
@@ -197,7 +205,7 @@ function addon.newPanelState()
     function state:clear()
         self.source, self.items, self.skipped, self.selected = {}, {}, {}, nil
         self.page = 1
-        self.pinned, self.compareID = false, nil
+        self.pinned, self.compareID, self.recheck = false, nil, nil
     end
     return state
 end

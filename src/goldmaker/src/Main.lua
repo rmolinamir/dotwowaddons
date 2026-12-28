@@ -77,6 +77,7 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 events:RegisterEvent("OWNED_AUCTIONS_UPDATED")
+events:RegisterEvent("PLAYER_MONEY")
 local function openAuctionHouse()
     addon.house = UnitFactionGroup("npc") or "Neutral"
     addon.auctionWindow(true)
@@ -127,6 +128,9 @@ local function handleEvent(self, event, key, extra)
         )
     then
         return
+    end
+    if event == "PLAYER_MONEY" then
+        return addon.refreshBudget()
     end
     if event == "OWNED_AUCTIONS_UPDATED" then
         if

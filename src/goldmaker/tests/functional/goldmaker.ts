@@ -34,6 +34,7 @@ const controls = {
   materials: [558, 25],
   materialSearch: [85, 172],
   oneDay: [90, 269],
+  maxAffordable: [90, 269],
   share: [129, 236],
   disenchant: [637, 25],
   post: [705, 25],
@@ -164,6 +165,7 @@ export async function openGoldmaker(page: Page) {
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
+    vendorBudget: () => lua("GoldmakerVendorBudget()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: async () => {
       await click("goldmaker");
