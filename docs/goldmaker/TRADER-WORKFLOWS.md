@@ -121,6 +121,29 @@ Use the same order in chat. Keep Suffix, Dip Watch and material turnover indepen
 - A 251-price response takes two frames to read. If the server reports a different total quantity between frames, leave the previous rows alone and ask for a new check. The number of prices can stay the same.
 - If the purse changes during **Check again**, keep following the requested item. A manual selection takes precedence. A failed check must not affect a later selection.
 
+### 6. Can I repeat the merchant trip?
+
+The [Vendor search](https://youtu.be/HNIcYHuO3I0?t=84) continues to look for deals. The [Rough Stone view](https://youtu.be/HNIcYHuO3I0?t=108) lets a player return to a specific material.
+Collecting the item and selling it requires leaving the auction house. In the [one-silver build](https://github.com/rmolinamir/dotwowaddons/pull/28), that clears the last purchase while the 15-minute full-scan cooldown continues.
+
+Both reviewers put a manual return trip first for a player starting with 1s. It requires no profession, price history or auction buyer. Supply can still vanish.
+After buying 20 at 5c and selling them for 7c each, the player has 1s 40c. Suppose only 11 remain at 6c on return. The new spend is 66c and the projected gain is 11c. The old quantity and price have no role in that calculation.
+
+- Remember the last **confirmed Vendor material** for this character and market until the UI reloads. Keep its link and ID in memory. Discard every prior quote, quantity and price on close.
+- On return, offer **Check again** with unknown supply. Do nothing until the player asks. Keep a response out of any previous visit's market snapshot.
+- Show current offers only after a complete matching response. An empty response means no stock. A partial response, timeout or missing merchant price cannot establish a profitable deal.
+- Require another quote and a separate confirmation for each purchase. Measure time to a second actionable deal, how often supply remains and receipts after both trips.
+
+### 7. What will compete with my resale?
+
+The [Light Feather example](https://youtu.be/HNIcYHuO3I0?t=187) shows the cost of slow turnover. Both reviewers also want the price of the stock left behind in **Materials** and **Dip Watch**.
+A high regional price can coexist with many cheaper listings. Show the marginal decision for the quantity the player selected before requesting a quote and again in the review.
+
+- Remove that quantity from the cheapest observed level. Match the cheapest remaining ask, including any leftover units at the same price. If no other ask is visible, leave the resale estimate unknown.
+- Use the faction cut on the whole order and round proceeds down. Find the first unit ask that would yield at least 1c of profit. Count observed units below that ask. Indicate that the three retained levels can give a lower bound.
+- With 20 units at 25c, buying four costs 1s. Sixteen units remain at 25c. Matching them loses 5c. The first profitable price is 27c each. Buying all 20 and matching the next 31c ask yields 89c if sold.
+- A price level cannot prove demand. Keep regional data separate. Leave neutral fees and missing prices unknown. Show cash left for deposits. Preserve the option to buy for personal use.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.
