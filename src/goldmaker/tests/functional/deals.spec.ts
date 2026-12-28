@@ -26,7 +26,7 @@ describe("first visit to the auctioneer", () => {
     const siblings = await panel.read();
 
     expect(siblings).toContain("Duskwoven Tunic of the Whale");
-    expect(siblings).toContain("No target");
+    expect(siblings).toContain("No gain");
     expect(siblings).not.toContain("Lunar Robe");
 
     await panel.capture("comparison");

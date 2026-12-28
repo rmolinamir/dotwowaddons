@@ -34,8 +34,8 @@ function ledger.purchase(book, trade)
     )
 end
 
-function ledger.post(book, id, trade)
-    local listing = addon.postedListing(trade)
+function ledger.post(book, id, trade, itemKey)
+    local listing = addon.postedListing(trade, itemKey)
     book.posted = (book.posted or 0) + 1
     book.listings[id] = listing
 
@@ -93,7 +93,8 @@ function ledger.settle(book, rows, soldStatus, house, day, reserved)
             local link = listing and listing.link or row.itemLink
             local key = not (listing and listing.commodity) and addon.variant(link)
             if key then
-                sales[#sales + 1] = { key = key, link = link, price = row.bidAmount, id = id }
+                sales[#sales + 1] =
+                    { key = key, link = link, price = row.bidAmount, id = id, tracked = listing ~= nil }
             end
         end
     end

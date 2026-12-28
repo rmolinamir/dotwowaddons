@@ -9,11 +9,27 @@ function addon.sale(db, key, price, auctionID, link)
     return true
 end
 
-function addon.recordOwned(db, rows, soldStatus, book, created)
-    local sales = addon.ledger.settle(book, rows, soldStatus, db.house, db.day, created)
+-- Owned auctions may arrive before the creation ID. Hold untracked sales
+-- until we can exclude every ID claimed by the outstanding post.
+function addon.recordOwned(db, rows, soldStatus, book, post)
+    local sales = addon.ledger.settle(book, rows, soldStatus, db.house, db.day, db.postedIDs)
     for _, sale in ipairs(sales) do
-        addon.sale(db, sale.key, sale.price, sale.id, sale.link)
+        if post and not sale.tracked then
+            post.deferred = post.deferred or {}
+            post.deferred[sale.id] = sale
+        else
+            addon.sale(db, sale.key, sale.price, sale.id, sale.link)
+        end
     end
+end
+
+function addon.releaseSales(post)
+    for id, sale in pairs(post.deferred or {}) do
+        if not post.created[id] then
+            addon.sale(post.market, sale.key, sale.price, id, sale.link)
+        end
+    end
+    post.deferred = nil
 end
 
 function addon.manualSale(db, key, price, link)

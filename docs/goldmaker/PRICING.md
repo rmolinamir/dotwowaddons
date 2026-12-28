@@ -25,6 +25,11 @@ An exact sale median requires three sales. The initial minimum sale filter is ze
 A [discussion among auction flippers](https://www.reddit.com/r/woweconomy/comments/1qux34z/) highlights the difference between sale rate and units sold daily. goldmaker shows sale rate separately from margin. Compare the displayed profit with the deposit required for each relist.
 
 
+**Sort by sale rate** uses the [sale evidence rules](../adr/0008-sale-evidence.md).
+Within each profitable price tier, it ranks positive local histories, then positive regional rates, then unknowns, then local histories with zero sales.
+Local history replaces the regional rate for that roll. A player who sold one out of five can see that item before a regional 42%.
+Compare rates only within a source. **Min sales** counts confirmed or manually recorded exact sales. Neither a regional rate nor an expiry supplies a sale.
+
 ## How a first scan can suggest a flip
 
 Take one low per exact variant. For a candidate, remove its own price before finding the median of the other rolls of that base item.

@@ -5,8 +5,14 @@ local function positiveInteger(value)
 end
 
 -- A commodity post takes a unit price. Owned auctions carry the stack total.
-function addon.postedListing(trade)
+function addon.postedListing(trade, key)
+    -- The client can reuse its result tables between owned updates.
     return {
+        itemKey = key and {
+            itemSuffix = key.itemSuffix,
+            itemLevel = key.itemLevel,
+            battlePetSpeciesID = key.battlePetSpeciesID,
+        },
         link = trade.link,
         price = trade.price,
         quantity = trade.item.quantity or 1,
@@ -20,9 +26,24 @@ local function itemID(link)
     return type(link) == "string" and tonumber(link:match("item:(%d+)"))
 end
 
+-- Blizzard's suffix key is independent of the bonus IDs in the item link.
+local function consistentKeys(saved, current)
+    if saved and current then
+        for field, value in pairs(saved) do
+            if current[field] ~= nil and current[field] ~= value then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 local function sameItem(row, listing, verified)
     local id = itemID(listing.link)
     if not id or (row.itemKey and row.itemKey.itemID ~= id) then
+        return false
+    end
+    if not consistentKeys(listing.itemKey, row.itemKey) then
         return false
     end
     if listing.commodity then

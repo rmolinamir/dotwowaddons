@@ -20,6 +20,7 @@
 
 ---@class GMMarket
 ---@field dips? table<number,table<string,number>>
+---@field postedIDs? table<number,number> Creation IDs by day, including unresolved posts
 ---@field ledger? table<string,table>
 ---@field items table<string,GMHistory>
 ---@field day number

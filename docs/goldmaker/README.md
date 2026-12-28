@@ -160,6 +160,21 @@ Goldmaker waits 15 minutes between accepted scan requests. Other add-ons may als
 
 UIForever screenshot with sample listings and sales. The prices are illustrative.
 
+## Which roll sells more often?
+
+In **Suffix**, choose **Sort by sale rate**. Compare rows with the same kind of price evidence.
+In this example, the Eagle wand moves ahead of the Shadow Wrath wand even though it offers less gold.
+
+![Simulated wand deals sorted by sale rate with the Eagle first](uiforever-sale-rate.png)
+
+- **You 4/5** means four sales and one expiry for this exact roll. Goldmaker needs at least five resolved 24-hour posts by this character in this market in the last 30 days.
+- **R 42%** is TSM’s regional rate for the base wand. Every roll of that wand shares it. You can use Goldmaker without TSM.
+- **—** means there is no usable rate. **You 0/5** means five observed expirations. Goldmaker puts that roll after the unknowns.
+
+Choose **Sort by gain** to return to the original order. Sorting leaves prices, profit and filters unchanged.
+To see why a roll missed a filter, click **All rolls** and read the first failed rule in red under **Why**.
+**No target** means there is too little price evidence. **No gain** means the estimate leaves no profit.
+
 ## Read the 24-hour estimate
 
 When a Suffix row shows **24h**, check the observed sales fraction and **Break-even** amount. Above that buyout the model expects a loss. It assumes one 24-hour listing followed by a merchant sale if the listing expires. The displayed deposit comes from your last observed result. The [pricing example](PRICING.md#one-24-hour-post) shows the math.
@@ -232,6 +247,8 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
 | `/goldmaker` | Shows the best positive vendor profit in the active view. |
+| `/goldmaker suffix demand` | Show up to five variants in sale-rate order. |
+| `/goldmaker check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
 | `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |
 | `/goldmaker value [link]` | Checks one linked variant without running a search. |
 | `/goldmaker sold 65099 [link]` | Records one sale at a **gross** price of 6g 50s 99c today. Replace the number with the actual price in copper and shift-click the item. |

@@ -26,12 +26,12 @@ local function postedAuction(request, rows, soldStatus)
     local match
     for _, row in ipairs(rows) do
         if request.created[row.auctionID] and addon.matchesPost(row, listing, soldStatus) then
-            if match and match ~= row.auctionID then
+            if match and match.auctionID ~= row.auctionID then
                 -- A later disappearance cannot tell us which listing was ours.
                 request.ambiguous = true
                 return nil
             end
-            match = row.auctionID
+            match = row
         end
     end
     return match
@@ -63,9 +63,17 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         end
         self.review = nil
     end
+    local function clearPending()
+        local request = trading.pending
+        trading.pending = nil
+        if request and request.kind == "Post" then
+            addon.releaseSales(request)
+        end
+    end
     function trading:close()
         self:discard()
-        self.pending, self.message = nil, nil
+        clearPending()
+        self.message = nil
     end
     function trading:fail(reason)
         self:discard()
@@ -315,7 +323,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             return
         end
         if not ok then
-            self.pending = nil
+            clearPending()
             return failedPurchase(request, "Request failed.")
         end
         if request.kind == "Post" and warning then
@@ -339,7 +347,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             if self.pending.kind == "Quote" then
                 self:discard()
             end
-            self.pending = nil
+            clearPending()
             report("Unconfirmed. Check auctions.")
         end
     end
@@ -354,27 +362,30 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         if request.ambiguous then
             return
         end
-        local id = postedAuction(request, rows, soldStatus)
-        if not id or (book and book.listings[id]) then
+        local row = postedAuction(request, rows, soldStatus)
+        if not row or (book and book.listings[row.auctionID]) then
             return
         end
         if book then
-            addon.ledger.post(book, id, request)
+            addon.ledger.post(book, row.auctionID, request, row.itemKey)
         end
-        trading.pending = nil
+        clearPending()
         return report("Auction posted.")
     end
 
     function trading:settle(rows, soldStatus)
         local book = self:history()
-        local request = self.pending
-        if request and request.kind == "Post" then
+        local db = market()
+        local post = self.pending
+        if post and post.kind == "Post" and post.market == db then
             -- Owned rows can arrive before the creation ID.
-            request.soldStatus = soldStatus
+            post.soldStatus = soldStatus
+        else
+            post = nil
         end
         local result = reconcilePost(rows, book, soldStatus)
         if soldStatus then
-            addon.recordOwned(market(), rows, soldStatus, book, self.pending and self.pending.created)
+            addon.recordOwned(db, rows, soldStatus, book, self.pending == post and post or nil)
         end
         return result
     end
@@ -441,7 +452,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             event == "AUCTION_HOUSE_SHOW_ERROR"
             or (event == "AUCTION_HOUSE_POST_ERROR" and request.kind == "Post")
         then
-            self.pending = nil
+            clearPending()
             return failedPurchase(request, "Auction error. Check status.", id)
         end
         if purchaseMatches(request, event, id, extra) then
@@ -453,6 +464,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
                 return
             end
             request.created[id] = true
+            addon.reservePost(request.market, id)
             local rows = call(port.owned) or {}
             local result = self:settle(rows, request.soldStatus)
             if self.pending == request and not request.queried then
