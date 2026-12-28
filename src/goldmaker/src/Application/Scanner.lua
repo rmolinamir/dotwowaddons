@@ -6,7 +6,7 @@ end
 
 -- Full replication and individual price checks share the server throttle.
 -- Pause local work while a live query owns the selection.
-function addon.newScanner(provider, changed)
+function addon.newScanner(provider, changed, commodityProvider)
     local scan = { markets = {} }
     local scanInterval, waitLimit, checkLimit = 900, 120, 15
     local job, pending, nextRequest, nextCheck
@@ -29,6 +29,7 @@ function addon.newScanner(provider, changed)
     end
 
     function scan:close()
+        self.lastCommodity = nil
         job, pending, self.preview = nil, nil, nil
         self.checked, self.quote, self.checking, self.feedback = nil, nil, nil, nil
         self.busy, self.data, self.message, self.show = nil, nil, nil, nil
@@ -177,11 +178,105 @@ function addon.newScanner(provider, changed)
         publish(snapshot, "Checking item data: " .. #snapshot.retry .. " left")
     end
 
+    -- Keep a result on screen long enough to read while later batches arrive.
+    local function checked(message, refresh)
+        scan.feedback = { text = message, expires = GetServerTime() + 5 }
+        return notify(message, refresh)
+    end
+
+    local function replaceStock(item, offers)
+        -- Stop can restore the previous snapshot. Invalidate it too.
+        if job then
+            addon.replaceCommodity(job, item, offers)
+        end
+        if scan.data then
+            addon.replaceCommodity(scan.data, item, offers)
+        end
+        if scan.latest and scan.latest.house == addon.house then
+            scan.latest.asks[tostring(item.commodity)] = offers.materials and offers.materials.cost
+        end
+    end
+
+    local function advanceStock(request, step)
+        if request.house ~= addon.house or GetServerTime() - request.start >= checkLimit then
+            pending = nil
+            return checked("Check timed out. Retry.")
+        end
+        local ok, levels, message, waiting = pcall(step, request)
+        if pending ~= request then
+            return
+        end
+        if ok and waiting then
+            if message then
+                notify(message)
+            end
+            return
+        end
+        pending = nil
+        if not ok or not levels then
+            return checked(ok and message or "Stock unavailable. Retry.")
+        end
+        local item, low = request.item, levels[1]
+        if not low then
+            replaceStock(item, {})
+            return checked(item.link .. " No stock available.", "stock")
+        end
+        local hasVendor, vendor = pcall(request.api.vendor)
+        local row = {
+            itemLink = item.link,
+            commodity = item.commodity,
+            quantity = 1,
+            buyoutAmount = low.price,
+            vendor = hasVendor and vendor or nil,
+        }
+        replaceStock(item, addon.commodityOffers(addon.market(), row, levels, {}))
+        local prefix = item.cost ~= low.price and "Price changed. " or ""
+        return checked(item.link .. " " .. prefix .. low.units .. " at " .. low.price .. "c.", "stock")
+    end
+
+    function scan:commodityResults(id)
+        if pending and pending.commodity and pending.id == id and pending.house == addon.house then
+            advanceStock(pending, pending.received)
+        end
+    end
+
+    local function checkStock(item)
+        local trade = addon.trading
+        if trade and (trade.pending or trade.review) then
+            return notify("Finish the current review.")
+        end
+        local now = GetServerTime()
+        local ok, api = pcall(commodityProvider, item.commodity)
+        if not ok or not api then
+            return checked("Stock check unavailable.")
+        end
+        local available, ready = pcall(api.ready)
+        if not available then
+            return checked("Stock check unavailable.")
+        end
+        if (nextCheck and now < nextCheck) or not ready then
+            return checked("Auction house busy. Retry shortly.")
+        end
+        local request = addon.newCommodityCheck(api, item, now)
+        request.commodity, request.house = true, addon.house
+        pending, nextCheck = request, now + 1
+        notify("Checking stock...")
+        if not pcall(api.request) and request == pending then
+            pending = nil
+            return checked("Stock check unavailable.")
+        end
+        return scan.message
+    end
+
     function scan:tick()
         if pending then
             if GetServerTime() - pending.start >= checkLimit then
                 pending = nil
-                notify("Check timed out. Retry.")
+                checked("Check timed out. Retry.")
+            elseif pending.commodity then
+                if pending.more or pending.levels then
+                    advanceStock(pending, pending.tick)
+                end
             elseif pending.api.tick then
                 pending.api.tick()
             end
@@ -206,12 +301,6 @@ function addon.newScanner(provider, changed)
         end
     end
 
-    -- Keep a result on screen long enough to read while later batches arrive.
-    local function checked(message, refresh)
-        scan.feedback = { text = message, expires = GetServerTime() + 5 }
-        return notify(message, refresh)
-    end
-
     -- A paint can be up to 150 ms behind the in-memory ranking. Never let
     -- the previous row replace a newer low while the user clicks Check or Buy.
     local function superseded(item)
@@ -228,11 +317,11 @@ function addon.newScanner(provider, changed)
             return self.message
         end
         self.checked, self.quote, self.feedback = nil, nil, nil
-        if item and item.commodity then
-            return notify("Use Buy for a live quote.")
-        end
         if not item or not addon.house or item.purchased then
             return notify("Select a scan result first.")
+        end
+        if item.commodity then
+            return checkStock(item)
         end
         if not previousQuote and superseded(item) then
             return checked("Offer changed. Check again.", "repriced")
@@ -349,7 +438,7 @@ function addon.newScanner(provider, changed)
 
     function scan:searched(key)
         local search = pending
-        if not search or not key or key.itemID ~= search.id then
+        if not search or search.commodity or not key or key.itemID ~= search.id then
             return
         end
         if search.api.accepts and not search.api.accepts(key) then
@@ -390,7 +479,13 @@ function addon.newScanner(provider, changed)
 
     function scan:purchased(purchase)
         self.quote, self.checked, self.message, self.feedback = nil, nil, nil, nil
-        withdraw(purchase.quote.item, purchase.quote.competitor, purchase.link)
+        local item = purchase.quote.item
+        if item.commodity then
+            self.lastCommodity = { link = item.link, commodity = item.commodity, cost = item.cost }
+            item.purchased = true
+            return replaceStock(self.lastCommodity, {})
+        end
+        withdraw(item, purchase.quote.competitor, purchase.link)
     end
     return scan
 end

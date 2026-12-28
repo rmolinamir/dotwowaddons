@@ -35,9 +35,11 @@ Valuation/Comparisons.lua
 Integrations/Search.lua
 Integrations/Browse.lua
 Integrations/ListingSearch.lua
+Integrations/CommoditySearch.lua
 Integrations/Replication.lua
 Application/Ranking.lua
 Application/ScanFeed.lua
+Application/CommodityCheck.lua
 Application/Scanner.lua
 Application/Opportunities.lua
 Interface/Presentation.lua

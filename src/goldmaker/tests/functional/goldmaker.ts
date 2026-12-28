@@ -26,6 +26,7 @@ const controls = {
   undo: [703, 466],
   scan: [332, 25],
   check: [497, 466],
+  checkAgain: [90, 372],
   action: [572, 466],
   back: [359, 352],
   confirm: [194, 352],

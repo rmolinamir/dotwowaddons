@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { scanMarket } from "./fixtures.ts";
 
-describe("material shopping", () => {
+describe("material prices", () => {
   it("filters the price ladder by exact item ID", async () => {
     const scanned = await scanMarket();
 
@@ -19,6 +19,31 @@ describe("material shopping", () => {
 
     expect(filtered).toContain("Linen Cloth");
     expect(filtered).not.toContain("Wool Cloth");
+  });
+});
+
+describe("material purchases", () => {
+  it("checks the last purchase when the filtered list is empty", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("materials");
+    await scanned.searchMaterial("2589");
+    await scanned.click("oneDay");
+    await scanned.click("action");
+    await scanned.click("confirm");
+
+    const afterPurchase = await scanned.read();
+
+    expect(afterPurchase).toContain("No matching materials.");
+    expect(afterPurchase).toContain("Check again");
+
+    await scanned.click("checkAgain");
+
+    const fresh = await scanned.read();
+
+    expect(fresh).toMatch(/12 at 25.*20 at 31/);
+    expect(fresh).toContain("Bought 5");
+    expect(fresh).not.toContain("Confirm Buy");
   });
 
   it("buys one day of local sales only after confirmation", async () => {

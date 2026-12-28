@@ -57,7 +57,8 @@ local function publish(data, mode, key, item, index)
     elseif index then
         table.remove(list, index)
     end
-    table.sort(list, mode == "suffix" and data.suffixOrder or addon.rank)
+    local order = mode == "materials" and addon.materialFirst or mode == "suffix" and data.suffixOrder
+    table.sort(list, order or addon.rank)
 end
 
 function addon.refreshCompetition(data, key, house)
@@ -79,5 +80,36 @@ function addon.refreshCompetition(data, key, house)
     end
     if dip or updated then
         publish(data, "dip", key, updated, dipIndex)
+    end
+end
+
+-- Replace the entire item. Any later rows from an older replication response
+-- are stale, even those at prices we have not seen yet.
+function addon.replaceCommodity(data, item, offers)
+    local key = tostring(item.commodity)
+    local low = offers.materials and offers.materials.cost
+    data.prices[key] = low
+    if data.rankings then
+        data.checkedCommodities[key] = true
+        data.lowest[key], data.levels[key], data.counts[key] = nil, nil, nil
+        data.asks[key] = low
+    end
+    for _, mode in ipairs({ "materials", "vendor", "dip" }) do
+        local prior, index = find(data, mode, key)
+        local replacement = offers[mode]
+        if prior then
+            prior.purchased = true
+        end
+        if mode == "dip" then
+            if prior then
+                item.previousHour, item.previousDay = prior.previousHour, prior.previousDay
+            end
+            if replacement then
+                replacement.previousHour, replacement.previousDay = item.previousHour, item.previousDay
+            end
+        end
+        if prior or replacement then
+            publish(data, mode, key, replacement, index)
+        end
     end
 end
