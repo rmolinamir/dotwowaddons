@@ -53,7 +53,7 @@ function addon.resultsList(list, state, render)
         source:SetText(state:showAll() and "Why" or "Based on")
         source:SetShown(suffix)
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
-            or post and { "Item", "Cost", "Suggested", "ROI" }
+            or post and { "Item", "Paid", "Ask each", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
             or sales and { "Item", "Source", "Gross sale", "Age" }
             or (suffix or state.mode == "dip" or state.mode == "destroy") and {
@@ -79,7 +79,9 @@ function addon.resultsList(list, state, render)
                     suffix and (state.byDemand and addon.demandText(item, true) or tostring(item.sales)) or ""
                 )
                 row.name:SetText(item.link)
-                row.price:SetText(sales and (item.manual and "Manual" or "Auto") or W.money(item.cost))
+                row.price:SetText(
+                    sales and (item.manual and "Manual" or "Auto") or W.money(post and item.paid or item.cost)
+                )
                 if cancel then
                     row.price:SetText(W.money(item.value))
                 end

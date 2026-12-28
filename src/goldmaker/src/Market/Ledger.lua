@@ -27,11 +27,49 @@ end
 
 function ledger.purchase(book, trade)
     local quantity = trade.quantity or 1
-    appendCost(
-        book,
-        trade.link,
-        { price = trade.charge / quantity, quantity = quantity, source = trade.source }
-    )
+    local paid = trade.charge
+    appendCost(book, trade.link, {
+        paid = paid,
+        price = paid % quantity == 0 and paid / quantity or nil,
+        quantity = quantity,
+        source = trade.source,
+        plan = trade.plan,
+    })
+end
+
+-- Keep a bag GUID paired with its previous lot while the item is visible.
+-- On first sight, use the oldest unassigned purchase with the same quantity.
+-- Never divide a cost between unmatched stacks.
+function ledger.matchLots(book, items, previous)
+    local assignment, used = {}, {}
+    if not book then
+        return assignment
+    end
+    local function assign(item, keep)
+        local prior = previous[item.guid]
+        local lots = book.costs[addon.tradeKey(item.link)]
+        for _, lot in ipairs(lots or {}) do
+            if
+                not used[lot]
+                and (not keep or prior == lot)
+                and (lot.quantity or 1) == (item.quantity or 1)
+            then
+                assignment[item.guid], used[lot] = lot, true
+                return
+            end
+        end
+    end
+    for _, item in ipairs(items) do
+        if previous[item.guid] then
+            assign(item, true)
+        end
+    end
+    for _, item in ipairs(items) do
+        if not assignment[item.guid] then
+            assign(item, false)
+        end
+    end
+    return assignment
 end
 
 function ledger.post(book, id, trade, itemKey)
@@ -54,7 +92,7 @@ function ledger.post(book, id, trade, itemKey)
     end
 end
 
-function ledger.returnListing(book, id, expiryDay)
+function ledger.returnListing(book, id, expiryDay, fee)
     local listing = book.listings[id]
     if not listing then
         return
@@ -62,8 +100,16 @@ function ledger.returnListing(book, id, expiryDay)
     if expiryDay then
         addon.resolvePost(book, listing, false, expiryDay)
     end
-    if listing.cost then
-        appendCost(book, listing.link, listing.cost)
+    if fee then
+        book.cancelFees = (book.cancelFees or 0) + fee
+    end
+    local lot = listing.cost
+    if lot then
+        lot.charges = (lot.charges or 0) + listing.deposit + (fee or 0)
+        if not expiryDay and not fee then
+            lot.unknownFee = true
+        end
+        appendCost(book, listing.link, lot)
     end
     book.lost = book.lost + listing.deposit
     book.listings[id] = nil

@@ -78,6 +78,7 @@
 
 ---@class GMTradingPort
 ---@field clock fun():number
+---@field vendor? fun(link:string):number?
 ---@field cash fun():number
 ---@field character fun():string
 ---@field ready fun():boolean

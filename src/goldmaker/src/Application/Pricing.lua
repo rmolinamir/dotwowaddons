@@ -105,24 +105,21 @@ function addon.newPricing(ports)
         local market = key and prices.estimate(db, key, id, item.link) or nil
         local reference = market and market.reference or prices.reference(item.link:match("item:(%d+)"))
         local ask = lowest and lowest[addon.tradeKey(item.link)]
-        local target = market and market.value or reference.price
+        local plan = item.plan
+        local fresh = plan and item.planAge and item.planAge >= 0 and item.planAge < 86400
+        local target = market and market.value or fresh and plan.price or reference.price
         item.reason = market and market.value and "Median sale"
+            or fresh and "Buy plan"
             or reference.price and "TSM base"
             or "Set price"
         if ask and (not target or ask <= target) then
             target = math.max(1, ask - undercut)
             item.reason = undercut == 0 and "Match scan" or "Undercut scan"
         end
-        if target and item.cost and db.house ~= "Neutral" and math.floor(target * 95 / 100) <= item.cost then
-            target = math.ceil((item.cost + 1) * 100 / 95)
-            item.reason = "Min. profitable"
-        end
+        -- The profitable floor is a decision aid. Raising the estimate to
+        -- that floor would hide a loss when the competition is cheaper.
         item.value = target
-        item.margin, item.roi = nil, nil
-        if target and item.cost and db.house ~= "Neutral" then
-            item.margin = math.floor(target * 95 / 100) - item.cost
-            item.roi = item.margin * 100 / item.cost
-        end
+        item.margin, item.minimum, item.roi = addon.postReturn(item, target, db.house)
     end
     return prices
 end

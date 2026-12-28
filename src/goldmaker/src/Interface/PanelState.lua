@@ -145,7 +145,8 @@ function addon.newPanelState()
         self.source, self.message, self.missing = {}, nil, 0
         if self.mode == "post" then
             self.source = addon.trading:bags(self.duration)
-            local prices = addon.scan.data and addon.scan.data.prices
+            local snapshot = addon.scan.preview or addon.scan.data
+            local prices = snapshot and snapshot.prices
             for _, item in ipairs(self.source) do
                 addon.opportunities.prices.plan(item, addon.market(), prices, self.undercut)
             end

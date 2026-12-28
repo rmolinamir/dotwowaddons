@@ -453,3 +453,46 @@ it("uses the native argument order for gear and commodity stacks", function()
     expect(adapter.deposit(bundle, 1)).toBe(6)
     expect(adapter.post(bundle, 1, 25)).toBe(false)
 end)
+
+describe("saving a gear purchase plan", function()
+    local function review()
+        item.target, item.resale, item.scenario = 850, "suffix", { kind = "Peer asks" }
+        item.posts = { deposit = 123 }
+        trading:buy({
+            item = item,
+            id = 99,
+            link = wolf,
+            price = 400,
+            target = 850,
+            competitor = 900,
+            expires = now + 12,
+            valid = function()
+                return true
+            end,
+        }, "suffix")
+    end
+
+    it("records the reviewed terms only after the matching server confirmation", function()
+        review()
+        local reviewed = now
+        item.target, item.scenario.kind, item.posts.deposit = 700, "Next ask", 1
+        trading:confirm()
+        expect(next(trading:history().costs)).toBeNil()
+        now = now + 4
+        frame:OnEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 99)
+        local lot = trading:history().costs[addon.variant(wolf)][1]
+        expect(lot.plan.at).toBe(reviewed)
+        expect(lot.plan.price).toBe(850)
+        expect(lot.plan.basis).toBe("Peer asks")
+        expect(lot.plan.competitor).toBe(900)
+        expect(lot.plan.deposit).toBe(123)
+        expect(lot.paid).toBe(400)
+    end)
+
+    it("discards a canceled review without creating inventory", function()
+        review()
+        trading:discard()
+        frame:OnEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 99)
+        expect(next(trading:history().costs)).toBeNil()
+    end)
+end)

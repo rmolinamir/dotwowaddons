@@ -164,6 +164,9 @@ local fake = {
         assert(id == 701 and cost == 3000)
         addon.trading:event("AUCTION_HOUSE_PURCHASE_COMPLETED", id)
     end,
+    vendor = function(link)
+        return link == gear[1].itemLink and 9200 or nil
+    end,
     bags = function()
         return bagRows
     end,

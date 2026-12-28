@@ -40,6 +40,7 @@ function addon.blizzardTrading()
         end
     end
     return {
+        vendor = addon.vendorPrice,
         clock = function()
             return GetServerTime()
         end,

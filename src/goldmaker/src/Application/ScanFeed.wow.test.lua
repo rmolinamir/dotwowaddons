@@ -48,6 +48,17 @@ describe("retaining the results of a scan", function()
         expect(feed.counts[addon.variant(wolf)]).toBe(2)
     end)
 
+    it("retains a checked competitor as a posting cap after a live purchase", function()
+        local key = addon.variant(wolf)
+        listings = { auction(wolf, 1, 100), auction(wolf, 1, 900) }
+        local feed = addon.newScanFeed(api, 0, addon.house)
+        feed:collect(0)
+        feed:withdraw(key, 100, 400)
+        expect(feed.prices[key]).toBe(400)
+        feed:collect(1)
+        expect(feed:complete().prices[key]).toBe(400)
+    end)
+
     it("does not write partial daily lows when stopped during pricing", function()
         for i = 1, 250 do
             local link = wolf:gsub("item:123", "item:" .. i)
