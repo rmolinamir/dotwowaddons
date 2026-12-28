@@ -10,6 +10,17 @@ The passive collector reads up to 100 rows per individual item search update. An
 
 When AuctionDB agrees on the key, goldmaker reads its daily lows for the same house. Each day contributes the lower available observation across both sources. External points stay in AuctionDB. They may include your listings. These methods are internal to AuctionDB and could change. An incompatible version falls back to local history.
 
+## Affordable merchant returns
+
+Compare what the current purse can buy. For materials, divide cash by unit cost and round down.
+Take the smallest of that quantity, units at the first price and 999,999. Multiply it by the unit gain.
+Gear is indivisible. Use the whole listing cost and payout. Put unaffordable offers last.
+If the cash balance is unavailable, rank by the existing profit per offer and leave maximum spend unknown.
+
+The panel and chat read the same order. A cash change can reorder offers.
+Keep the selected row if the player pinned it. Only a new quote for the chosen quantity can authorize a material review.
+A gain in the table is a projection. It assumes a merchant accepts every purchased unit.
+
 ## Completed sales
 
 The [Forever auction declarations](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) expose owned auctions and sold status. goldmaker accepts a sold single-item row only when the link and ID exist and the positive bid matches the buyout. It records the observation date and deduplicates by auction ID. Missing fields, bid-only sales and rows that vanish before refresh can leave gaps. A listing disappearing from search never creates a sale.
