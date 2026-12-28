@@ -46,6 +46,23 @@ local function find(data, mode, key)
     end
 end
 
+-- A later, incomplete check leaves the last observed offer in place. Its
+-- checked flag still blocks older scan batches from replacing that offer.
+function addon.commodityStatus(snapshot, key)
+    if snapshot.unverifiedCommodities and snapshot.unverifiedCommodities[key] then
+        return "unverified"
+    end
+    if snapshot.checkedCommodities and snapshot.checkedCommodities[key] then
+        return "checked"
+    end
+end
+
+-- A quote verifies the purchase total only. If Stop restored a previous
+-- scan, even an offer at the same price can have different competitors.
+function addon.isCurrentCommodity(data, mode, item)
+    return data ~= nil and find(data, mode, item.key) == item
+end
+
 local function publish(data, mode, key, item, index)
     if data.rankings then
         data.rankings[mode]:put(key, item)
@@ -91,6 +108,9 @@ function addon.replaceCommodity(data, item, offers)
     data.prices[key] = low
     data.checkedCommodities = data.checkedCommodities or {}
     data.checkedCommodities[key] = true
+    if data.unverifiedCommodities then
+        data.unverifiedCommodities[key] = nil
+    end
     if data.rankings then
         data.lowest[key], data.levels[key], data.counts[key] = nil, nil, nil
         data.asks[key] = low

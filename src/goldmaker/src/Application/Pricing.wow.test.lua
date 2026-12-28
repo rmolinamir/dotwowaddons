@@ -27,7 +27,7 @@ end)
 
 it("undercuts a cheaper scan and deducts the auction cut", function()
     local item = { link = wolf, cost = 300 }
-    prices.plan(item, db, { [addon.variant(wolf)] = 590 }, 2)
+    prices.plan(item, db, { prices = { [addon.variant(wolf)] = 590 } }, 2)
     expect(item.value).toBe(588)
     expect(item.margin).toBe(258)
 end)
@@ -103,7 +103,7 @@ describe("posting a purchase", function()
     end)
 
     it("caps a plan at a cheaper identical roll even if the suggested price loses money", function()
-        prices.plan(item, db, { [addon.variant(wolf)] = 8901, [addon.variant(bear)] = 1 }, 1)
+        prices.plan(item, db, { prices = { [addon.variant(wolf)] = 8901, [addon.variant(bear)] = 1 } }, 1)
         expect(item.value).toBe(8900)
         expect(item.margin).toBe(-1545)
         expect(item.minimum).toBe(10528)
@@ -347,9 +347,26 @@ describe("demand for the exact roll", function()
 end)
 
 describe("posting against checked competition", function()
+    local function checked(price)
+        return { prices = { ["123"] = price }, checkedCommodities = { ["123"] = true } }
+    end
+
+    it("withdraws a checked label when the same price could not be verified again", function()
+        local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
+        local snapshot = checked(25)
+        prices.plan(item, db, snapshot, 0)
+        expect(prices.postChanged(item, snapshot)).toBe(false)
+
+        snapshot.unverifiedCommodities = { ["123"] = true }
+        expect(prices.postChanged(item, snapshot)).toBe(true)
+        prices.plan(item, db, snapshot, 0)
+        expect(item.reason).toBe("Unverified stock")
+        expect(item.value).toBe(25)
+    end)
+
     it("applies the player's undercut to the checked ask and computes the whole stack loss", function()
         local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
-        prices.plan(item, db, { ["123"] = 25 }, 2, { ["123"] = true })
+        prices.plan(item, db, checked(25), 2)
         expect(item.value).toBe(23)
         expect(item.reason).toBe("Undercut checked stock")
         expect(item.margin).toBe(-13)
@@ -358,14 +375,14 @@ describe("posting against checked competition", function()
 
     it("matches a one-copper ask when an undercut is impossible", function()
         local item = { commodity = 123, link = "item:123", paid = 1 }
-        prices.plan(item, db, { ["123"] = 1 }, 2, { ["123"] = true })
+        prices.plan(item, db, checked(1), 2)
         expect(item.value).toBe(1)
         expect(item.reason).toBe("Checked stock")
     end)
 
     it("does not label another material's replicated price as checked", function()
         local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
-        prices.plan(item, db, { ["123"] = 25 }, 0, { ["456"] = true })
+        prices.plan(item, db, { prices = { ["123"] = 25 }, checkedCommodities = { ["456"] = true } }, 0)
         expect(item.reason).toBe("Match scan")
         expect(item.value).toBe(25)
     end)

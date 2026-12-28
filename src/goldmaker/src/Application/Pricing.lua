@@ -101,12 +101,26 @@ function addon.newPricing(ports)
             add("destroy")
         end
     end
-    function prices.plan(item, db, lowest, undercut, checkedCommodities)
+    local function competition(item, snapshot)
+        if not snapshot or not snapshot.prices then
+            return
+        end
+        local material = item.commodity and tostring(item.commodity)
+        local ask = snapshot.prices[material or addon.tradeKey(item.link)]
+        return ask, addon.commodityStatus(snapshot, material)
+    end
+
+    function prices.postChanged(item, snapshot)
+        local ask, status = competition(item, snapshot)
+        return ask ~= item.competingAsk or status ~= item.stockStatus
+    end
+
+    function prices.plan(item, db, snapshot, undercut)
         local key, id = addon.variant(item.link)
         local market = key and prices.estimate(db, key, id, item.link) or nil
         local reference = market and market.reference or prices.reference(item.link:match("item:(%d+)"))
-        local material = item.commodity and tostring(item.commodity)
-        local ask = lowest and lowest[material or addon.tradeKey(item.link)]
+        local ask, status = competition(item, snapshot)
+        item.competingAsk, item.stockStatus = ask, status
         local plan = item.plan
         local fresh = plan and item.planAge and item.planAge >= 0 and item.planAge < 86400
         local target = market and market.value or fresh and plan.price or reference.price
@@ -116,7 +130,9 @@ function addon.newPricing(ports)
             or "Set price"
         if ask and (not target or ask <= target) then
             target = math.max(1, ask - undercut)
-            if material and checkedCommodities and checkedCommodities[material] then
+            if status == "unverified" then
+                item.reason = "Unverified stock"
+            elseif status == "checked" then
                 item.reason = target == ask and "Checked stock" or "Undercut checked stock"
             else
                 item.reason = target == ask and "Match scan" or "Undercut scan"

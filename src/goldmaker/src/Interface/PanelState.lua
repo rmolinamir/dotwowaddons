@@ -162,6 +162,20 @@ function addon.newPanelState()
         return live or latest
     end
 
+    function state:postChanged(item)
+        return addon.opportunities.prices.postChanged(item, postingSnapshot(item))
+    end
+
+    -- Compare the bag prices before re-reading inventory and deposit costs.
+    function state:postPricesChanged()
+        for _, item in ipairs(self.source) do
+            if self:postChanged(item) then
+                return true
+            end
+        end
+        return false
+    end
+
     function state:refresh(mode, keep)
         if not keep or (mode and mode ~= self.mode) then
             self.skipped, self.compareID, self.recheck = {}, nil, nil
@@ -172,10 +186,7 @@ function addon.newPanelState()
             self.source = addon.trading:bags(self.duration)
             local db = addon.market()
             for _, item in ipairs(self.source) do
-                local snapshot = postingSnapshot(item)
-                local prices = snapshot and snapshot.prices
-                local checked = snapshot and snapshot.checkedCommodities
-                addon.opportunities.prices.plan(item, db, prices, self.undercut, checked)
+                addon.opportunities.prices.plan(item, db, postingSnapshot(item), self.undercut)
             end
             self.message = "No eligible items in your bags."
         elseif self.mode == "cancel" then

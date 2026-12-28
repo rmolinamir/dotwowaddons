@@ -256,6 +256,13 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
+    local function markUnverified(snapshot, key)
+        if snapshot then
+            snapshot.unverifiedCommodities = snapshot.unverifiedCommodities or {}
+            snapshot.unverifiedCommodities[key] = true
+        end
+    end
+
     local function checkStock(item)
         local trade = addon.trading
         if trade and (trade.pending or trade.review) then
@@ -276,6 +283,11 @@ function addon.newScanner(provider, changed, commodityProvider)
         local request = addon.newCommodityCheck(api, item, now)
         request.commodity, request.house = true, addon.house
         pending, nextCheck = request, now + 1
+        -- Stop can restore the previous snapshot. Keep both prices provisional
+        -- until a complete response replaces the cached offers.
+        local key = tostring(request.id)
+        markUnverified(job, key)
+        markUnverified(scan.data or scan.stock, key)
         notify("Checking stock...")
         if not pcall(api.request) and request == pending then
             pending = nil

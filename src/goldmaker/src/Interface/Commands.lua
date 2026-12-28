@@ -9,6 +9,10 @@ local function money(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
+local function signedMoney(copper)
+    return (copper < 0 and "" or "+") .. money(copper)
+end
+
 local function describe(e, byDemand)
     local cost, link = e.cost, e.link
     local parts = { link, e.sales .. (e.sales == 1 and " sale" or " sales"), e.days .. " prior ask days" }
@@ -53,7 +57,7 @@ local function describe(e, byDemand)
     end
     if e.scenario then
         parts[#parts + 1] = addon.suffixEvidence(e) .. " " .. money(e.target)
-        parts[#parts + 1] = "est. after 5% " .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
+        parts[#parts + 1] = "est. after 5% " .. signedMoney(margin)
         if e.scenario.breakEven then
             parts[#parts + 1] = ("24h %d/%d sold, vendor on expiry, break-even %s"):format(
                 e.exit.sold,
@@ -77,7 +81,7 @@ local function describe(e, byDemand)
                     money(e.exit.breakEven)
                 )
             end
-            parts[#parts + 1] = label .. (margin < 0 and "-" or "+") .. money(math.abs(margin))
+            parts[#parts + 1] = label .. signedMoney(margin)
         end
     else
         parts[#parts + 1] = "need 3 sales for a sale median. Use Full Scan for listing comparisons."
@@ -97,10 +101,6 @@ local function review(results, byDemand)
     for i = 1, math.min(5, #results) do
         print(describe(results[i], byDemand))
     end
-end
-
-local function signedMoney(copper)
-    return (copper < 0 and "-" or "+") .. money(math.abs(copper))
 end
 
 local function materialOrder(args)
@@ -181,7 +181,7 @@ local function command(msg)
         return
     end
     print(
-        "/goldmaker [suffix] or /goldmaker value [item link] or /goldmaker sold COPPER [item link] or /goldmaker undo"
+        "/goldmaker [suffix] or /goldmaker value [item link] or /goldmaker sold COPPER [item link] or /goldmaker undo or /goldmaker resale ITEM_ID QUANTITY"
     )
 end
 

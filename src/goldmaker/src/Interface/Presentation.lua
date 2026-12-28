@@ -121,14 +121,23 @@ function addon.results(mode, byDemand)
     }
 end
 
--- Use the same price levels and batch cut for the panel, review and chat.
--- Missing rows or an unfinished scan can hide cheaper competing units.
-function addon.materialTerms(item, count, money, gain, separator)
+local function provisionalStock(snapshot, commodity)
+    local status = addon.commodityStatus(snapshot, tostring(commodity))
+    if status then
+        return status == "unverified"
+    end
+    return snapshot == addon.scan.preview or (snapshot.missing or 0) > 0
+end
+
+-- A quote can outlive its scan. Only reviews need to look up the selected
+-- offer again. Typing a quantity or listing chat results stays inexpensive.
+function addon.materialTerms(item, count, money, gain, separator, reviewSource)
     local scan = addon.scan
     local snapshot = scan.preview or scan.data or scan.stock
-    local checked = snapshot and snapshot.checkedCommodities
-    local verified = checked and checked[tostring(item.commodity)]
-    local incomplete = not verified and (scan.preview ~= nil or (snapshot and (snapshot.missing or 0) > 0))
+    if not snapshot or (reviewSource and not addon.isCurrentCommodity(snapshot, reviewSource, item)) then
+        return
+    end
+    local incomplete = provisionalStock(snapshot, item.commodity)
     local resale = addon.materialResale(item, count, addon.house, incomplete)
     if not resale then
         return

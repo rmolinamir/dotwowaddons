@@ -258,6 +258,7 @@ function Feed:complete()
         valuationDay = self.valuationDay or db.day,
         prices = self.prices,
         checkedCommodities = self.checkedCommodities,
+        unverifiedCommodities = self.unverifiedCommodities,
         comparisons = self.comparisons,
         counts = self.counts,
         count = self.count,

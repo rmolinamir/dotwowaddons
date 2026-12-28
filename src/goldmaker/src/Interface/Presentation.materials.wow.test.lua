@@ -43,7 +43,7 @@ describe("estimating the selected resale quantity", function()
 
     it("uses the checked price and shows a small loss with one sign in bags", function()
         addon.trading.bags = function()
-            return { { link = cloth.link, commodity = 2589, quantity = 4, paid = 100 } }
+            return { { link = cloth.link, commodity = 2589, quantity = 4, paid = 100, origin = "materials" } }
         end
         addon.scan.data = nil
         addon.scan.stock =
@@ -81,6 +81,14 @@ describe("estimating the selected resale quantity", function()
         addon.scan.data.missing = 1
         local estimate = run("resale 2589 1", "at least 19 units below")
         expect(estimate).toContain("Provisional")
+    end)
+
+    it("qualifies the previous estimate when a later item check fails", function()
+        addon.scan.data.checkedCommodities = { ["2589"] = true }
+        addon.scan.data.unverifiedCommodities = { ["2589"] = true }
+        local estimate = run("resale 2589 20", "Provisional")
+        expect(estimate).toContain("at least 0 units below")
+        expect(estimate).toContain("+0g 0s 89c")
     end)
 
     it("keeps the remaining ask visible when the auction cut is unknown", function()

@@ -145,7 +145,7 @@ local function build(parent)
         end
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
-    local function render()
+    local function render(keepPrice)
         local materials = state.mode == "materials"
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
@@ -171,7 +171,7 @@ local function build(parent)
         compare:SetText(state.compareID and "Back to list" or "Compare")
         postControls:SetShown(post)
         if post then
-            postControls:display(state.selected)
+            postControls:display(state.selected, keepPrice)
         end
         local selected = state.selected
         if
@@ -245,7 +245,7 @@ local function build(parent)
         end
         budgetChanged = nil
         state:refresh(mode, keep)
-        render()
+        render(keep and state.pinned)
     end
     -- Leave the portrait clear. Keep each action in the same position as
     -- players switch views, including while the scan counters change.
@@ -298,6 +298,10 @@ local function build(parent)
         end
         state.pinned = true
         if mode == "post" then
+            if state:postChanged(item) then
+                trade.message = "Market changed. Review and click Post again."
+                return f:Refresh(mode, true)
+            end
             return trade:post(item, state.duration, postControls:price())
         end
         if mode == "cancel" then
@@ -537,15 +541,24 @@ function addon.scanChanged(refresh)
         state.recheck = nil
     end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
+        local scan = addon.scan
+        local data = scan.preview or scan.data
+        if state.mode == "post" then
+            activeScan = data and data.comparisons
+            -- A failed stock check can change the evidence without a new price.
+            local passive = not refresh or refresh == "batch"
+            if passive and not state:postPricesChanged() then
+                return panel:ScanStatus()
+            end
+            return panel:Refresh("post", true)
+        end
         if refresh then
             if refresh == "stopped" then
                 activeScan = nil
             end
-            local scan = addon.scan
             if refresh == "removed" then
                 addon.trading.message = nil
             end
-            local data = scan.preview or scan.data
             local mode = state.mode
             local keep = true
             if refresh == "batch" or refresh == "complete" then
@@ -555,11 +568,11 @@ function addon.scanChanged(refresh)
                 if data.comparisons ~= activeScan then
                     activeScan = data.comparisons
                     keep = false
-                    if mode == "sales" or mode == "post" or mode == "cancel" then
+                    if mode == "sales" or mode == "cancel" then
                         mode = "suffix"
                     end
                 end
-                if keep and (mode == "sales" or mode == "post" or mode == "cancel") then
+                if keep and (mode == "sales" or mode == "cancel") then
                     return panel:ScanStatus()
                 end
             end
@@ -593,7 +606,7 @@ end
 
 -- Avoid changing a reviewed order if a money event arrives during a trade.
 function addon.refreshBudget()
-    if not panel or not panel:IsShown() or not state:showsCommodities() then
+    if not panel or not panel:IsShown() or not (state:showsCommodities() or state.mode == "post") then
         return
     end
     if addon.trading.pending or panel.dialog:IsShown() then
