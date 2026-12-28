@@ -71,6 +71,21 @@ describe("posting a purchase", function()
         item = { link = wolf, paid = 10000, plan = { price = 30000, basis = "Peer asks" }, planAge = 1800 }
     end)
 
+    it("shows a prior deposit before there are enough outcomes to rank demand", function()
+        local history = addon.newPricing({
+            lows = function() end,
+            outcomes = function()
+                return { sold = 0, total = 1, deposit = 500 }
+            end,
+        })
+        local estimate = history.estimate(db, addon.variant(wolf), "123", wolf, 3990)
+        expect(estimate.posts).toBeNil()
+        local offer = addon.present(estimate)
+        local plan = addon.resalePlan({ item = offer, target = 9600 }, 100)
+        expect(plan.deposit).toBe(500)
+        expect(addon.depositShortfall(plan, 4119 - 3990)).toBe(371)
+    end)
+
     it("retains the reviewed price ahead of a broad base estimate", function()
         prices.plan(item, db, {}, 0)
         expect(item.value).toBe(30000)

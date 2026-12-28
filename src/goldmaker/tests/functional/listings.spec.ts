@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { openPanel, scanMarket } from "./fixtures.ts";
 
-describe("selling an item from bags", () => {
+describe("following a resale plan", () => {
   it("carries the price reviewed for the boots through to a listing", async () => {
     const panel = await scanMarket();
 
@@ -35,7 +35,9 @@ describe("selling an item from bags", () => {
 
     await panel.capture("post-plan");
   });
+});
 
+describe("selling an item from bags", () => {
   it("shows the deposit and total before the player commits", async () => {
     const panel = await openPanel();
 

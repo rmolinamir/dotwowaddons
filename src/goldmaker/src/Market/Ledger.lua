@@ -25,6 +25,19 @@ local function appendCost(book, link, cost)
     costs[#costs + 1] = cost
 end
 
+-- The mail cannot have arrived yet. Remember only matching bag GUIDs.
+function ledger.existing(link, items)
+    local key = addon.tradeKey(link)
+    local guids
+    for _, item in ipairs(items or {}) do
+        if item.guid and addon.tradeKey(item.link) == key then
+            guids = guids or {}
+            guids[item.guid] = true
+        end
+    end
+    return guids
+end
+
 function ledger.purchase(book, trade)
     local quantity = trade.quantity or 1
     local paid = trade.charge
@@ -34,6 +47,7 @@ function ledger.purchase(book, trade)
         quantity = quantity,
         source = trade.source,
         plan = trade.plan,
+        existing = trade.existing,
     })
 end
 
@@ -51,6 +65,7 @@ function ledger.matchLots(book, items, previous)
         for _, lot in ipairs(lots or {}) do
             if
                 not used[lot]
+                and not (lot.existing and lot.existing[item.guid])
                 and (not keep or prior == lot)
                 and (lot.quantity or 1) == (item.quantity or 1)
             then
@@ -92,6 +107,21 @@ function ledger.post(book, id, trade, itemKey)
     end
 end
 
+-- After a partial fill we cannot reconstruct cost or the lost fraction of
+-- the deposit from the return event. Never put the full lot back in stock.
+function ledger.observeQuantity(book, row)
+    local listing = book and book.listings[row.auctionID]
+    if
+        listing
+        and listing.commodity
+        and row.quantity
+        and row.quantity > 0
+        and row.quantity < listing.quantity
+    then
+        listing.partial = true
+    end
+end
+
 function ledger.returnListing(book, id, expiryDay, fee)
     local listing = book.listings[id]
     if not listing then
@@ -102,6 +132,11 @@ function ledger.returnListing(book, id, expiryDay, fee)
     end
     if fee then
         book.cancelFees = (book.cancelFees or 0) + fee
+    end
+    if listing.partial then
+        book.partialReturns = (book.partialReturns or 0) + 1
+        book.listings[id] = nil
+        return
     end
     local lot = listing.cost
     if lot then
@@ -128,6 +163,7 @@ end
 function ledger.settle(book, rows, soldStatus, house, day, reserved)
     local sales = {}
     for _, row in ipairs(rows) do
+        ledger.observeQuantity(book, row)
         local id = row.auctionID
         local listing = book and book.listings[id]
         -- A rejected creation event must not re-enter as an unrelated sale.

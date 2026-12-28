@@ -91,6 +91,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             end
             return report("Insufficient funds.")
         end
+        if request.kind == "Buy" then
+            request.existing = addon.ledger.existing(request.link, call(port.bags))
+        end
         request.cash = cash
         request.expires = math.min(port.clock() + 15, request.quote and request.quote.expires or math.huge)
         request.market = market()
@@ -196,7 +199,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
     end
     function trading:owned()
         local list = {}
+        local book = self:history()
         for _, row in ipairs(call(port.owned) or {}) do
+            addon.ledger.observeQuantity(book, row)
             if
                 row.status == 0
                 and row.auctionID

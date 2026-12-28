@@ -14,7 +14,7 @@ local function buyNote(q)
             lines[2] = lines[2] .. "     Vendor gain   " .. W.gain(q.vendor - q.charge)
         end
         if plan.deposit then
-            local short = plan.deposit - (q.cash - q.charge)
+            local short = addon.depositShortfall(plan, q.cash - q.charge)
             lines[3] = "Last 24h deposit   "
                 .. W.money(plan.deposit)
                 .. (short > 0 and "     Short by " .. W.money(short) or "")

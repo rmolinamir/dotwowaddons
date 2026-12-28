@@ -51,6 +51,7 @@ function addon.newPricing(ports)
         result.resale = "suffix"
         -- Expiries count even when there are too few sales for a median.
         local sample = ports.outcomes and ports.outcomes(key, db.day, cache)
+        result.lastDeposit = sample and sample.deposit
         if addon.enoughPosts(sample) then
             result.posts = sample
         end

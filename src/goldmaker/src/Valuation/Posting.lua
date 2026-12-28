@@ -35,6 +35,10 @@ function addon.resalePlan(quote, now)
         basis = basis,
         at = now,
         competitor = quote.competitor,
-        deposit = item.posts and item.posts.deposit,
+        deposit = item.lastDeposit,
     }
+end
+
+function addon.depositShortfall(plan, remaining)
+    return math.max(0, plan.deposit - remaining)
 end

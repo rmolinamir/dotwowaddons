@@ -163,6 +163,9 @@ local fake = {
     buy = function(id, cost)
         assert(id == 701 and cost == 3000)
         addon.trading:event("AUCTION_HOUSE_PURCHASE_COMPLETED", id)
+        -- Simulate collecting mail with another copy already in our bags.
+        bag = { guid = "collected", bag = 0, slot = 2, link = gear[1].itemLink }
+        table.insert(bagRows, 1, bag)
     end,
     vendor = function(link)
         return link == gear[1].itemLink and 9200 or nil

@@ -35,6 +35,40 @@ describe("matching purchased lots after collecting mail", function()
         book = trading:history()
     end)
 
+    it("never gives an old pair of boots the cost of a purchase still in the mail", function()
+        bags = { { guid = "existing", link = wolf } }
+        local trade = { link = wolf, charge = 10000 }
+        trade.existing = addon.ledger.existing(trade.link, bags)
+        addon.ledger.purchase(book, trade)
+        expect(trading:bags(3)[1].paid).toBeNil()
+        bags[2] = { guid = "mail", link = wolf }
+        expect(trading:bags(3)[2].paid).toBe(10000)
+    end)
+
+    it("withholds a partial stack's cost from unrelated stock after cancellation", function()
+        addon.ledger.purchase(book, { link = "item:42", quantity = 10, charge = 50 })
+        bags = { { guid = "original", link = "item:42", quantity = 10, commodity = 42 } }
+        local item = trading:bags(3)[1]
+        addon.ledger.post(book, 33, { item = item, link = item.link, price = 12, charge = 10 })
+        local partial =
+            { auctionID = 33, itemKey = { itemID = 42 }, status = 0, quantity = 6, buyoutAmount = 72 }
+        trading:settle({ partial }, 1)
+        trading:event("AUCTION_CANCELED", 33)
+        bags = {
+            { guid = "remaining", link = "item:42", quantity = 6 },
+            {
+                guid = "other",
+                link = "item:42",
+                quantity = 10,
+            },
+        }
+        local rows = trading:bags(3)
+        expect(rows[1].paid).toBeNil()
+        expect(rows[2].paid).toBeNil()
+        expect(book.partialReturns).toBe(1)
+        expect(book.lost).toBe(0)
+    end)
+
     it("matches equal quantities in purchase order after stacks arrive in reverse order", function()
         local stone = "item:2835"
         addon.ledger.purchase(book, { link = stone, charge = 10, quantity = 2 })

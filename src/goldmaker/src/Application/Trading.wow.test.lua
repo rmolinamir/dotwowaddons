@@ -457,7 +457,7 @@ end)
 describe("saving a gear purchase plan", function()
     local function review()
         item.target, item.resale, item.scenario = 850, "suffix", { kind = "Peer asks" }
-        item.posts = { deposit = 123 }
+        item.lastDeposit = 123
         trading:buy({
             item = item,
             id = 99,
@@ -475,7 +475,7 @@ describe("saving a gear purchase plan", function()
     it("records the reviewed terms only after the matching server confirmation", function()
         review()
         local reviewed = now
-        item.target, item.scenario.kind, item.posts.deposit = 700, "Next ask", 1
+        item.target, item.scenario.kind, item.lastDeposit = 700, "Next ask", 1
         trading:confirm()
         expect(next(trading:history().costs)).toBeNil()
         now = now + 4

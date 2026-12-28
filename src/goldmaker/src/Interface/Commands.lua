@@ -230,13 +230,14 @@ SlashCmdList.GOLDMAKER = function(msg)
         local trade = addon.trading
         local book = trade:history() or {}
         return print(
-            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s / Cancel fees %s"):format(
+            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s / Cancel fees %s / Partial returns %d"):format(
                 trade.bought,
                 money(trade.spent),
                 book.posted or 0,
                 money(book.proceeds or 0),
                 money(book.lost or 0),
-                money(book.cancelFees or 0)
+                money(book.cancelFees or 0),
+                book.partialReturns or 0
             )
         )
     end
