@@ -200,21 +200,26 @@ SlashCmdList.GOLDMAKER = function(msg)
             local row = state.items[i]
             local source = msg == "dip" and "DBMarket"
                 or msg == "destroy" and "Destroy"
-                or msg == "bags" and "Suggested"
+                or msg == "bags" and "Suggested each"
                 or "Listed"
             print(
                 ("%d. %s / %s %s / %s %s%s"):format(
                     i,
                     row.link,
-                    msg == "owned" and "Cancel fee" or "Cost",
-                    money(row.cost),
+                    msg == "owned" and "Cancel fee" or msg == "bags" and "Paid" or "Cost",
+                    money(msg == "bags" and row.paid or row.cost),
                     source,
                     money(row.value),
                     row.resale == "dip"
                             and (" / Next copy " .. money(row.nextAsk) .. " / Resale cap " .. money(
                                 row.target
                             ) .. " / Est. gain " .. money(row.margin))
-                        or row.deposit and (" / Deposit " .. money(row.deposit))
+                        or msg == "bags" and (" / Deposit " .. money(row.deposit) .. " / " .. addon.planText(
+                            row,
+                            money
+                        ) .. " / Gain if sold " .. money(row.margin) .. " / Min each " .. money(
+                            row.minimum
+                        ))
                         or ""
                 )
             )
@@ -225,12 +230,14 @@ SlashCmdList.GOLDMAKER = function(msg)
         local trade = addon.trading
         local book = trade:history() or {}
         return print(
-            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s"):format(
+            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s / Cancel fees %s / Partial returns %d"):format(
                 trade.bought,
                 money(trade.spent),
                 book.posted or 0,
                 money(book.proceeds or 0),
-                money(book.lost or 0)
+                money(book.lost or 0),
+                money(book.cancelFees or 0),
+                book.partialReturns or 0
             )
         )
     end

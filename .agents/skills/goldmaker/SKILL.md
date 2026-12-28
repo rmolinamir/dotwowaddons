@@ -29,4 +29,6 @@ For a missing sale, refresh owned auctions and check the count first. Enter `/go
 
 Use `/goldmaker materials` with an optional name or ID to compare quantities at each price. Sold 7d counts tracked units for this character and market. The one-day shortcut is limited to the lowest price and current cash. Check inventory and leave enough for deposits. Never substitute regional volume for personal sales.
 
+For a relist, read **Paid** as the entire purchase cost and **Suggested each** as a unit price. Compare **Gain if sold** with the merchant exit. The minimum profitable price is a floor, never evidence of demand. Old losses count once. Leave a missing cost or fee unknown. In the review, compare the cash left after purchase with the last observed deposit. The actual deposit appears in Post.
+
 Use `/goldmaker dip`, `/goldmaker destroy`, `/goldmaker bags`, `/goldmaker owned` and `/goldmaker ledger` for read-only context. Explain the difference between the price per unit and the total. Check the displayed item, deposit or cancellation fee, available funds and any price change. The player chooses Confirm Buy, Confirm Post or Confirm Cancel in the game. Never treat an unconfirmed request as a completed transaction.

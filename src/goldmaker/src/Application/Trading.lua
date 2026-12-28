@@ -91,6 +91,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             end
             return report("Insufficient funds.")
         end
+        if request.kind == "Buy" then
+            request.existing = addon.ledger.existing(request.link, call(port.bags))
+        end
         request.cash = cash
         request.expires = math.min(port.clock() + 15, request.quote and request.quote.expires or math.huge)
         request.market = market()
@@ -113,6 +116,8 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             link = quote.link,
             charge = quote.price,
             quote = quote,
+            plan = addon.resalePlan(quote, port.clock()),
+            vendor = call(port.vendor, quote.link),
             source = source,
         })
     end
@@ -194,7 +199,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
     end
     function trading:owned()
         local list = {}
+        local book = self:history()
         for _, row in ipairs(call(port.owned) or {}) do
+            addon.ledger.observeQuantity(book, row)
             if
                 row.status == 0
                 and row.auctionID
@@ -220,23 +227,25 @@ function addon.newTrading(port, market, changed, purchased, recheck)
     function trading:query()
         call(port.query)
     end
+    local assignments = {}
     function trading:bags(duration)
-        local list = {}
-        local book = self:history()
-        local used = {}
-        for _, item in ipairs(call(port.bags) or {}) do
-            local key = addon.tradeKey(item.link)
-            used[key] = (used[key] or 0) + 1
-            local purchase = book and book.costs[key] and book.costs[key][used[key]]
-            if purchase and (purchase.quantity or 1) ~= (item.quantity or 1) then
-                purchase = nil
-            end
+        local list = call(port.bags) or {}
+        local now = call(port.clock)
+        assignments = addon.ledger.matchLots(self:history(), list, assignments)
+        for _, item in ipairs(list) do
+            local lot = assignments[item.guid]
             item.key = item.guid
-            item.costRecord = purchase
-            item.cost = purchase and purchase.price
-            item.origin = purchase and purchase.source
+            item.costRecord = lot
+            item.cost = lot and lot.price
+            -- Older saved purchases carry only a price per unit.
+            item.paid = lot and (lot.paid or (lot.price and lot.price * (item.quantity or 1)))
+            item.origin = lot and lot.source
+            item.plan = lot and lot.plan
+            item.planAge = item.plan and now and item.plan.at and now - item.plan.at
+            item.vendor = call(port.vendor, item.link)
+            item.charges = lot and lot.charges
+            item.unknownFee = lot and lot.unknownFee
             item.deposit = call(port.deposit, item, duration)
-            list[#list + 1] = item
         end
         return list
     end
@@ -442,7 +451,17 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             local book = self:history()
             if book then
                 local expired = event == "AUCTION_HOUSE_AUCTIONS_EXPIRED"
-                addon.ledger.returnListing(book, id, expired and market().day or nil)
+                local fee
+                if
+                    not expired
+                    and request
+                    and request.kind == "Cancel"
+                    and request.id == id
+                    and request.market == market()
+                then
+                    fee = request.charge
+                end
+                addon.ledger.returnListing(book, id, expired and market().day or nil, fee)
             end
         end
         if not request then

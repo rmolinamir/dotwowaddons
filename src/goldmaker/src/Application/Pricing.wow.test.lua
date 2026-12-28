@@ -63,10 +63,69 @@ it("learns an armor premium from three sales and invalidates it on undo", functi
     expect(estimate.premium.samples).toBe(3)
     addon.undoSale(db)
     expect(prices.estimate(db, addon.variant(wolf), "123", wolf, 90).premium).toBeFalsy()
-    local item = { link = wolf, cost = 300 }
-    prices.plan(item, db, { [addon.variant(wolf)] = 290 }, 1)
-    expect(item.value).toBe(317)
-    expect(item.margin).toBe(1)
+end)
+
+describe("posting a purchase", function()
+    local item
+    beforeEach(function()
+        item = { link = wolf, paid = 10000, plan = { price = 30000, basis = "Peer asks" }, planAge = 1800 }
+    end)
+
+    it("shows a prior deposit before there are enough outcomes to rank demand", function()
+        local history = addon.newPricing({
+            lows = function() end,
+            outcomes = function()
+                return { sold = 0, total = 1, deposit = 500 }
+            end,
+        })
+        local estimate = history.estimate(db, addon.variant(wolf), "123", wolf, 3990)
+        expect(estimate.posts).toBeNil()
+        local offer = addon.present(estimate)
+        local plan = addon.resalePlan({ item = offer, target = 9600 }, 100)
+        expect(plan.deposit).toBe(500)
+        expect(addon.depositShortfall(plan, 4119 - 3990)).toBe(371)
+    end)
+
+    it("retains the reviewed price ahead of a broad base estimate", function()
+        prices.plan(item, db, {}, 0)
+        expect(item.value).toBe(30000)
+        expect(item.margin).toBe(18500)
+        expect(item.reason).toBe("Buy plan")
+    end)
+
+    it("uses a matching median once it is available", function()
+        for _, value in ipairs({ 21000, 22000, 23000 }) do
+            addon.manualSale(db, addon.variant(wolf), value, wolf)
+        end
+        prices.plan(item, db, {}, 0)
+        expect(item.value).toBe(22000)
+        expect(item.reason).toBe("Median sale")
+    end)
+
+    it("caps a plan at a cheaper identical roll even if the suggested price loses money", function()
+        prices.plan(item, db, { [addon.variant(wolf)] = 8901, [addon.variant(bear)] = 1 }, 1)
+        expect(item.value).toBe(8900)
+        expect(item.margin).toBe(-1545)
+        expect(item.minimum).toBe(10528)
+        expect(item.plan.price).toBe(30000)
+    end)
+
+    it("keeps a day-old plan as context until a fresh price is available", function()
+        TSM_API = nil
+        item.planAge = 86400
+        prices.plan(item, db, {}, 0)
+        expect(item.value).toBeNil()
+        expect(item.minimum).toBe(10528)
+        expect(item.margin).toBeNil()
+    end)
+
+    it("does not raise a losing base price to manufacture a gain", function()
+        item.plan = nil
+        prices.plan(item, db, {}, 0)
+        expect(item.value).toBe(1000)
+        expect(item.margin).toBe(-9050)
+        expect(item.minimum).toBe(10528)
+    end)
 end)
 
 it("shows supply even without a price provider or confirmed sales", function()

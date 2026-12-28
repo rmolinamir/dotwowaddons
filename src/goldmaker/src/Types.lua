@@ -48,6 +48,7 @@
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field lastDeposit? number Last observed 24-hour posting deposit for this roll
 ---@field resale? "suffix"|"dip" Gear resale strategy that depends on competing copies
 ---@field target? number
 ---@field group? string
@@ -78,6 +79,7 @@
 
 ---@class GMTradingPort
 ---@field clock fun():number
+---@field vendor? fun(link:string):number?
 ---@field cash fun():number
 ---@field character fun():string
 ---@field ready fun():boolean

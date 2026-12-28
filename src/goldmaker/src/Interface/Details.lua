@@ -113,29 +113,23 @@ function addon.buildDetails(detail, rail)
             if post then
                 action:SetText(selected.commodity and "Unit price" or "Post buyout")
                 summary:SetText(
-                    "Cost   "
-                        .. W.money(selected.cost)
-                        .. "     Suggested   "
+                    "Paid for "
+                        .. (selected.quantity or 1)
+                        .. "   "
+                        .. W.money(selected.paid)
+                        .. "     Suggested each   "
                         .. W.money(selected.value)
                         .. "     Deposit   "
                         .. W.money(selected.deposit)
                 )
                 evidence:SetText(
                     selected.reason
-                        .. "     Estimated profit   "
+                        .. "     Gain if sold   "
                         .. W.gain(selected.margin)
-                        .. "     Cash   "
-                        .. W.money(addon.trading:cash())
+                        .. "     Min for profit each   "
+                        .. W.money(selected.minimum)
                 )
-                note:SetText(
-                    (
-                        "x"
-                        .. (selected.quantity or 1)
-                        .. "    "
-                        .. (selected.origin and "Matched " .. selected.origin .. " cost" or "Cost unknown")
-                    )
-                        .. "   •   Edit the buyout on the left. Profit uses the suggested price."
-                )
+                note:SetText(addon.planText(selected, W.money))
             elseif cancel then
                 summary:SetText(
                     "Buyout   " .. W.money(selected.value) .. "     Cancel fee   " .. W.money(selected.cost)
@@ -268,6 +262,8 @@ function addon.buildDetails(detail, rail)
                         .. (book.posted or 0)
                         .. "\nLost deposits: "
                         .. W.money(book.lost)
+                        .. "\nCancel fees: "
+                        .. W.money(book.cancelFees or 0)
                         .. "\nSale proceeds: "
                         .. W.money(book.proceeds or 0)
                 )

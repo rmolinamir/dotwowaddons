@@ -26,6 +26,7 @@ Application/Sales.lua
 Valuation/Materials.lua
 Valuation/Exit.lua
 Valuation/Vendor.lua
+Valuation/Posting.lua
 Valuation/Resale.lua
 Integrations/Merchant.lua
 Application/Resale.lua

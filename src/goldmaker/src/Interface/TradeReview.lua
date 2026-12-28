@@ -1,28 +1,92 @@
 local _, addon = ...
 local W = addon.widgets
 local durations = { "2h", "8h", "24h" }
+local function buyNote(q)
+    local plan = q.plan
+    local lines = { "One item   •   Auction #" .. q.id }
+    if q.quote.competitor then
+        lines[1] = lines[1] .. "     Other listing   " .. W.money(q.quote.competitor)
+    end
+    if plan then
+        local gain = addon.postReturn({ paid = q.charge }, plan.price, q.market.house)
+        lines[2] = plan.basis .. "   " .. W.money(plan.price) .. "     Gain if sold   " .. W.gain(gain)
+        if q.vendor and q.vendor > 0 then
+            lines[2] = lines[2] .. "     Vendor gain   " .. W.gain(q.vendor - q.charge)
+        end
+        if plan.deposit then
+            local short = addon.depositShortfall(plan, q.cash - q.charge)
+            lines[3] = "Last 24h deposit   "
+                .. W.money(plan.deposit)
+                .. (short > 0 and "     Short by " .. W.money(short) or "")
+        else
+            lines[3] = "Leave cash for the posting deposit. Check the amount in Post."
+        end
+    end
+    lines[#lines + 1] = "Confirm spends the exact buyout above. Resale is not guaranteed."
+    return table.concat(lines, "\n")
+end
+
+local function postNote(q)
+    local item = q.item
+    local n = item.quantity or 1
+    local gain, minimum = addon.postReturn(item, q.price, q.market.house)
+    local lines = {
+        "Quantity " .. n .. "   •   " .. durations[q.duration] .. "   •   Total " .. W.money(n * q.price),
+        "Gain if sold   " .. W.gain(gain) .. "     Min for profit each   " .. W.money(minimum),
+        addon.planText(item, W.money),
+        "If the listing expires or you cancel, you lose the deposit.",
+    }
+    if item.vendor and item.vendor > 0 then
+        lines[4] = lines[4] .. "   Vendor pays " .. W.money(item.vendor * n) .. "."
+    end
+    return table.concat(lines, "\n")
+end
+
+local function reviewNote(q)
+    if q.commodity then
+        return "Quantity "
+            .. q.quantity
+            .. " at "
+            .. W.money(q.charge / q.quantity)
+            .. " each. Confirm spends the total above."
+    elseif q.kind == "Buy" then
+        return buyNote(q)
+    elseif q.kind == "Post" then
+        return postNote(q)
+    end
+    return "Quantity "
+        .. q.quantity
+        .. "   •   Auction #"
+        .. q.id
+        .. "\nCanceling forfeits your deposit in addition to any fee above."
+end
 
 function addon.tradeDialog(parent)
-    local dialog = W.box(parent, 8, 10, 784, 478, true)
+    local dialog = CreateFrame("Frame", nil, parent)
+    dialog:SetAllPoints(parent)
     dialog:SetFrameLevel(parent:GetFrameLevel() + 24)
-    local background = dialog:CreateTexture(nil, "BORDER")
+    local shade = dialog:CreateTexture(nil, "BACKGROUND")
+    shade:SetAllPoints(dialog)
+    shade:SetColorTexture(0, 0, 0, 0.6)
+    local box = W.box(dialog, 75, 108, 650, 284, true)
+    local background = box:CreateTexture(nil, "BORDER")
     background:SetPoint("TOPLEFT", 6, -6)
     background:SetPoint("BOTTOMRIGHT", -6, 6)
     background:SetColorTexture(0.045, 0.037, 0.032, 1)
     dialog:EnableMouse(true)
     dialog:Hide()
-    local title = W.text(dialog, 48, 58, 688, "GameFontNormalLarge")
-    local item = W.text(dialog, 48, 109, 688, "GameFontHighlightLarge")
-    local amount = W.text(dialog, 48, 159, 688, "GameFontNormalLarge")
-    local funds = W.text(dialog, 48, 202, 688, "GameFontHighlight")
-    local note = W.text(dialog, 48, 248, 688, "GameFontNormal")
+    local title = W.text(box, 30, 22, 590, "GameFontNormalLarge")
+    local item = W.text(box, 30, 53, 590, "GameFontHighlightLarge")
+    local amount = W.text(box, 30, 87, 590, "GameFontNormalLarge")
+    local funds = W.text(box, 30, 115, 590, "GameFontHighlight")
+    local note = W.text(box, 30, 147, 590, "GameFontNormal")
     note:SetWordWrap(true)
-    local confirm = W.button(dialog, 48, 345, 178, "Confirm Buy", function()
+    local confirm = W.button(box, 30, 232, 178, "Confirm Buy", function()
         if dialog:IsShown() then
             addon.trading:confirm()
         end
     end)
-    W.button(dialog, 240, 345, 124, "Back", function()
+    W.button(box, 222, 232, 124, "Back", function()
         addon.trading:fail("Review canceled.")
     end)
     function dialog:showReview(q)
@@ -33,7 +97,7 @@ function addon.tradeDialog(parent)
         title:SetText(q.warning and "Blizzard requires another confirmation" or "Review " .. q.kind:lower())
         item:SetText(q.link)
         confirm:ClearAllPoints()
-        confirm:SetPoint("TOPLEFT", dialog, "TOPLEFT", q.warning and 413 or 48, -345)
+        confirm:SetPoint("TOPLEFT", box, "TOPLEFT", q.warning and 418 or 30, -232)
         local action = q.kind == "Buy" and "Buyout" or q.kind == "Post" and "Deposit" or "Cancellation fee"
         amount:SetText(
             action
@@ -50,47 +114,7 @@ function addon.tradeDialog(parent)
         funds:SetText(
             "Available   " .. W.money(q.cash) .. "      After payment   " .. W.money(q.cash - q.charge)
         )
-        if q.commodity then
-            note:SetText(
-                "Quantity "
-                    .. q.quantity
-                    .. " at "
-                    .. W.money(q.charge / q.quantity)
-                    .. " each. Confirm spends the total above."
-            )
-        elseif q.kind == "Buy" then
-            note:SetText(
-                "One item   •   Auction #"
-                    .. q.id
-                    .. (q.quote.competitor and "     Other listing   " .. W.money(q.quote.competitor) or "")
-                    .. "\nConfirm spends the exact buyout above. Resale is not guaranteed."
-            )
-        elseif q.kind == "Post" then
-            local n = q.item.quantity or 1
-            local profit = q.item.cost
-                    and q.market.house ~= "Neutral"
-                    and (math.floor(q.price * n * 95 / 100) - q.item.cost * n)
-                or nil
-            note:SetText(
-                "Quantity "
-                    .. n
-                    .. "   •   "
-                    .. durations[q.duration]
-                    .. "   •   Total "
-                    .. W.money(n * q.price)
-                    .. "   •   Est. profit "
-                    .. W.gain(profit)
-                    .. "\nIf the listing expires or you cancel, you lose the deposit."
-            )
-        else
-            note:SetText(
-                "Quantity "
-                    .. q.quantity
-                    .. "   •   Auction #"
-                    .. q.id
-                    .. "\nCanceling forfeits your deposit in addition to any fee above."
-            )
-        end
+        note:SetText(reviewNote(q))
         confirm:SetText("Confirm " .. q.kind)
         self:Show()
     end

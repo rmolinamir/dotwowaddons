@@ -290,7 +290,7 @@ function addon.newScanner(provider, changed)
         local key, cost = addon.tradeKey(link or item.link), item.cost
         item.purchased = true
         if job then
-            job:withdraw(key, cost)
+            job:withdraw(key, cost, replacement)
         end
         local data = scan.data
         if not data then

@@ -155,3 +155,32 @@ function addon.suffixReason(item)
     end
     return "Based on the next listing. Check demand before buying."
 end
+
+function addon.planText(item, money)
+    local plan, age = item.plan, item.planAge
+    local text = {}
+    if plan then
+        local elapsed = "age unknown"
+        if age and age >= 0 then
+            if age >= 86400 then
+                elapsed = math.floor(age / 86400) .. "d old, stale"
+            elseif age >= 3600 then
+                elapsed = math.floor(age / 3600) .. "h ago"
+            else
+                elapsed = age < 60 and "just now" or math.floor(age / 60) .. "m ago"
+            end
+        end
+        text[1] = plan.basis .. " " .. money(plan.price) .. " (" .. elapsed .. ")"
+    elseif item.origin then
+        text[1] = "Matched " .. item.origin .. " cost"
+    else
+        text[1] = "Cost unknown"
+    end
+    if item.charges and item.charges > 0 then
+        text[#text + 1] = "Lost so far " .. money(item.charges)
+    end
+    if item.unknownFee then
+        text[#text + 1] = "Cancel fee unknown"
+    end
+    return table.concat(text, "   •   ")
+end

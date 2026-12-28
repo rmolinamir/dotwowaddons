@@ -115,7 +115,10 @@ function Feed:collect(index, retrying)
         self.keys[#self.keys + 1] = key
     end
     if not prior or prior.buyoutAmount > cost then
-        self.lowest[key], self.prices[key] = row, cost
+        self.lowest[key] = row
+        -- A verified competing price can survive withdrawal of a cheaper
+        -- listing. A later, higher row must not replace that cap.
+        self.prices[key] = math.min(self.prices[key] or cost, cost)
     end
     -- A later competitor can invalidate an early spread, even at the same price.
     if self.valued[key] then
@@ -244,12 +247,12 @@ function Feed:complete()
     }
 end
 
-function Feed:withdraw(key, cost)
+function Feed:withdraw(key, cost, replacement)
     local affected = self.comparisons:withdraw(key, cost)
     self.excluded[key] = self.excluded[key] or {}
     self.excluded[key][cost] = true
     if self.asks[key] == cost then
-        self.asks[key] = nil
+        self.asks[key] = replacement
     end
     for listing, item in pairs(self.rankings.vendor.items) do
         if item.cost == cost and addon.tradeKey(item.link) == key then
@@ -259,7 +262,7 @@ function Feed:withdraw(key, cost)
     end
     if self.lowest[key] and self.lowest[key].buyoutAmount == cost then
         self:clearPrice(key)
-        self.lowest[key], self.prices[key] = nil, nil
+        self.lowest[key], self.prices[key] = nil, replacement
         self.levels[key], self.counts[key] = nil, nil
     end
     if affected and affected(key) then
