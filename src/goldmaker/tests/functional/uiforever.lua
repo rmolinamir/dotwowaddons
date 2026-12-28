@@ -125,11 +125,7 @@ function addon.replication()
     }
 end
 
-local linenStock = 20
-function addon.commoditySearch(id)
-    if id ~= 2589 then
-        return
-    end
+local function commoditySearch(id, levels, vendor)
     return {
         ready = function()
             return true
@@ -138,7 +134,7 @@ function addon.commoditySearch(id)
             addon.scan:commodityResults(id)
         end,
         count = function()
-            return 2
+            return #levels
         end,
         full = function()
             return true
@@ -146,17 +142,24 @@ function addon.commoditySearch(id)
         read = function(index)
             return {
                 itemID = id,
-                quantity = index == 1 and linenStock or 20,
-                unitPrice = index == 1 and 25 or 31,
+                quantity = levels[index].units,
+                unitPrice = levels[index].price,
                 numOwnerItems = 0,
                 containsOwnerItem = false,
                 containsAccountItem = false,
             }
         end,
         vendor = function()
-            return 13
+            return vendor
         end,
     }
+end
+
+local linenStock = 20
+function addon.commoditySearch(id)
+    if id == 2589 then
+        return commoditySearch(id, { { units = linenStock, price = 25 }, { units = 20, price = 31 } }, 13)
+    end
 end
 
 -- Never call a trading API from the simulator. Only matching fake server events count.
@@ -238,7 +241,7 @@ addon.connectTrading(fake)
 
 -- One silver is enough for the stone or the blade, but not the axe.
 function GoldmakerVendorBudget()
-    local cash = 100
+    local cash, mailed = 100, 0
     -- Match the simulated player's purse to the trading port.
     local purse = AuctionHouseFrame.MoneyFrameBorder.MoneyFrame
     purse:SetAmount(cash)
@@ -289,7 +292,33 @@ function GoldmakerVendorBudget()
         cash = cash - stone.buyoutAmount * units
         purse:SetAmount(cash)
         stone.available = stone.available - units
+        mailed = units
         addon.trading:event("COMMODITY_PURCHASED", id, units)
+    end
+
+    function GoldmakerSellStoneAndReturn()
+        assert(not AuctionHouseFrame:IsVisible() and mailed == 20 and cash == 0)
+        -- UIForever can hide the native frame without a server close event.
+        if addon.house then
+            addon.closeAuctionHouse()
+        end
+
+        cash = cash + mailed * stone.vendor
+        mailed = 0
+        rows = {}
+        stone.available, stone.buyoutAmount = 11, 6
+        function addon.commoditySearch(id)
+            if id == stone.commodity then
+                return commoditySearch(
+                    id,
+                    { { units = stone.available, price = stone.buyoutAmount } },
+                    stone.vendor
+                )
+            end
+        end
+
+        GoldmakerOpenAuctionHouse()
+        purse:SetAmount(cash)
     end
 end
 

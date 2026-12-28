@@ -125,6 +125,42 @@ local function completeFirstScan()
     old = scan.data.materials[1]
 end
 
+describe("comparing markets across auction house visits", function()
+    it("keeps a later item check out of a prior visit's completed scan", function()
+        addon.house = "Neutral"
+        completeFirstScan()
+        scan:close()
+        clock = clock + 901
+        addon.house = "Horde"
+        startScan(0)
+        expect(scan.latest.asks["2835"]).toBeNil()
+        scan:close()
+
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:stop()
+        scan:check(scan.lastCommodity)
+        update()
+
+        expectQueues(4)
+        expect(scan.latest.asks["2835"]).toBeNil()
+        expect(addon.marketComparison(link)).toBeNil()
+    end)
+
+    it("leaves a previous ask intact when a purchase clears the new list", function()
+        completeFirstScan()
+        scan:close()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:stop()
+
+        expectQueues(nil)
+        expect(scan.latest.asks["2835"]).toBe(5)
+    end)
+end)
+
 describe("stopping the first scan with a material purchase", function()
     beforeEach(function()
         startScan(251)
@@ -396,6 +432,125 @@ describe("confirming a live commodity search", function()
         scan:check(old)
         update()
         expect(scan:check(scan.data.materials[1])).toContain("busy")
+        expect(searches).toBe(1)
+    end)
+end)
+
+describe("returning to the auction house after a merchant trip", function()
+    local character, trade, port
+
+    beforeEach(function()
+        character = "Buyer"
+        port = {
+            character = function()
+                return character
+            end,
+            clock = GetServerTime,
+            cash = function()
+                return 100
+            end,
+            ready = function()
+                return true
+            end,
+            quoteTime = function()
+                return 8
+            end,
+            requestQuote = function() end,
+            buyCommodity = function() end,
+        }
+        addon.connectTrading(port)
+        trade = addon.trading
+        completeFirstScan()
+    end)
+
+    local function order(source)
+        trade:quote(scan.data[source][1], 2, source)
+        trade:event("COMMODITY_PRICE_UPDATED", 5, 10)
+        trade:confirm()
+    end
+
+    local function collectMail()
+        frame:OnEvent("AUCTION_HOUSE_CLOSED")
+        expect(addon.lastMaterial()).toBeNil()
+        clock = clock + 30
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+    end
+
+    it("requests new stock only on demand and uses current prices without starting another scan", function()
+        order("vendor")
+        trade:event("COMMODITY_PURCHASED", 2835, 2)
+        collectMail()
+
+        local last = addon.lastMaterial()
+        expect(last.commodity).toBe(2835)
+        expect(last.link).toBe(link)
+        expect(last.cost).toBeNil()
+        expect(last.available).toBeNil()
+        expect(scan:hasResults()).toBeFalsy()
+        expect(scan:start()).toContain("cooldown")
+        expect(searches).toBe(0)
+
+        stock = { live(4, 11) }
+        run("check again", "Checking stock")
+        expect(searches).toBe(1)
+        expect(scan:hasResults()).toBeFalsy()
+        update()
+
+        local item = addon.results("vendor").items[1]
+        expect(item.cost).toBe(4)
+        expect(item.available).toBe(11)
+        expect(item.margin).toBe(2)
+        expect(scan.latest.asks["2835"]).toBeNil()
+        expect(trade.pending).toBeNil()
+        expect(trade.review).toBeNil()
+    end)
+
+    it("leaves the shortcut unavailable for another buyer or market and after a reload", function()
+        order("vendor")
+        trade:event("COMMODITY_PURCHASED", 2835, 2)
+        collectMail()
+        character = "Other"
+        expect(addon.lastMaterial()).toBeNil()
+        character = "Buyer"
+        addon.house = "Neutral"
+        expect(addon.lastMaterial()).toBeNil()
+        addon.house = "Horde"
+        realm = "Other realm"
+        expect(addon.lastMaterial()).toBeNil()
+        realm = "Test"
+        expect(addon.lastMaterial().link).toBe(link)
+        addon.connectTrading(port)
+        expect(addon.lastMaterial()).toBeNil()
+    end)
+
+    it("ignores an unmatched receipt", function()
+        order("vendor")
+        trade:event("COMMODITY_PURCHASED", 2835, 3)
+        collectMail()
+        expect(addon.lastMaterial()).toBeNil()
+    end)
+
+    it("keeps a Materials purchase available only until the player leaves", function()
+        order("materials")
+        trade:event("COMMODITY_PURCHASED", 2835, 2)
+        expect(addon.lastMaterial().link).toBe(link)
+        collectMail()
+        expect(addon.lastMaterial()).toBeNil()
+    end)
+
+    it("leaves unknown stock unavailable through a partial response and a late event", function()
+        order("vendor")
+        trade:event("COMMODITY_PURCHASED", 2835, 2)
+        collectMail()
+        full = false
+        run("check again", "Checking stock")
+        update()
+        expect(scan:hasResults()).toBeFalsy()
+        collectMail()
+        full = true
+        update()
+        expect(scan:hasResults()).toBeFalsy()
+        expect(addon.lastMaterial().link).toBe(link)
         expect(searches).toBe(1)
     end)
 end)

@@ -83,6 +83,15 @@ local function openAuctionHouse()
     addon.auctionWindow(true)
 end
 
+function addon.closeAuctionHouse()
+    addon.trading:close()
+    addon.house = nil
+    addon.scan:close()
+    events:SetScript("OnUpdate", nil)
+    addon.lastKey = nil
+    addon.auctionWindow(false)
+end
+
 local function updateSaleViews()
     if addon.scan.preview then
         addon.scan.preview:invalidateSales()
@@ -90,7 +99,7 @@ local function updateSaleViews()
     addon.invalidatePanel(true)
 end
 
-local function handleEvent(self, event, key, extra)
+local function handleEvent(_, event, key, extra)
     if event == "ADDON_LOADED" then
         if key == "Blizzard_AuctionHouseUI" then
             addon.watchAuctionFrame(openAuctionHouse)
@@ -162,12 +171,7 @@ local function handleEvent(self, event, key, extra)
             end
         end
     elseif event == "AUCTION_HOUSE_CLOSED" then
-        addon.trading:close()
-        addon.house = nil
-        addon.scan:close()
-        self:SetScript("OnUpdate", nil)
-        addon.lastKey = nil
-        addon.auctionWindow(false)
+        addon.closeAuctionHouse()
     else
         addon.trading:event(event, key, extra)
         if

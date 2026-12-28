@@ -63,7 +63,7 @@ local function build(parent)
     local lastPurchase = W.text(rail, 10, 299, 144, "GameFontHighlightSmall")
     local recheck = W.button(rail, 10, 316, 144, "Check again", function()
         addon.trading.message = nil
-        local last = addon.scan.lastCommodity
+        local last = addon.lastMaterial()
         state.recheck = last and last.commodity
         addon.scan:check(last)
     end)
@@ -119,7 +119,7 @@ local function build(parent)
         local commodity = offers and state.selected and state.selected.commodity
         quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
         quantity:SetShown(commodity ~= nil and commodity ~= false)
-        local last = scan.show and scan.lastCommodity
+        local last = (scan.show or not scan:hasResults()) and addon.lastMaterial()
         local canRecheck = last and state:showsCommodities()
         lastPurchase:SetShown(canRecheck or false)
         lastPurchase:SetText(last and last.link or "")
@@ -138,6 +138,7 @@ local function build(parent)
                     or not different and recent
                     or trade.message
                     or scan.message
+                    or canRecheck and "Stock unknown. Check again for a fresh price."
                     or "Full Scan finds gear across auctions."
             )
         end

@@ -203,7 +203,8 @@ function addon.newScanner(provider, changed, commodityProvider)
             scan.stock = { materials = {}, vendor = {}, dip = {}, prices = {} }
         end
         addon.replaceCommodity(scan.data or scan.stock, item, offers)
-        if scan.latest and scan.latest.house == addon.house then
+        -- The last completed snapshot can belong to an earlier visit to this house.
+        if scan.data and scan.latest and scan.latest.house == addon.house then
             scan.latest.asks[tostring(item.commodity)] = offers.materials and offers.materials.cost
         end
     end
@@ -228,6 +229,10 @@ function addon.newScanner(provider, changed, commodityProvider)
             return checked(ok and message or "Stock unavailable. Retry.")
         end
         local item, low = request.item, levels[1]
+        if not scan:hasResults() then
+            -- The player can return from the merchant during a full-scan cooldown.
+            scan.show = true
+        end
         if not low then
             replaceStock(item, {})
             return checked(item.link .. " No stock available.", "stock")
@@ -241,7 +246,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             vendor = hasVendor and vendor or nil,
         }
         replaceStock(item, addon.commodityOffers(addon.market(), row, levels, {}))
-        local prefix = item.cost ~= low.price and "Price changed. " or ""
+        local prefix = item.cost and item.cost ~= low.price and "Price changed. " or ""
         return checked(item.link .. " " .. prefix .. low.units .. " at " .. low.price .. "c.", "stock")
     end
 

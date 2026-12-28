@@ -88,7 +88,15 @@ function addon.buildDetails(detail, rail)
                 or watch and "No deals with available TSM estimates."
                 or "No suffix variants loaded."
             )
-        if not selected and not sales and not addon.scan.show and state.message == addon.errors.no_search then
+        if not selected and vendor and not addon.scan:hasResults() and addon.lastMaterial() then
+            empty = "Check your last Vendor purchase"
+            summary:SetText("Click Check again for current stock and the new merchant gain.")
+        elseif
+            not selected
+            and not sales
+            and not addon.scan.show
+            and state.message == addon.errors.no_search
+        then
             empty = "Click Full Scan to find gear across auctions."
             summary:SetText("Or open an individual gear search in the auction house.")
         else

@@ -42,6 +42,9 @@ end
 ---@param port GMTradingPort
 function addon.newTrading(port, market, changed, purchased, recheck)
     local trading = { bought = 0, spent = 0 }
+    -- The character ledger identifies a market and buyer. Keep the shortcut
+    -- outside the ledger so it vanishes on reload with the rest of the session.
+    local vendorMaterials = {}
     local function report(text)
         trading.message = text
         changed()
@@ -52,6 +55,14 @@ function addon.newTrading(port, market, changed, purchased, recheck)
     end
     function trading:history()
         return addon.ledger.forCharacter(market(), call(port.character))
+    end
+    function trading:lastVendorMaterial()
+        if next(vendorMaterials) then
+            local item = vendorMaterials[self:history()]
+            if item then
+                return { commodity = item.commodity, link = item.link }
+            end
+        end
     end
     function trading:discard()
         if self.review and self.review.commodity or self.pending and self.pending.kind == "Quote" then
@@ -430,6 +441,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         local book = trading:history()
         if book then
             addon.ledger.purchase(book, request)
+            if request.source == "vendor" and request.commodity then
+                vendorMaterials[book] = { commodity = request.id, link = request.link }
+            end
         end
         request.quote.item.purchased = true
         if purchased then
