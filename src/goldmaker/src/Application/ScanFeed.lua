@@ -166,6 +166,17 @@ function Feed:price(db, key)
     end
 end
 
+-- A sale or expiry can change a roll already visible in this scan.
+-- Let the existing batch budget pay for that work. Keep the change marker
+-- for the previous snapshot in case the player stops this scan.
+function Feed:invalidateSales()
+    for key in pairs(addon.changedSales) do
+        if self.rankings.suffix.items[key] then
+            self.dirty[key] = true
+        end
+    end
+end
+
 -- A later batch can supply the third comparison for an earlier roll. Cycle
 -- through already priced keys without fetching external prices again.
 function Feed:revisitComparisons()
@@ -184,13 +195,14 @@ end
 -- for peers that appeared after a provisional offer was published.
 function Feed:priceBatch(final)
     local db = addon.market()
+    self.valuationDay = self.valuationDay or db.day
     if not final then
         self:revisitComparisons()
     end
     local remaining = pricesPerFrame
     while remaining > 0 and next(self.dirty) do
         local key = next(self.dirty)
-        self.dirty[key] = nil
+        self.dirty[key], self.valued[key] = nil, nil
         self:price(db, key)
         remaining = remaining - 1
     end
@@ -206,8 +218,8 @@ function Feed:priceBatch(final)
     return limit == #self.keys
 end
 
-function Feed:rows(mode)
-    return self.rankings[mode]:rows()
+function Feed:rows(mode, order)
+    return self.rankings[mode]:rows(order)
 end
 
 function Feed:complete()
@@ -222,6 +234,8 @@ function Feed:complete()
         destroy = self:rows("destroy"),
         vendor = self:rows("vendor"),
         suffix = suffixes,
+        suffixOrder = self.rankings.suffix.before,
+        valuationDay = self.valuationDay or db.day,
         prices = self.prices,
         comparisons = self.comparisons,
         counts = self.counts,

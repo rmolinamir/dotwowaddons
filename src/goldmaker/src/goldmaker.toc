@@ -10,6 +10,7 @@ Market/Asks.lua
 Market/Buyout.lua
 Market/Outcomes.lua
 Market/Turnover.lua
+Market/Settlement.lua
 Market/Ledger.lua
 Market/History.lua
 Integrations/Market.lua

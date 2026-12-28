@@ -26,6 +26,26 @@ describe("finding a first suffix deal", function()
         expect(state.total).toBe(2)
     end)
 
+    it("explains why a promising roll missed the active filter", function()
+        expect(state:miss(lead)).toBeNil()
+        state.minSales = 3
+        expect(state:miss(lead)).toBe("Min sales")
+        state.minSales, state.minROI = 0, 100
+        expect(state:miss(lead)).toBe("Min profit")
+        state.minROI, state.maxPost = 60, 15
+        expect(state:miss(lead)).toBe("Resale cap")
+        state.maxPost, state.maxBuy = 0, 9
+        expect(state:miss(lead)).toBe("Buy cap")
+    end)
+
+    it("distinguishes an unsupported estimate from an unprofitable one", function()
+        state.minROI = 0
+        expect(state:miss(ordinary)).toBe("No target")
+        lead.roi = 0
+        expect(state:miss(lead)).toBe("No gain")
+        expect(state:meetsFilters(lead)).toBeFalsy()
+    end)
+
     it("shows every sibling during comparison and returns to the filtered results", function()
         state.source = { better, lead, ordinary }
         state.suffixQuery = "Wolf"

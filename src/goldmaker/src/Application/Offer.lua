@@ -32,6 +32,7 @@ function addon.present(offer)
         key = offer.key,
         resale = offer.resale,
         exit = offer.exit,
+        posts = offer.posts,
         premium = offer.premium,
         group = offer.group,
         groupSales = offer.groupSales,

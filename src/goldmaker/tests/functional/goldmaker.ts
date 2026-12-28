@@ -12,6 +12,7 @@ const controls = {
   firstRow: [299, 198],
   thirdRow: [299, 250],
   compare: [90, 332],
+  suffixOrder: [90, 362],
   allRolls: [90, 302],
   findRoll: [390, 417],
   next: [735, 417],

@@ -2,6 +2,14 @@ local _, addon = ...
 local W = addon.widgets
 local panel, activeScan
 local state = addon.newPanelState()
+
+local function suffixHistoryChanged()
+    return state.mode == "suffix"
+        and addon.scan.show
+        and not addon.scan.preview
+        and next(addon.changedSales) ~= nil
+end
+
 local function build(parent)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(800, 500)
@@ -44,7 +52,7 @@ local function build(parent)
     field("minROI", "Min profit (%)", 122)
     field("minSales", "Min sales", 166)
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
-    local rollToggle, compare, findRoll, findLabel
+    local rollToggle, compare, findRoll, findLabel, order, rateKey
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
     local editor
@@ -126,6 +134,8 @@ local function build(parent)
         findLabel:SetShown(suffix and not state.compareID)
         rollToggle:SetShown(suffix and addon.scan.show == true and not state.compareID)
         rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
+        order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
+        rateKey:SetShown(state.byDemand)
         compare:SetShown(suffix)
         compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
         compare:SetText(state.compareID and "Back to list" or "Compare")
@@ -302,6 +312,12 @@ local function build(parent)
         state:toggleCompare()
         render()
     end)
+    order = W.button(filters, 10, 306, 144, "Sort by sale rate", function()
+        state.byDemand = not state.byDemand
+        f:Refresh("suffix", true)
+    end)
+    rateKey = W.text(filters, 10, 334, 144, "GameFontNormalSmall")
+    rateKey:SetText("You: 24h    R: TSM base")
     rows = addon.resultsList(list, state, render)
     previous = W.button(list, 10, 246, 92, "Previous", function()
         state:select((state.page - 2) * state.pageSize + 1)
@@ -387,6 +403,10 @@ local function build(parent)
         if not trade.review and not trade.pending then
             if state.mode == "post" or state.mode == "cancel" then
                 return self:Refresh()
+            end
+            -- A review can stay open across a sale or expiry.
+            if suffixHistoryChanged() then
+                return self:Refresh(nil, true)
             end
             -- The player may have selected a different row while awaiting the server.
             for _, item in ipairs(state.items) do
@@ -482,15 +502,16 @@ function addon.scanChanged(refresh)
     end
 end
 
-function addon.invalidatePanel()
-    if addon.scan.show and state.mode ~= "sales" and state.mode ~= "cancel" then
+function addon.invalidatePanel(keepSelection)
+    local historyChanged = suffixHistoryChanged()
+    if addon.scan.show and not historyChanged and state.mode ~= "sales" and state.mode ~= "cancel" then
         return
     end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
             if not self.editor:IsShown() and not self.dialog:IsShown() then
-                self:Refresh()
+                self:Refresh(nil, state.mode == "suffix" and (keepSelection or historyChanged))
             end
         end)
     end

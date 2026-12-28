@@ -6,7 +6,7 @@ local function money(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
-local function describe(e)
+local function describe(e, byDemand)
     local cost, link = e.cost, e.link
     local parts = { link, e.sales .. (e.sales == 1 and " sale" or " sales"), e.days .. " prior ask days" }
     if e.external then
@@ -18,9 +18,9 @@ local function describe(e)
     if e.floor then
         parts[#parts + 1] = "median daily low " .. money(e.floor)
     end
-    local base, rate = e.reference.price, e.reference.rate
-    if rate and rate <= 10000 then
-        parts[#parts + 1] = ("TSM base regional sale rate %.2f%%"):format(rate / 100)
+    local base = e.reference.price
+    if e.posts or e.reference.rate or byDemand then
+        parts[#parts + 1] = addon.demandText(e)
     end
     if base then
         parts[#parts + 1] = "TSM base " .. money(base)
@@ -82,12 +82,17 @@ local function describe(e)
     return table.concat(parts, " / ")
 end
 
-local function review(results)
+local function review(results, byDemand)
     print(
         ("goldmaker: %d variant%s recorded, showing up to 5."):format(#results, #results == 1 and "" or "s")
     )
+    if byDemand then
+        print(
+            "Sale rate within each price source. Check a scan result with /goldmaker check suffix demand 1."
+        )
+    end
     for i = 1, math.min(5, #results) do
-        print(describe(results[i]))
+        print(describe(results[i], byDemand))
     end
 end
 
@@ -151,7 +156,11 @@ SlashCmdList.GOLDMAKER = function(msg)
             )
         )
     end
-    local mode, index = (msg or ""):match("^check (%a+) (%d+)$")
+    local mode, index = msg:match("^check (%a+) (%d+)$")
+    local demandIndex = msg:match("^check suffix demand (%d+)$")
+    if demandIndex then
+        mode, index = "suffix", demandIndex
+    end
     if msg == "materials" or msg:match("^materials%s") then
         local query = msg:match("^materials%s*(.*)")
         local result, reason = addon.results("materials")
@@ -229,7 +238,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         if not addon.scan.show then
             return print("Select scan results first.")
         end
-        local view = addon.results(mode)
+        local view = addon.results(mode, demandIndex ~= nil)
         local item = view and view.items and view.items[tonumber(index) or 0]
         if not item then
             return print("No scan result at that position.")
@@ -256,15 +265,17 @@ SlashCmdList.GOLDMAKER = function(msg)
     if msg == "ui" then
         return addon.togglePanel()
     end
-    if msg ~= "" and msg ~= "suffix" then
+    local byDemand = msg == "suffix demand"
+    local suffix = msg == "suffix" or byDemand
+    if msg ~= "" and not suffix then
         return command(msg)
     end
-    local result, reason = addon.results(msg == "suffix" and "suffix" or "vendor")
+    local result, reason = addon.results(suffix and "suffix" or "vendor", byDemand)
     if not result then
         return print("goldmaker: " .. (reason or "No results."))
     end
-    if msg == "suffix" then
-        return review(result.items)
+    if suffix then
+        return review(result.items, byDemand)
     end
     local best, count, missing = result.items[1], result.count, result.missing
     if best then

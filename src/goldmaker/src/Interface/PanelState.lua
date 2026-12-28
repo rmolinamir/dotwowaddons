@@ -11,6 +11,7 @@ function addon.newPanelState()
         pageSize = 8,
         duration = 3,
         undercut = 0,
+        byDemand = false,
         minSales = 0,
         minROI = 60,
         maxBuy = 0,
@@ -20,14 +21,30 @@ function addon.newPanelState()
         page = 1,
     }
 
+    -- Show the first reason a roll missed. The same checks control the queue.
+    function state:miss(item)
+        if not item.roi then
+            return item.target and "Cut unknown" or "No target"
+        end
+        if item.roi <= 0 then
+            return "No gain"
+        end
+        if self.maxBuy > 0 and (not item.cost or item.cost > self.maxBuy) then
+            return "Buy cap"
+        end
+        if self.maxPost > 0 and (not item.target or item.target > self.maxPost) then
+            return "Resale cap"
+        end
+        if item.roi < self.minROI then
+            return "Min profit"
+        end
+        if not item.sales or item.sales < self.minSales then
+            return "Min sales"
+        end
+    end
+
     function state:meetsFilters(item)
-        return item.roi
-            and item.roi > 0
-            and item.roi >= self.minROI
-            and item.sales
-            and item.sales >= self.minSales
-            and (self.maxPost == 0 or (item.target and item.target <= self.maxPost))
-            and (self.maxBuy == 0 or (item.cost and item.cost <= self.maxBuy))
+        return self:miss(item) == nil
     end
 
     -- Keep both queues visible without forcing a player onto a different tab.
@@ -139,7 +156,7 @@ function addon.newPanelState()
         elseif self.mode == "sales" then
             self.source = addon.saleHistory(addon.market())
         else
-            local result, message = addon.results(self.mode)
+            local result, message = addon.results(self.mode, self.byDemand)
             self.message = message
             if result then
                 self.source = result.items

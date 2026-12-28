@@ -8,9 +8,7 @@ function addon.resultsList(list, state, render)
         headings[i] = W.text(list, x, 10, i == 4 and 63 or 92, "GameFontNormal")
     end
     local sold = W.text(list, 478, 10, 57, "GameFontNormal")
-    sold:SetText("Sales")
     local source = W.text(list, 533, 10, 76, "GameFontNormal")
-    source:SetText("Based on")
     for i = 1, state.pageSize do
         local row = W.itemButton(list, function()
             state:select((state.page - 1) * state.pageSize + i)
@@ -50,7 +48,9 @@ function addon.resultsList(list, state, render)
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
         local selected = state.selected
+        sold:SetText(state.byDemand and "Rate" or "Sales")
         sold:SetShown(suffix)
+        source:SetText(state:showAll() and "Why" or "Based on")
         source:SetShown(suffix)
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
             or post and { "Item", "Cost", "Suggested", "ROI" }
@@ -75,7 +75,9 @@ function addon.resultsList(list, state, render)
                 local id = tonumber(item.link:match("item:(%d+)"))
                 local icon = id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
                 row.icon:SetTexture(icon)
-                row.sales:SetText(suffix and tostring(item.sales) or "")
+                row.sales:SetText(
+                    suffix and (state.byDemand and addon.demandText(item, true) or tostring(item.sales)) or ""
+                )
                 row.name:SetText(item.link)
                 row.price:SetText(sales and (item.manual and "Manual" or "Auto") or W.money(item.cost))
                 if cancel then
@@ -94,7 +96,9 @@ function addon.resultsList(list, state, render)
                         or item.roi and ("%.0f%%"):format(item.roi)
                         or "—"
                 )
-                row.basis:SetText(suffix and addon.suffixEvidence(item) or "")
+                local reason = suffix and state:miss(item)
+                local basis = suffix and addon.suffixEvidence(item) or ""
+                row.basis:SetText(reason and "|cffff8070" .. reason .. "|r" or basis)
                 row.mark:SetShown(index <= state.matches and suffix)
                 row.bg:SetShown(item == selected)
             end

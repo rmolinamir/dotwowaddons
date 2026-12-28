@@ -24,3 +24,14 @@ it("compares complete prior hours and expires old lows", function()
     expect(dip.previousHour).toBeFalsy()
     expect(dip.previousDay).toBeFalsy()
 end)
+
+it("deduplicates auction IDs across rolls and reads old sales before building the index", function()
+    local db = addon.prepareMarket(
+        { items = { wolf = { asks = {}, sales = { [9] = { day = 10, price = 250 } } } } },
+        10,
+        "Horde"
+    )
+    expect(addon.storeSale(db, "bear", 900, 9, "item:123")).toBeNil()
+    addon.prepareMarket(db, 40, "Horde")
+    expect(addon.storeSale(db, "bear", 900, 9, "item:123")).toBeTruthy()
+end)

@@ -191,3 +191,98 @@ describe("suffix group sales", function()
         expect(estimate().groupSales).toBe(0)
     end)
 end)
+
+describe("demand for the exact roll", function()
+    local book, characterReads
+    beforeEach(function()
+        characterReads = 0
+        UnitGUID = function()
+            characterReads = characterReads + 1
+            return "buyer"
+        end
+        book = addon.ledger.forCharacter(db, "buyer")
+    end)
+
+    local function expire(n)
+        local listing = { link = wolf, duration = 3, quantity = 1, deposit = 20 }
+        for _ = 1, n do
+            addon.resolvePost(book, listing, false, day)
+        end
+    end
+
+    it("shows five expiries without needing a median price or vendor fallback", function()
+        expire(5)
+        local cache = {}
+        local first = addon.present(prices.estimate(db, addon.variant(wolf), "123", wolf, 100, cache))
+        local other = addon.present(prices.estimate(db, addon.variant(bear), "123", bear, 100, cache))
+        expect(first.exit).toBeNil()
+        expect(first.value).toBeNil()
+        expect(first.sales).toBe(0)
+        expect(addon.demandText(first, true)).toBe("You 0/5")
+        expect(addon.demandText(other, true)).toBe("R 11%")
+        expect(first.reference).toBe(other.reference)
+        expect(calls).toBe(2)
+        expect(characterReads).toBe(1)
+    end)
+
+    it("updates a completed scan after a fifth expiry without changing either margin", function()
+        expire(4)
+        rows = { auction(wolf, 1, 10), auction(wolf, 1, 60), auction(bear, 1, 10), auction(bear, 1, 40) }
+        addon.lastKey = key
+        local snapshot = addon.results("suffix")
+        addon.scan.data = { suffix = snapshot.items, comparisons = snapshot.comparisons, count = 4 }
+        addon.scan.show = true
+        expect(addon.results("suffix", true).items[1].link).toBe(wolf)
+        expire(1)
+        local ordered = addon.results("suffix", true).items
+        expect(ordered[1].link).toBe(bear)
+        expect(ordered[1].margin).toBe(28)
+        expect(ordered[2].margin).toBe(47)
+        expect(addon.results("suffix").items[1].link).toBe(wolf)
+    end)
+
+    it("falls back to regional context before the fifth post and after history expires", function()
+        expire(4)
+        local function demand()
+            return addon.demandText(prices.estimate(db, addon.variant(wolf), "123", wolf, 100), true)
+        end
+        expect(demand()).toBe("R 11%")
+        expire(1)
+        expect(demand()).toBe("You 0/5")
+        day = day + 30
+        db = addon.market()
+        expect(demand()).toBe("R 11%")
+    end)
+
+    it("leaves the rate unknown when TSM is absent, loading or outside its valid range", function()
+        local function rate()
+            return prices.reference("123").rate
+        end
+        TSM_API = nil
+        expect(rate()).toBeNil()
+        TSM_API = {
+            GetCustomPriceValue = function()
+                error("not loaded")
+            end,
+        }
+        expect(rate()).toBeNil()
+        for _, value in ipairs({ -1, 0, 10001 }) do
+            TSM_API.GetCustomPriceValue = function()
+                return value
+            end
+            expect(rate()).toBeNil()
+        end
+    end)
+
+    it("reads a base rate independently of its market price", function()
+        TSM_API.GetCustomPriceValue = function(expression)
+            if expression == "10000 * dbregionsalerate" then
+                return 10000
+            end
+        end
+        local ref = prices.reference("123")
+        expect(ref.rate).toBe(10000)
+        expect(ref.price).toBeNil()
+        expect(addon.demandText({ reference = ref }, true)).toBe("R 100%")
+    end)
+end)

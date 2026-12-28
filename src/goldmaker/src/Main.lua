@@ -10,8 +10,13 @@ addon.opportunities = addon.newOpportunities({
     unitsSold = function(id, day)
         return addon.unitsSold(addon.trading:history(), id, day)
     end,
-    outcomes = function(key, day)
-        return addon.postSample(addon.trading:history(), key, day)
+    outcomes = function(key, day, cache)
+        -- All variants in one scan or search share the same character ledger.
+        cache = cache or {}
+        if cache.ledger == nil then
+            cache.ledger = addon.trading:history() or false
+        end
+        return addon.postSample(cache.ledger, key, day)
     end,
     search = addon.search,
 })
@@ -75,6 +80,13 @@ local function openAuctionHouse()
     addon.auctionWindow(true)
 end
 
+local function updateSaleViews()
+    if addon.scan.preview then
+        addon.scan.preview:invalidateSales()
+    end
+    addon.invalidatePanel(true)
+end
+
 local function handleEvent(self, event, key, extra)
     if event == "ADDON_LOADED" then
         if key == "Blizzard_AuctionHouseUI" then
@@ -120,9 +132,8 @@ local function handleEvent(self, event, key, extra)
             and Enum.AuctionStatus.Sold
         then
             local rows = C_AuctionHouse.GetOwnedAuctions()
-            addon.recordOwned(rows, Enum.AuctionStatus.Sold)
             addon.trading:settle(rows, Enum.AuctionStatus.Sold)
-            addon.invalidatePanel()
+            updateSaleViews()
         end
         return
     end
@@ -150,6 +161,12 @@ local function handleEvent(self, event, key, extra)
         addon.auctionWindow(false)
     else
         addon.trading:event(event, key, extra)
+        if
+            (event == "AUCTION_HOUSE_AUCTIONS_EXPIRED" or event == "AUCTION_HOUSE_AUCTION_CREATED")
+            and next(addon.changedSales)
+        then
+            updateSaleViews()
+        end
     end
 end
 events:SetScript("OnEvent", handleEvent)

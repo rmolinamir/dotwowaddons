@@ -72,15 +72,42 @@ local function confidence(offer)
     return 2
 end
 
-function addon.rank(a, b)
+-- Compare rates only within their source. A failed local history carries
+-- more information than a regional rate, even when the latter is high.
+local function demand(offer)
+    local posts = offer.posts
+    if posts then
+        return posts.sold > 0 and 3 or 0, posts.sold / posts.total
+    end
+    local rate = offer.reference and offer.reference.rate
+    if rate then
+        return 2, rate
+    end
+    return 1, 0
+end
+
+function addon.rank(a, b, byDemand)
     local am = a.scenario and a.scenario.margin or a.margin or 0
     local bm = b.scenario and b.scenario.margin or b.margin or 0
     -- Keep estimated sales ahead of listings. A lone optimistic seller
     -- should never outrank a supported estimate solely on price.
-    if am > 0 and bm > 0 then
+    local bothProfitable = am > 0 and bm > 0
+    if bothProfitable then
         local ca, cb = confidence(a), confidence(b)
         if ca ~= cb then
             return ca > cb
+        end
+    end
+    -- All rolls can include items with no target. Order those among
+    -- themselves without letting a popular item displace a profitable one.
+    if byDemand and (bothProfitable or am == bm) then
+        local sourceA, rateA = demand(a)
+        local sourceB, rateB = demand(b)
+        if sourceA ~= sourceB then
+            return sourceA > sourceB
+        end
+        if rateA ~= rateB then
+            return rateA > rateB
         end
     end
     if am ~= bm then
@@ -90,4 +117,8 @@ function addon.rank(a, b)
         return a.discount > b.discount
     end
     return a.key < b.key
+end
+
+function addon.rankDemand(a, b)
+    return addon.rank(a, b, true)
 end

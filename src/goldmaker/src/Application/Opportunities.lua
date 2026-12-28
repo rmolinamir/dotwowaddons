@@ -10,7 +10,7 @@ function addon.newOpportunities(sources)
         index:add(key, id, link, cost, sources.group and sources.group(link))
     end
 
-    local function suffix(db, rows)
+    local function suffix(db, rows, order)
         local index = addon.newComparisons()
         local lowest, cache, results = {}, {}, {}
         for _, row in ipairs(rows) do
@@ -27,7 +27,7 @@ function addon.newOpportunities(sources)
             index:apply(offer, db.house)
             results[#results + 1] = offer
         end
-        table.sort(results, addon.rank)
+        table.sort(results, order or addon.rank)
         return results, index
     end
 
@@ -61,7 +61,7 @@ function addon.newOpportunities(sources)
         return results
     end
 
-    function service.review(mode)
+    function service.review(mode, order)
         local snapshot, reason = sources.search(mode)
         if not snapshot then
             return nil, reason
@@ -69,7 +69,7 @@ function addon.newOpportunities(sources)
         if mode == "vendor" then
             snapshot.items = vendor(snapshot)
         else
-            snapshot.items, snapshot.comparisons = suffix(addon.market(), snapshot.rows)
+            snapshot.items, snapshot.comparisons = suffix(addon.market(), snapshot.rows, order)
         end
         return snapshot
     end

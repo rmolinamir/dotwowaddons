@@ -20,44 +20,18 @@ local function purchaseMatches(request, event, id, quantity)
     return event == "AUCTION_HOUSE_PURCHASE_COMPLETED"
 end
 
-local function matchesPostedItem(request, row)
-    if request.item.commodity then
-        return addon.materialMatches(row, request.item.commodity)
-    end
-    local key = addon.tradeKey(request.link)
-    return key and row.itemLink and addon.tradeKey(row.itemLink) == key
-end
-
--- A fast commodity can sell before the first owned-auctions refresh.
-local function matchesPostTotal(row, total, commodity, soldStatus)
-    if row.status == 0 then
-        return row.buyoutAmount == total
-    end
-    if not commodity or not soldStatus or row.status ~= soldStatus then
-        return false
-    end
-    return row.bidAmount == total and (not row.buyoutAmount or row.buyoutAmount == total)
-end
-
 -- Creation events carry only an ID and can come from another auction window.
--- The sell form takes a commodity unit price. Owned rows carry the stack buyout.
 local function postedAuction(request, rows, soldStatus)
-    local quantity = request.item.quantity or 1
-    local total = request.price * (request.item.commodity and quantity or 1)
+    local listing = addon.postedListing(request)
     local match
     for _, row in ipairs(rows) do
-        if
-            request.created[row.auctionID]
-            and row.quantity == quantity
-            and matchesPostTotal(row, total, request.item.commodity, soldStatus)
-            and matchesPostedItem(request, row)
-        then
-            if match then
+        if request.created[row.auctionID] and addon.matchesPost(row, listing, soldStatus) then
+            if match and match.auctionID ~= row.auctionID then
                 -- A later disappearance cannot tell us which listing was ours.
                 request.ambiguous = true
                 return nil
             end
-            match = row.auctionID
+            match = row
         end
     end
     return match
@@ -89,9 +63,17 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         end
         self.review = nil
     end
+    local function clearPending()
+        local request = trading.pending
+        trading.pending = nil
+        if request and request.kind == "Post" then
+            addon.releaseSales(request)
+        end
+    end
     function trading:close()
         self:discard()
-        self.pending, self.message = nil, nil
+        clearPending()
+        self.message = nil
     end
     function trading:fail(reason)
         self:discard()
@@ -341,7 +323,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             return
         end
         if not ok then
-            self.pending = nil
+            clearPending()
             return failedPurchase(request, "Request failed.")
         end
         if request.kind == "Post" and warning then
@@ -365,7 +347,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             if self.pending.kind == "Quote" then
                 self:discard()
             end
-            self.pending = nil
+            clearPending()
             report("Unconfirmed. Check auctions.")
         end
     end
@@ -380,23 +362,32 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         if request.ambiguous then
             return
         end
-        local id = postedAuction(request, rows, soldStatus)
-        if not id or (book and book.listings[id]) then
+        local row = postedAuction(request, rows, soldStatus)
+        if not row or (book and book.listings[row.auctionID]) then
             return
         end
         if book then
-            addon.ledger.post(book, id, request)
+            addon.ledger.post(book, row.auctionID, request, row.itemKey)
         end
-        trading.pending = nil
+        clearPending()
         return report("Auction posted.")
     end
 
     function trading:settle(rows, soldStatus)
         local book = self:history()
-        reconcilePost(rows, book, soldStatus)
-        if book then
-            addon.ledger.settle(book, rows, soldStatus, market().house, market().day)
+        local db = market()
+        local post = self.pending
+        if post and post.kind == "Post" and post.market == db then
+            -- Owned rows can arrive before the creation ID.
+            post.soldStatus = soldStatus
+        else
+            post = nil
         end
+        local result = reconcilePost(rows, book, soldStatus)
+        if soldStatus then
+            addon.recordOwned(db, rows, soldStatus, book, self.pending == post and post or nil)
+        end
+        return result
     end
 
     local function receiveQuote(unitPrice, total)
@@ -461,7 +452,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             event == "AUCTION_HOUSE_SHOW_ERROR"
             or (event == "AUCTION_HOUSE_POST_ERROR" and request.kind == "Post")
         then
-            self.pending = nil
+            clearPending()
             return failedPurchase(request, "Auction error. Check status.", id)
         end
         if purchaseMatches(request, event, id, extra) then
@@ -473,7 +464,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
                 return
             end
             request.created[id] = true
-            local result = reconcilePost(call(port.owned) or {}, self:history())
+            addon.reservePost(request.market, id)
+            local rows = call(port.owned) or {}
+            local result = self:settle(rows, request.soldStatus)
             if self.pending == request and not request.queried then
                 request.queried = true
                 self:query()

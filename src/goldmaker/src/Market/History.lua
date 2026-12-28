@@ -1,6 +1,24 @@
 local _, addon = ...
 -- Session-only keys let a scan refresh changed estimates without repricing every listing.
 addon.changedSales = {}
+-- Saved history is organized by roll. Index the auction IDs once per market
+-- so an update with a different link cannot count the same auction twice.
+local saleIDs = setmetatable({}, { __mode = "k" })
+local function knownSales(db)
+    if not saleIDs[db] then
+        local ids = {}
+        for _, item in pairs(db.items) do
+            for id in pairs(item.sales) do
+                if type(id) == "number" then
+                    ids[id] = true
+                end
+            end
+        end
+        saleIDs[db] = ids
+    end
+    return saleIDs[db]
+end
+
 local function prune(items, today)
     for key, history in pairs(items) do
         for d in pairs(history.asks) do
@@ -23,6 +41,12 @@ end
 function addon.prepareMarket(db, today, house)
     if db.day ~= today then
         prune(db.items, today)
+        saleIDs[db] = nil
+        for id, day in pairs(db.postedIDs or {}) do
+            if today - day >= 30 then
+                db.postedIDs[id] = nil
+            end
+        end
         db.day = today
     end
     db.house = house
@@ -63,7 +87,19 @@ function addon.observe(db, row)
     return key, id
 end
 
+function addon.reservePost(db, id)
+    db.postedIDs = db.postedIDs or {}
+    db.postedIDs[id] = db.day
+end
+
 function addon.storeSale(db, key, price, auctionID, link)
+    if type(auctionID) == "number" then
+        local ids = knownSales(db)
+        if ids[auctionID] then
+            return
+        end
+        ids[auctionID] = true
+    end
     local h = history(db, key)
     h.link = link or h.link
     local sales = h.sales

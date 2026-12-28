@@ -11,6 +11,7 @@ Read the relevant records before you change a boundary. Each record explains a c
 | Fixtures, browser speed or test location | [0005 · Test isolation](0005-test-isolation.md) |
 | Tools, dependency updates or GitHub checks | [0006 · Builds and merges](0006-builds-and-merges.md) |
 | Provisional scan results, first-scan estimates or stale buyouts | [0007 · Live deals](0007-live-deals.md) |
+| Matching sold auctions or using sale rates to rank suffixes | [0008 · Sale evidence](0008-sale-evidence.md) |
 
 ## When a decision changes
 

@@ -88,30 +88,56 @@ function addon.newScanner(provider, changed)
     end
 
     function scan:revalue()
-        if not self.data or not next(addon.changedSales) then
+        local data = self.data
+        if not data then
             return
         end
-        local list = self.data.suffix
         local db = addon.market()
-        local updated = false
+        -- A 30-day observation can age out without an auction event. Only
+        -- revisit rows with personal history when the market day changes.
+        local newDay = data.valuationDay and data.valuationDay ~= db.day
+        data.valuationDay = db.day
+        if not newDay and not next(addon.changedSales) then
+            return
+        end
+        local list = data.suffix
+        local updated, cache = false, {}
         for i, item in ipairs(list) do
-            if addon.changedSales[item.key] then
+            local ageHistory = newDay and (item.posts or (item.sales or 0) > 0)
+            if ageHistory or addon.changedSales[item.key] then
                 local _, id = addon.variant(item.link)
-                local offer = addon.opportunities.inspect(db, item.key, id, item.link, item.cost)
-                if self.data.comparisons then
-                    self.data.comparisons:apply(offer, db.house)
+                local offer = addon.opportunities.inspect(db, item.key, id, item.link, item.cost, cache)
+                if data.comparisons then
+                    data.comparisons:apply(offer, db.house)
                 end
                 list[i] = addon.present(offer)
                 updated = true
-            elseif addon.opportunities.prices.refreshGroup(db, item) and self.data.comparisons then
-                addon.reprice(item, self.data.comparisons, db.house)
+            elseif addon.opportunities.prices.refreshGroup(db, item) and data.comparisons then
+                addon.reprice(item, data.comparisons, db.house)
                 updated = true
             end
         end
         if updated then
-            table.sort(list, addon.rank)
+            table.sort(list, data.suffixOrder or addon.rank)
         end
         addon.changedSales = {}
+    end
+
+    function scan:suffixRows(order)
+        self:revalue()
+        local data = self.data
+        local rows = data.suffix or {}
+        if order == (data.suffixOrder or addon.rank) then
+            return rows
+        end
+        -- A chat query can request a different order while the panel is open.
+        local sorted = {}
+        for i, item in ipairs(rows) do
+            sorted[i] = item
+        end
+        table.sort(sorted, order)
+        data.suffixOrder, data.suffix = order, sorted
+        return sorted
     end
 
     -- Publish the first batch immediately. Limit subsequent UI work on large scans.
@@ -296,7 +322,7 @@ function addon.newScanner(provider, changed)
                     addon.reprice(sibling, data.comparisons, addon.house)
                 end
             end
-            table.sort(data.suffix, addon.rank)
+            table.sort(data.suffix, data.suffixOrder or addon.rank)
         end
     end
 
