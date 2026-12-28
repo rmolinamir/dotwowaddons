@@ -14,7 +14,8 @@ When AuctionDB agrees on the key, goldmaker reads its daily lows for the same ho
 
 Compare what the current purse can buy. For materials, divide cash by unit cost and round down.
 Take the smallest of that quantity, units at the first price and 999,999. Multiply it by the unit gain.
-Gear is indivisible. Use the whole listing cost and payout. Put unaffordable offers last.
+For gear, include only individual buyouts that the listing check can match. Exclude multi-item gear rows.
+Use the whole listing cost and payout. Put unaffordable offers last.
 If the cash balance is unavailable, rank by the existing profit per offer and leave maximum spend unknown.
 
 The panel and chat read the same order. A cash change can reorder offers.
@@ -123,6 +124,8 @@ A manual quantity can exceed the wallet or supply. Correct it before requesting 
 A stock check reads the complete response for one item ID. Skip units owned by this player.
 When account ownership is mixed and the available quantity cannot be determined, keep supply unverified.
 After a purchase, invalidate all three queues for the item. A later row from an older scan cannot restore purchased supply.
-A stock check cannot authorize a purchase. Only the separate live quote can do that.
+If a check spans multiple frames, verify that the result is still complete. Reject changes to the number of price levels or the reported total units when available.
+Stopping a first scan discards provisional offers. Separate item checks remain available for this visit. They cannot populate the missing full scan or establish daily lows.
+A fresh quote lets you review an order. Only **Confirm Buy** can submit it.
 
 The optional TSM adapter asks for `100 * dbregionsoldperday` and divides by 100 to retain two decimal places. [TSM defines this as units sold per auction house per day across a region](https://support.tradeskillmaster.com/custom-strings/which-value-sources-can-i-use-and-what-do-they-mean). This differs from the fraction of posted auctions that sell. Neither regional figure affects the one-day quantity. The price comparison uses 95% of DBMarket rounded down in copper. Neutral auction houses omit that comparison.

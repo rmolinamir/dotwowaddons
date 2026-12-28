@@ -36,6 +36,8 @@ That leaves **62s**. The last listing has yet to load.
 
 **Stop** discards unfinished scan results. A previous complete scan remains available. The server can still count the request toward its cooldown.
 A confirmed purchase or a verified missing listing stays removed.
+If you buy a material during your first scan and then stop, click **Check again** in **Materials**.
+**Checked stock** shows only individual checks. These results clear when you close the auction house or complete a new scan.
 
 ### Start with one silver
 
