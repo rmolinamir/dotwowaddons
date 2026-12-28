@@ -50,7 +50,10 @@ describe("stopping a first scan", () => {
 
     await expect.poll(panel.read, { timeout: 30_000 }).toContain("Read 250 / 251");
 
-    expect(await panel.read()).toContain("Wool Cloth");
+    const preview = await panel.read();
+
+    expect(preview).toContain("Wool Cloth");
+    expect(preview).toContain("Provisional");
 
     await panel.click("oneDay");
     await panel.click("action");
@@ -67,6 +70,7 @@ describe("stopping a first scan", () => {
     const stock = await panel.read();
 
     expect(stock).toContain("Checked stock");
+    expect(stock).not.toContain("Provisional");
     expect(stock).toMatch(/12 at 25.*20 at 31/);
     expect(stock).not.toContain("Wool Cloth");
     expect(stock).not.toContain("Confirm Buy");

@@ -53,6 +53,7 @@ function addon.resultsList(list, state, render)
 
     function rows:display()
         local vendor = state.mode == "vendor"
+        local dip = state.mode == "dip"
         local cash = vendor and addon.trading:cash()
         local materials = state.mode == "materials"
         local post = state.mode == "post"
@@ -62,8 +63,8 @@ function addon.resultsList(list, state, render)
         local selected = state.selected
         sold:SetText(vendor and "ROI" or state.byDemand and "Rate" or "Sales")
         sold:SetShown(suffix or vendor)
-        source:SetText(vendor and "Spend" or state:showAll() and "Why" or "Based on")
-        source:SetShown(suffix or vendor)
+        source:SetText(vendor and "Spend" or suffix and state:showAll() and "Why" or "Based on")
+        source:SetShown(suffix or vendor or dip)
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
             or post and { "Item", "Paid", "Ask each", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
@@ -115,6 +116,9 @@ function addon.resultsList(list, state, render)
                     )
                     local reason = suffix and state:miss(item)
                     local basis = suffix and addon.suffixEvidence(item) or ""
+                    if dip then
+                        basis = item.target and item.target < item.value and "Next copy" or "TSM base"
+                    end
                     row.basis:SetText(reason and "|cffff8070" .. reason .. "|r" or basis)
                 end
                 row.mark:SetShown(index <= state.matches and suffix)

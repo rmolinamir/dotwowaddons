@@ -144,6 +144,38 @@ function addon.newPanelState()
         self.page = math.floor((index - 1) / self.pageSize) + 1
     end
 
+    -- A new scan may not have reached a material checked on this visit.
+    -- A fresh price or a confirmed removal takes precedence immediately.
+    local function postingSnapshot(item)
+        local scan = addon.scan
+        local latest, live = scan.data or scan.stock, scan.preview
+        if live and latest and latest.checkedCommodities and item.commodity then
+            local key = tostring(item.commodity)
+            if
+                latest.checkedCommodities[key]
+                and not live.prices[key]
+                and not live.checkedCommodities[key]
+            then
+                return latest
+            end
+        end
+        return live or latest
+    end
+
+    function state:postChanged(item)
+        return addon.opportunities.prices.postChanged(item, postingSnapshot(item))
+    end
+
+    -- Compare the bag prices before re-reading inventory and deposit costs.
+    function state:postPricesChanged()
+        for _, item in ipairs(self.source) do
+            if self:postChanged(item) then
+                return true
+            end
+        end
+        return false
+    end
+
     function state:refresh(mode, keep)
         if not keep or (mode and mode ~= self.mode) then
             self.skipped, self.compareID, self.recheck = {}, nil, nil
@@ -152,10 +184,9 @@ function addon.newPanelState()
         self.source, self.message, self.missing = {}, nil, 0
         if self.mode == "post" then
             self.source = addon.trading:bags(self.duration)
-            local snapshot = addon.scan.preview or addon.scan.data
-            local prices = snapshot and snapshot.prices
+            local db = addon.market()
             for _, item in ipairs(self.source) do
-                addon.opportunities.prices.plan(item, addon.market(), prices, self.undercut)
+                addon.opportunities.prices.plan(item, db, postingSnapshot(item), self.undercut)
             end
             self.message = "No eligible items in your bags."
         elseif self.mode == "cancel" then

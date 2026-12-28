@@ -26,8 +26,9 @@ To discover deals, have the player open the auction house and select **Goldmaker
 
 For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.
 
-
 Use `/goldmaker materials` with an optional name or ID to compare quantities at each price. Sold 7d counts tracked units for this character and market. Both **Use 1 day** and **33%** stop at the lowest price and current cash. Use `/goldmaker check materials 1` for unfiltered scan position 1. After a purchase, use **Check again** or `/goldmaker check again`, then `/goldmaker status`. After a merchant trip, **Check again** can find the last Vendor material for this character and market until a reload. Recheck the new merchant gain. Do not subtract a purchase from an older scan to estimate current supply. Check inventory and leave enough for deposits. Never substitute regional volume for personal sales.
+
+Use `/goldmaker resale 2589 4` to preview four Linen Cloth from the current results. Substitute the item ID and quantity. Compare **If sold there** for the whole order with the TSM estimate per unit. Buying four of 20 at 25c leaves 16 at 25c. Matching them loses 5c after the faction cut. A profitable ask of 27c still needs buyers. For a provisional price, request **Check** and read the new quantity before **Buy**.
 
 For a relist, read **Paid** as the entire purchase cost and **Suggested each** as a unit price. Compare **Gain if sold** with the merchant exit. The minimum profitable price is a floor, never evidence of demand. Old losses count once. Leave a missing cost or fee unknown. In the review, compare the cash left after purchase with the last observed deposit. The actual deposit appears in Post.
 

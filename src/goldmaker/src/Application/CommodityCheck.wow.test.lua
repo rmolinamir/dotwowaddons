@@ -125,6 +125,10 @@ local function completeFirstScan()
     old = scan.data.materials[1]
 end
 
+local function unverified(snapshot)
+    return snapshot.unverifiedCommodities and snapshot.unverifiedCommodities["2835"]
+end
+
 describe("comparing markets across auction house visits", function()
     it("keeps a later item check out of a prior visit's completed scan", function()
         addon.house = "Neutral"
@@ -194,6 +198,26 @@ describe("stopping the first scan with a material purchase", function()
         expect(scan.lastCommodity).toBeNil()
         run("results", "No completed scan")
         expect(addon.results("materials")).toBeNil()
+    end)
+
+    it("keeps a checked row outside a scan until empty stock is confirmed", function()
+        scan:stop()
+        scan:check(scan.lastCommodity)
+        update()
+
+        clock = clock + 1
+        stock[1].numOwnerItems = nil
+        scan:check(scan.stock.materials[1])
+        update()
+        expectQueues(4)
+        expect(unverified(scan.stock)).toBeTruthy()
+
+        clock = clock + 1
+        stock = {}
+        scan:check(scan.stock.materials[1])
+        update()
+        expectQueues(nil)
+        expect(unverified(scan.stock)).toBeFalsy()
     end)
 
     it("replaces the item checks with the next complete market", function()
@@ -272,6 +296,65 @@ describe("checking stock after a partial purchase", function()
         expect(#scan.data.dip).toBe(0)
         expect(scan:status()).toContain("Price changed")
         expect(addon.trading.review).toBeNil()
+    end)
+end)
+
+describe("retaining cached offers after a failed stock check", function()
+    beforeEach(completeFirstScan)
+
+    it("marks a previous check as unverified until a new complete response arrives", function()
+        scan:check(old)
+        update()
+        local previous = scan.data.materials[1]
+
+        clock = clock + 1
+        full = false
+        scan:check(previous)
+        update()
+        expect(unverified(scan.data)).toBeTruthy()
+        expect(scan.data.checkedCommodities["2835"]).toBeTruthy()
+        expectQueues(4)
+
+        clock = clock + 16
+        scan:tick()
+        full = true
+        stock[1].quantity = 42
+        update()
+        expect(scan.data.materials[1]).toBe(previous)
+        expect(unverified(scan.data)).toBeTruthy()
+
+        scan:check(previous)
+        update()
+        expectQueues(42)
+        expect(unverified(scan.data)).toBeFalsy()
+    end)
+
+    it("keeps the warning on the previous scan when Stop interrupts the check", function()
+        clock = clock + 901
+        startScan(251)
+        scan:check(addon.results("materials").items[1])
+        expect(unverified(scan.preview)).toBeTruthy()
+
+        scan:stop()
+        expectQueues(6)
+        expect(unverified(scan.data)).toBeTruthy()
+    end)
+
+    it("keeps a failed check through older scan batches and clears it on a fresh scan", function()
+        clock = clock + 901
+        startScan(251)
+        stock[2].itemID = 2592
+        scan:check(addon.results("materials").items[1])
+        update()
+        scan:tick()
+        scan:tick()
+        expect(scan.busy).toBeFalsy()
+        expect(unverified(scan.data)).toBeTruthy()
+        expect(scan.data.unverifiedCommodities["2592"]).toBeNil()
+
+        clock = clock + 901
+        completeFirstScan()
+        expect(unverified(scan.data)).toBeFalsy()
     end)
 end)
 
@@ -433,6 +516,7 @@ describe("confirming a live commodity search", function()
         update()
         expect(scan:check(scan.data.materials[1])).toContain("busy")
         expect(searches).toBe(1)
+        expect(unverified(scan.data)).toBeFalsy()
     end)
 end)
 

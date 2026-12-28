@@ -127,25 +127,39 @@ The actual deposit depends on the item in your bags. Keep enough cash to post it
 
 ## Choose a quantity in Materials
 
-1. Open **Full Scan → Materials**. You can use this tab without TSM. Type part of a name or the exact item ID to narrow the list. Clear the field to see all materials.
+1. Click **Full Scan**, then open **Materials** as soon as results appear. You can use this tab without TSM. Type part of a name or the exact item ID to narrow the list. Clear the field to see all materials.
 2. Select an item. **Unit** is the lowest scanned price per unit. **At low** is the number offered at that price across eligible stacks. The top panel shows up to three price levels. Each count applies to that price alone.
 3. Check **Sold 7d**. This is the number of units Goldmaker confirmed sold from your posts on this character in this market during the previous seven complete UTC days. A dash means there is no usable evidence. The list puts your highest tracked volume first.
 4. Click **Check** to request current stock for the selected item. A complete response updates Materials, Vendor and Dip Watch together. Wait for the item name and quantity. If the response is incomplete or the auction house is busy, check again.
 5. Enter a quantity. **Use 1 day** rounds one seventh of tracked sales down. **33%** rounds 33% of the stock at the lowest price up to whole units. Both shortcuts stop at your cash and the first price level. Review the total and the units that would remain. Leave cash for deposits.
-6. Click **Buy** for a live quote. Check the item, quantity and total. Choose **Back** or **Confirm Buy**. Higher levels are for comparison only.
-7. After purchase, the old stock disappears. Use **Check again** under the last purchased item to find out what remains. This also works with an empty list. Recheck the selection before buying.
+6. Read **If sold there**. This is the gain or loss for your whole order if you match the lowest remaining price and sell every unit. For a quick flip, skip a red result. **Min for profit** is the lowest unit price that would earn at least 1c on the order after the cut.
+7. Click **Buy** for a live quote. Check the item, quantity and total. Choose **Back** or **Confirm Buy**. If stock changed, review the new numbers and quantity first. Higher levels are for comparison only.
+8. After purchase, the old stock disappears. Use **Check again** under the last purchased item to find out what remains. This also works with an empty list. Recheck the selection before buying.
 
 ![Materials tab with a simulated Linen Cloth order](uiforever-materials.png)
 
-Here, **33%** selects seven of the 20 units at 25c. That costs 1s 75c and leaves 13 at that price if no one else trades.
-**Use 1 day** would choose five units based on the 35 sold in seven days. The 20 units at 31 copper are a separate offer. TSM’s regional daily volume describes an average auction house in your region. It cannot predict your own sales.
+In this simulated market, **33%** selects seven of 20 units at 25c. **Use 1 day** selects five because you sold 35 in seven days.
+The next price depends on the quantity you buy.
+
+| Buy at 25c | Spend | Stock left at the lowest price | If all your units sell there |
+|---|---|---|---|
+| 7 | 1s 75c | 13 at 25c | **Lose 9c**. You need 27c each to make a profit. |
+| 20 | 5s | 20 at 31c | **Gain 89c** before lost deposits. You still need buyers for 20 units. |
+
+![UIForever purchase review showing a projected 9c loss on seven Linen Cloth](uiforever-materials-review.png)
+
+**Provisional** means the scan is still running, prices are missing, or the latest **Check** has yet to return complete results.
+If a check times out, the previous numbers stay visible. Click **Check** again.
+If you stop the scan before the quote arrives, the review can still show the purchase total. Ignore any earlier estimate and check the item again before reselling.
+**At least** means more units could be below your profitable price. Goldmaker keeps only the three cheapest prices.
+**No other ask seen** means you have no competing price to match. The minimum profitable price alone tells you nothing about demand.
 
 In a second simulation, you buy five of 20 units and the next check finds only 12 left at 25c.
 Other players can trade while you shop. Goldmaker waits for fresh stock instead of subtracting your order from the scan.
 
 ![Checking stock again after buying Linen Cloth in UIForever](uiforever-restock.png)
 
-The after-cut TSM estimate assumes a sale at the base market value and excludes lost deposits. Materials includes unprofitable items. A quantity estimate measures past activity and affordability only. Read the [calculation and coverage limits](PRICING.md#commodity-depth-and-turnover).
+**TSM net each** assumes one unit sells at the base market value. The regional volume describes an average auction house. Neither figure predicts your sales. Read the [calculation and coverage limits](PRICING.md#commodity-depth-and-turnover).
 
 ## Watch prices
 
@@ -158,10 +172,15 @@ The boots below cost 30s. TSM’s base price is 1g 12s, but another copy costs 8
 
 ![A competing pair of boots caps the resale estimate in UIForever](uiforever-dip.png)
 
+For materials, **Gain at TSM price** applies to one unit. **If sold there** applies to your selected quantity at the lowest remaining price.
+Here the TSM estimate is 45c each. Matching the 31c competition after buying 20 would earn 89c on the order. Change **Quantity** to compare before requesting a quote.
+
+![Dip Watch in UIForever showing 20 units left at 31c and 89c of potential gain](uiforever-dip-resale.png)
+
 ## Post and cancel
 
 1. Collect the item from your mail and click **Post**. Select eligible gear or a commodity stack from your bags. Use **Refresh** after moving items. **From** cycles through the purchase sources and items without a matched cost.
-2. Choose a duration and whether to match or undercut the scanned price by one or two copper. Review the gold, silver and copper fields **after** changing these settings. They reset the suggested price. Edit the price directly if needed. For commodities you post the selected stack at the entered unit price.
+2. Choose a duration and whether to match or undercut the observed low by one or two copper. Review the gold, silver and copper fields **after** changing these settings. They reset the suggested price. Edit the price directly if needed. For commodities you post the selected stack at the entered unit price.
 3. Click **Post** on the selected row. Verify the quantity, total, deposit and remaining funds, then click **Confirm Post**. Blizzard may require a second confirmation. A deposit ties up cash and is lost if the auction expires or you cancel it.
 4. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
 
@@ -170,6 +189,11 @@ The boots below cost 30s. TSM’s base price is 1g 12s, but another copy costs 8
 **Buy plan** uses the price you reviewed for this roll. The last line shows its source and age.
 After 24 hours it stays visible for comparison. Goldmaker needs another price source or a price you enter.
 A recent exact sale median takes priority. A cheaper scanned copy can lower the suggestion.
+
+For materials, **Checked stock** identifies a suggestion based on a complete item check during this visit.
+If the next check fails, **Unverified stock** marks the previous price. Use **Check again** to refresh it.
+Post updates the suggestion as scan results arrive. A price you typed stays in the fields for that same stack.
+If the market changes before the panel updates, review the new numbers and click **Post** again.
 
 **Paid** covers the whole lot. **Min for profit each** includes the auction cut, lost deposits and known cancellation fees.
 A red **Gain if sold** warns you about a loss at the suggested price.
@@ -305,6 +329,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | Command | What it does |
 |---|---|
 | `/goldmaker materials` or `/goldmaker materials linen` | Show up to five matching materials with quantities at each price, tracked sales, regional daily volume and a one-day quantity. You can also use an item ID. |
+| `/goldmaker resale 2589 4` | Preview four Linen Cloth from the current results. Replace 2589 with the item ID and 4 with the quantity. This command never requests a purchase. |
 | `/goldmaker dip` or `/goldmaker destroy` | Show up to five TSM-based estimates from the current scan. |
 | `/goldmaker markets [link]` | Shift-click the item to compare faction and neutral asks. |
 | `/goldmaker merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
