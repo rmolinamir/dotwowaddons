@@ -10,6 +10,7 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
   firstRow: [299, 198],
+  secondRow: [299, 224],
   thirdRow: [299, 250],
   compare: [90, 332],
   suffixOrder: [90, 362],
@@ -35,6 +36,7 @@ const controls = {
   materialSearch: [85, 172],
   oneDay: [90, 269],
   maxAffordable: [90, 269],
+  quantity: [60, 236],
   share: [129, 236],
   disenchant: [637, 25],
   post: [705, 25],
@@ -126,6 +128,15 @@ export async function openGoldmaker(page: Page) {
     await page.keyboard.press("Enter");
   }
 
+  async function enterQuantity(units: number) {
+    await click("quantity");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(String(units));
+    await page.keyboard.press("Enter");
+  }
+
   async function enterGold(amount: number) {
     await click("gold");
     await page.keyboard.type(String(amount));
@@ -161,6 +172,7 @@ export async function openGoldmaker(page: Page) {
     searchMaterial: (id: string) => search("materialSearch", id),
     findRoll: (query: string) => search("findRoll", query),
     enterGold,
+    enterQuantity,
     loseAuction: () => lua("GoldmakerLoseAuction()"),
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),

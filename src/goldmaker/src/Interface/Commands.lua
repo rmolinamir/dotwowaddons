@@ -96,6 +96,37 @@ local function review(results, byDemand)
     end
 end
 
+local function signedMoney(copper)
+    return (copper < 0 and "-" or "+") .. money(math.abs(copper))
+end
+
+local function materialOrder(args)
+    local id, units = args:match("^(%d+) +(%d+)$")
+    local count = tonumber(units)
+    if not count or count < 1 or count > 999999 then
+        return print("/goldmaker resale ITEM_ID QUANTITY")
+    end
+    local result, reason = addon.results("materials")
+    if not result then
+        return print(reason)
+    end
+    for _, item in ipairs(result.items) do
+        if item.commodity == tonumber(id) then
+            if count > item.available then
+                return print("Choose 1 to " .. item.available .. " at this price.")
+            end
+            local terms = addon.materialTerms(item, count, money, signedMoney, " / ")
+            if not terms then
+                return print("Stock changed. Check the material again.")
+            end
+            return print(
+                item.link .. " x" .. count .. " / Spend " .. money(count * item.cost) .. " / " .. terms
+            )
+        end
+    end
+    print("No matching material. Check the item ID and scan results.")
+end
+
 local function command(msg)
     local cmd, rest = msg:match("^(%S+)%s*(.*)$")
     if cmd == "undo" then
@@ -160,6 +191,10 @@ SlashCmdList.GOLDMAKER = function(msg)
     local demandIndex = msg:match("^check suffix demand (%d+)$")
     if demandIndex then
         mode, index = "suffix", demandIndex
+    end
+    local order = msg:match("^resale%s+(.*)$")
+    if order or msg == "resale" then
+        return materialOrder(order or "")
     end
     if msg == "materials" or msg:match("^materials%s") then
         local query = msg:match("^materials%s*(.*)")

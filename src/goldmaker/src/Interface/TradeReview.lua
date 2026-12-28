@@ -55,11 +55,16 @@ end
 
 local function reviewNote(q)
     if q.commodity then
+        local terms
+        if q.source == "materials" or q.source == "dip" then
+            terms = addon.materialTerms(q.quote.item, q.quantity, W.money, W.gain, "\n")
+        end
         return "Quantity "
             .. q.quantity
             .. " at "
             .. W.money(q.charge / q.quantity)
             .. " each. Confirm spends the total above."
+            .. (terms and "\n" .. terms .. "\nSupply can change. Leave cash for a deposit." or "")
             .. vendorNote(q)
     elseif q.kind == "Buy" then
         return buyNote(q)

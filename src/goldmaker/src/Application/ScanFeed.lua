@@ -62,10 +62,14 @@ function addon.commodityOffers(db, row, levels, cache)
     local prices = addon.opportunities.prices
     local key = tostring(row.commodity)
     row.available = levels[1].units
+    local dip = addon.watchOffer("dip", db.house, prices.reference(key, cache), row)
+    if dip then
+        dip.levels = levels
+    end
     return {
         materials = prices.material(db, row, levels, cache),
         vendor = vendorOffer(row, key),
-        dip = addon.watchOffer("dip", db.house, prices.reference(key, cache), row),
+        dip = dip,
     }
 end
 

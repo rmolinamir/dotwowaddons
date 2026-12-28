@@ -36,7 +36,12 @@ function addon.buildDetails(detail, rail)
     help:SetWordWrap(true)
     local footer = W.text(rail, 10, 248, 144)
     footer:SetWordWrap(true)
-    return function(state)
+    local function showOrder(item, quantity)
+        local terms = addon.materialTerms(item, quantity, W.money, W.gain, "      ")
+        note:SetText(terms or "Choose a quantity at the lowest price. Check stock if the price changed.")
+    end
+
+    local function show(state)
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
         local watch = state.mode == "dip" or state.mode == "destroy"
@@ -50,6 +55,8 @@ function addon.buildDetails(detail, rail)
         )
         action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
         footer:SetShown(not suffix and not vendor)
+        footer:ClearAllPoints()
+        footer:SetPoint("TOPLEFT", rail, "TOPLEFT", 10, state.mode == "dip" and -214 or -248)
         footer:SetText(
             suffix and ""
                 or sales and "Undo removes only the latest manual entry."
@@ -118,7 +125,7 @@ function addon.buildDetails(detail, rail)
         end
         if state.mode == "materials" then
             action:SetText("Materials")
-            help:SetText("At low shows units at the first price.")
+            help:SetText("At low shows units at the first price. Buy only quotes that price.")
             footer:SetText("")
             if not selected then
                 title:SetText(state.message or "No matching materials.")
@@ -131,11 +138,8 @@ function addon.buildDetails(detail, rail)
                     .. (selected.soldUnits or "—")
                     .. " units     TSM region per AH/day: "
                     .. regional
-            )
-            note:SetText(
-                "TSM after 5% cut: "
+                    .. "     TSM net each "
                     .. W.money(selected.net)
-                    .. " per unit. Buy only quotes the lowest price."
             )
             return
         end
@@ -213,10 +217,20 @@ function addon.buildDetails(detail, rail)
                                     and "A cheaper copy limits resale. Estimate assumes a sale after the 5% cut."
                                 or "TSM prices the base item. Check the exact roll before spending."
                         )
-                    else
-                        evidence:SetText(
-                            (state.mode == "dip" and "TSM DBMarket" or "TSM Destroy") .. rateLabel
+                    elseif selected.commodity then
+                        summary:SetText(
+                            "Buy "
+                                .. W.money(selected.cost)
+                                .. "     TSM DBMarket "
+                                .. W.money(selected.value)
+                                .. "     Gain at TSM price "
+                                .. W.gain(selected.margin)
+                                .. " each"
+                                .. rateLabel
                         )
+                        evidence:SetText(addon.levelText(selected, W.money, "     /     "))
+                    else
+                        evidence:SetText("TSM Destroy" .. rateLabel)
                         note:SetText("Base item estimate. Confirm the current price before spending.")
                     end
                 elseif suffix then
@@ -269,7 +283,7 @@ function addon.buildDetails(detail, rail)
                 evidence:SetText(evidence:GetText() .. "    Listed: " .. listed)
             end
         end
-        if selected and selected.commodity and not post then
+        if selected and selected.commodity and vendor then
             note:SetText(
                 "Per unit   •   "
                     .. selected.available
@@ -299,4 +313,5 @@ function addon.buildDetails(detail, rail)
             end
         end
     end
+    return show, showOrder
 end

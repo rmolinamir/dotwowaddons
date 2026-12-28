@@ -121,6 +121,36 @@ function addon.results(mode, byDemand)
     }
 end
 
+-- Use the same price levels and batch cut for the panel, review and chat.
+-- Missing rows or an unfinished scan can hide cheaper competing units.
+function addon.materialTerms(item, count, money, gain, separator)
+    local scan = addon.scan
+    local incomplete = scan.preview ~= nil or scan.data and (scan.data.missing or 0) > 0
+    local resale = addon.materialResale(item, count, addon.house, incomplete)
+    if not resale then
+        return
+    end
+    local match = "No other ask seen"
+    if resale.ask then
+        match = resale.remaining .. " left at " .. money(resale.ask)
+        if resale.gain then
+            match = match .. "    If sold there " .. gain(resale.gain) .. " after cut"
+        end
+    end
+    if not resale.minimum then
+        return match .. separator .. "Cut unknown"
+    end
+    local units = resale.below .. (resale.below == 1 and " unit" or " units")
+    return match
+        .. separator
+        .. "Min for profit "
+        .. money(resale.minimum)
+        .. " each    "
+        .. (resale.lowerBound and "at least " or "")
+        .. units
+        .. " below"
+end
+
 function addon.marketLines(link, money)
     local pair = addon.marketComparison(link)
     if not pair then
