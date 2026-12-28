@@ -257,6 +257,7 @@ function Feed:complete()
         suffixOrder = self.rankings.suffix.before,
         valuationDay = self.valuationDay or db.day,
         prices = self.prices,
+        checkedCommodities = self.checkedCommodities,
         comparisons = self.comparisons,
         counts = self.counts,
         count = self.count,

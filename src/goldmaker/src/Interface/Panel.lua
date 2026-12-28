@@ -305,6 +305,9 @@ local function build(parent)
         end
         trade.message = nil
         if item.commodity then
+            if addon.scan:refreshChangedStock(item, mode) then
+                return
+            end
             return trade:quote(item, tonumber(quantity:GetText()), mode)
         end
         local checked = addon.scan:takeQuote(item)

@@ -55,17 +55,18 @@ end
 
 local function reviewNote(q)
     if q.commodity then
-        local terms
+        local extra = vendorNote(q)
         if q.source == "materials" or q.source == "dip" then
-            terms = addon.materialTerms(q.quote.item, q.quantity, W.money, W.gain, "\n")
+            local terms = addon.materialTerms(q.quote.item, q.quantity, W.money, W.gain, "\n")
+                or "Stock changed. Check again before reselling."
+            extra = "\n" .. terms .. "\nUse Check for fresh stock. Leave cash for a deposit."
         end
         return "Quantity "
             .. q.quantity
             .. " at "
             .. W.money(q.charge / q.quantity)
             .. " each. Confirm spends the total above."
-            .. (terms and "\n" .. terms .. "\nSupply can change. Leave cash for a deposit." or "")
-            .. vendorNote(q)
+            .. extra
     elseif q.kind == "Buy" then
         return buyNote(q)
     elseif q.kind == "Post" then
@@ -158,7 +159,7 @@ function addon.postControls(rail, state, refresh)
     local last
     function controls:display(item)
         duration:SetText("List for " .. durations[state.duration])
-        offset:SetText(state.undercut == 0 and "Match scan" or "Undercut " .. state.undercut .. "c")
+        offset:SetText(state.undercut == 0 and "Match low" or "Undercut " .. state.undercut .. "c")
         if last ~= item then
             last = item
             local price = item and item.value or 0

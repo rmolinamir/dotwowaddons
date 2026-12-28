@@ -795,6 +795,136 @@ describe("sale rates in an open suffix scan", function()
     end)
 end)
 
+describe("buying a commodity between live scan updates", function()
+    local listings
+
+    local function cloth(price, units)
+        return {
+            itemLink = "|Hitem:2589|h[Linen Cloth]|h",
+            commodity = 2589,
+            quantity = 1,
+            available = units,
+            buyoutAmount = price,
+            vendor = 30,
+        }
+    end
+
+    beforeEach(function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        click("goldmaker")
+        addon.opportunities = addon.newOpportunities({
+            reference = function()
+                return { price = 45 }
+            end,
+            unitsSold = function()
+                return 140
+            end,
+        })
+        listings = { [0] = cloth(25, 20), [1] = cloth(31, 20) }
+        addon.replication = function()
+            return {
+                request = function()
+                    addon.scan:received()
+                end,
+                count = function()
+                    return 501
+                end,
+                read = function(index)
+                    return listings[index]
+                end,
+            }
+        end
+        addon.connectTrading({
+            clock = GetServerTime,
+            cash = function()
+                return 1000
+            end,
+            ready = function()
+                return true
+            end,
+            requestQuote = function() end,
+            quoteTime = function()
+                return 10
+            end,
+        })
+        click("Full Scan")
+        addon.scan:tick()
+    end)
+
+    local function buyBeforeNextPaint(listing)
+        -- The clock has not advanced, so row 250 is ranked but not displayed.
+        listings[250] = listing
+        addon.scan:tick()
+        click("Buy")
+        expect(addon.trading.pending).toBeNil()
+        find("Stock changed. Review and click Buy again.")
+    end
+
+    local function visibleText(fragment, parent)
+        for _, widget in ipairs(objects) do
+            if
+                (not parent or widget.parent == parent)
+                and widget.text
+                and widget.text:find(fragment, 1, true)
+                and widget:IsVisible()
+            then
+                return widget.text
+            end
+        end
+        error("Missing visible text " .. fragment)
+    end
+
+    it("shows the new competition before a player buys cloth for personal use", function()
+        click("Materials")
+        click("Use 1 day: 20")
+        expect(visibleText("If sold there")).toContain("+89c")
+        buyBeforeNextPaint(cloth(25, 1))
+
+        click("Use 1 day: 20")
+        expect(visibleText("If sold there")).toContain("-25c")
+        click("Buy")
+        local request = addon.trading.pending
+        expect(request.quote.item.available).toBe(21)
+        expect(request.quantity).toBe(20)
+    end)
+
+    it("refreshes Dip Watch when the next competing price changes", function()
+        click("Dip Watch")
+        buyBeforeNextPaint(cloth(26, 15))
+        click("Buy")
+        expect(addon.trading.pending.quote.item.levels[2].price).toBe(26)
+    end)
+
+    it("resets the vendor quantity when a cheaper lot appears", function()
+        click("Vendor 1")
+        click("Max affordable")
+        buyBeforeNextPaint(cloth(23, 4))
+        click("Buy")
+        expect(addon.trading.pending.quote.item.cost).toBe(23)
+        expect(addon.trading.pending.quantity).toBe(1)
+    end)
+
+    local function reviewAfterStockChange()
+        click("Buy")
+        -- The server can confirm our price without confirming the remaining supply.
+        addon.addLevel(addon.scan.preview.levels["2589"], 25, 1)
+        frame:OnEvent("COMMODITY_PRICE_UPDATED", 25, 25)
+        local confirm = find("Confirm Buy")
+        expect(confirm:IsVisible()).toBeTruthy()
+        return visibleText("Quantity 1 at", confirm.parent)
+    end
+
+    it("warns in the Materials review when the comparison goes stale", function()
+        click("Materials")
+        expect(reviewAfterStockChange()).toContain("Stock changed. Check again before reselling.")
+    end)
+
+    it("warns in the Dip Watch review when the comparison goes stale", function()
+        click("Dip Watch")
+        expect(reviewAfterStockChange()).toContain("Stock changed. Check again before reselling.")
+    end)
+end)
+
 describe("a vendor purchase with limited cash", function()
     local cash, requested, stone
     beforeEach(function()

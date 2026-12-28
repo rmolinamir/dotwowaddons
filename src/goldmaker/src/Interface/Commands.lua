@@ -3,6 +3,9 @@ local function money(copper)
     if not copper then
         return "—"
     end
+    if copper < 0 then
+        return "-" .. money(-copper)
+    end
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
@@ -102,7 +105,7 @@ end
 
 local function materialOrder(args)
     local id, units = args:match("^(%d+) +(%d+)$")
-    local count = tonumber(units)
+    local itemID, count = tonumber(id), tonumber(units)
     if not count or count < 1 or count > 999999 then
         return print("/goldmaker resale ITEM_ID QUANTITY")
     end
@@ -111,7 +114,7 @@ local function materialOrder(args)
         return print(reason)
     end
     for _, item in ipairs(result.items) do
-        if item.commodity == tonumber(id) then
+        if item.commodity == itemID then
             if count > item.available then
                 return print("Choose 1 to " .. item.available .. " at this price.")
             end
@@ -125,6 +128,31 @@ local function materialOrder(args)
         end
     end
     print("No matching material. Check the item ID and scan results.")
+end
+
+local function listingLine(mode, index, row)
+    local parts = { index .. ". " .. row.link }
+    if mode == "bags" then
+        parts[2] = "Paid " .. money(row.paid)
+        parts[3] = "Suggested each " .. money(row.value)
+        parts[4] = row.reason
+        parts[5] = "Deposit " .. money(row.deposit)
+        parts[6] = addon.planText(row, money)
+        parts[7] = "Gain if sold " .. money(row.margin)
+        parts[8] = "Min each " .. money(row.minimum)
+    elseif mode == "owned" then
+        parts[2] = "Cancel fee " .. money(row.cost)
+        parts[3] = "Listed " .. money(row.value)
+    else
+        parts[2] = "Cost " .. money(row.cost)
+        parts[3] = (mode == "dip" and "DBMarket " or "Destroy ") .. money(row.value)
+        if row.resale == "dip" then
+            parts[4] = "Next copy " .. money(row.nextAsk)
+            parts[5] = "Resale cap " .. money(row.target)
+            parts[6] = "Est. gain " .. money(row.margin)
+        end
+    end
+    return table.concat(parts, " / ")
 end
 
 local function command(msg)
@@ -232,32 +260,7 @@ SlashCmdList.GOLDMAKER = function(msg)
             "goldmaker: " .. (state.selected and (#state.items .. " rows") or state.message or "No matches.")
         )
         for i = 1, math.min(#state.items, 5) do
-            local row = state.items[i]
-            local source = msg == "dip" and "DBMarket"
-                or msg == "destroy" and "Destroy"
-                or msg == "bags" and "Suggested each"
-                or "Listed"
-            print(
-                ("%d. %s / %s %s / %s %s%s"):format(
-                    i,
-                    row.link,
-                    msg == "owned" and "Cancel fee" or msg == "bags" and "Paid" or "Cost",
-                    money(msg == "bags" and row.paid or row.cost),
-                    source,
-                    money(row.value),
-                    row.resale == "dip"
-                            and (" / Next copy " .. money(row.nextAsk) .. " / Resale cap " .. money(
-                                row.target
-                            ) .. " / Est. gain " .. money(row.margin))
-                        or msg == "bags" and (" / Deposit " .. money(row.deposit) .. " / " .. addon.planText(
-                            row,
-                            money
-                        ) .. " / Gain if sold " .. money(row.margin) .. " / Min each " .. money(
-                            row.minimum
-                        ))
-                        or ""
-                )
-            )
+            print(listingLine(msg, i, state.items[i]))
         end
         return
     end

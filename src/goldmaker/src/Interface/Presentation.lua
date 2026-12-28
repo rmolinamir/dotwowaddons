@@ -125,7 +125,10 @@ end
 -- Missing rows or an unfinished scan can hide cheaper competing units.
 function addon.materialTerms(item, count, money, gain, separator)
     local scan = addon.scan
-    local incomplete = scan.preview ~= nil or scan.data and (scan.data.missing or 0) > 0
+    local snapshot = scan.preview or scan.data or scan.stock
+    local checked = snapshot and snapshot.checkedCommodities
+    local verified = checked and checked[tostring(item.commodity)]
+    local incomplete = not verified and (scan.preview ~= nil or (snapshot and (snapshot.missing or 0) > 0))
     local resale = addon.materialResale(item, count, addon.house, incomplete)
     if not resale then
         return
@@ -136,6 +139,9 @@ function addon.materialTerms(item, count, money, gain, separator)
         if resale.gain then
             match = match .. "    If sold there " .. gain(resale.gain) .. " after cut"
         end
+    end
+    if incomplete then
+        match = "Provisional   " .. match
     end
     if not resale.minimum then
         return match .. separator .. "Cut unknown"

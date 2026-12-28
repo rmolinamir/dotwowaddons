@@ -20,9 +20,10 @@ it("warns about the loss on a partial purchase before and during review", async 
 
   const review = await panel.read();
 
-  expect(review).toContain("Quantity 7 at 25");
-  expect(review).toMatch(/13 left at 25.*If sold there.*-9/);
-  expect(review).toContain("13 units below");
+  expect(review).toContain("Confirm Buy");
+  expect(review).toMatch(
+    /Quantity 7 at 25[^~]*13 left at 25[^~]*If sold there[^~]*-9[^~]*13 units below/,
+  );
   expect(review).toContain("Bought 0");
 
   await panel.capture("materials-review");

@@ -41,6 +41,18 @@ describe("estimating the selected resale quantity", function()
         expect(addon.trading.pending).toBeNil()
     end)
 
+    it("uses the checked price and shows a small loss with one sign in bags", function()
+        addon.trading.bags = function()
+            return { { link = cloth.link, commodity = 2589, quantity = 4, paid = 100 } }
+        end
+        addon.scan.data = nil
+        addon.scan.stock =
+            { prices = { ["2589"] = 25 }, checkedCommodities = { ["2589"] = true }, materials = { cloth } }
+
+        local text = run("bags", "Checked stock")
+        expect(text).toContain("Gain if sold -0g 0s 5c")
+    end)
+
     it("moves to the second price only when the whole first level is consumed", function()
         local text = run("resale 2589 20", "20 left at 0g 0s 31c")
         expect(text).toContain("+0g 0s 89c")
@@ -48,9 +60,30 @@ describe("estimating the selected resale quantity", function()
         expect(cloth.available).toBe(20)
     end)
 
-    it("labels limited supply and unknown fees instead of guessing a gain", function()
+    it("marks a live gain as provisional until a complete item check arrives", function()
+        local feed = addon.newScanFeed({}, 1, "Horde")
+        addon.scan.preview = feed
+        feed.rankings.materials:put(cloth.key, cloth)
+        local provisional = run("resale 2589 20", "Provisional")
+        expect(provisional).toContain("+0g 0s 89c")
+
+        local low = { units = 21, price = 25 }
+        local row = { commodity = 2589, itemLink = cloth.link }
+        local fresh = addon.opportunities.prices.material(addon.market(), row, { low }, {})
+        addon.replaceCommodity(feed, cloth, { materials = fresh })
+
+        local checked = run("resale 2589 20", "1 left at 0g 0s 25c")
+        expect(checked).toContain("-0g 0s 25c")
+        expect(checked).not_.toContain("Provisional")
+    end)
+
+    it("labels both the ask and the count when the scan has missing prices", function()
         addon.scan.data.missing = 1
-        run("resale 2589 1", "at least 19 units below")
+        local estimate = run("resale 2589 1", "at least 19 units below")
+        expect(estimate).toContain("Provisional")
+    end)
+
+    it("keeps the remaining ask visible when the auction cut is unknown", function()
         addon.house = "Neutral"
         run("resale 2589 1", "Cut unknown")
         cloth.levels[2] = nil

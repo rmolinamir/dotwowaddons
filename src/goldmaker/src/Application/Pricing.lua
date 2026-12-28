@@ -101,11 +101,12 @@ function addon.newPricing(ports)
             add("destroy")
         end
     end
-    function prices.plan(item, db, lowest, undercut)
+    function prices.plan(item, db, lowest, undercut, checkedCommodities)
         local key, id = addon.variant(item.link)
         local market = key and prices.estimate(db, key, id, item.link) or nil
         local reference = market and market.reference or prices.reference(item.link:match("item:(%d+)"))
-        local ask = lowest and lowest[addon.tradeKey(item.link)]
+        local material = item.commodity and tostring(item.commodity)
+        local ask = lowest and lowest[material or addon.tradeKey(item.link)]
         local plan = item.plan
         local fresh = plan and item.planAge and item.planAge >= 0 and item.planAge < 86400
         local target = market and market.value or fresh and plan.price or reference.price
@@ -115,7 +116,11 @@ function addon.newPricing(ports)
             or "Set price"
         if ask and (not target or ask <= target) then
             target = math.max(1, ask - undercut)
-            item.reason = undercut == 0 and "Match scan" or "Undercut scan"
+            if material and checkedCommodities and checkedCommodities[material] then
+                item.reason = target == ask and "Checked stock" or "Undercut checked stock"
+            else
+                item.reason = target == ask and "Match scan" or "Undercut scan"
+            end
         end
         -- The profitable floor is a decision aid. Raising the estimate to
         -- that floor would hide a loss when the competition is cheaper.

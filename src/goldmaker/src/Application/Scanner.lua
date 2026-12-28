@@ -319,13 +319,23 @@ function addon.newScanner(provider, changed, commodityProvider)
 
     -- A paint can be up to 150 ms behind the in-memory ranking. Never let
     -- the previous row replace a newer low while the user clicks Check or Buy.
-    local function superseded(item)
+    local function superseded(item, mode)
         local feed = scan.preview
-        if not feed or not scan.show or not item.resale then
+        local queue = mode or item.resale
+        if not feed or not scan.show or not queue then
             return false
         end
-        local ranking = feed.rankings[item.resale]
+        local ranking = feed.rankings[queue]
         return not ranking or ranking.items[item.key] ~= item
+    end
+
+    function scan:refreshChangedStock(item, mode)
+        if not superseded(item, mode) then
+            return false
+        end
+        self.checked, self.quote = nil, nil
+        checked("Stock changed. Review and click Buy again.", "repriced")
+        return true
     end
 
     function scan:check(item, onQuote, previousQuote)

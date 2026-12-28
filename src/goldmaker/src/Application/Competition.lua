@@ -89,8 +89,9 @@ function addon.replaceCommodity(data, item, offers)
     local key = tostring(item.commodity)
     local low = offers.materials and offers.materials.cost
     data.prices[key] = low
+    data.checkedCommodities = data.checkedCommodities or {}
+    data.checkedCommodities[key] = true
     if data.rankings then
-        data.checkedCommodities[key] = true
         data.lowest[key], data.levels[key], data.counts[key] = nil, nil, nil
         data.asks[key] = low
     end

@@ -345,3 +345,28 @@ describe("demand for the exact roll", function()
         expect(addon.demandText({ reference = ref }, true)).toBe("R 100%")
     end)
 end)
+
+describe("posting against checked competition", function()
+    it("applies the player's undercut to the checked ask and computes the whole stack loss", function()
+        local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
+        prices.plan(item, db, { ["123"] = 25 }, 2, { ["123"] = true })
+        expect(item.value).toBe(23)
+        expect(item.reason).toBe("Undercut checked stock")
+        expect(item.margin).toBe(-13)
+        expect(item.minimum).toBe(27)
+    end)
+
+    it("matches a one-copper ask when an undercut is impossible", function()
+        local item = { commodity = 123, link = "item:123", paid = 1 }
+        prices.plan(item, db, { ["123"] = 1 }, 2, { ["123"] = true })
+        expect(item.value).toBe(1)
+        expect(item.reason).toBe("Checked stock")
+    end)
+
+    it("does not label another material's replicated price as checked", function()
+        local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
+        prices.plan(item, db, { ["123"] = 25 }, 0, { ["456"] = true })
+        expect(item.reason).toBe("Match scan")
+        expect(item.value).toBe(25)
+    end)
+end)
