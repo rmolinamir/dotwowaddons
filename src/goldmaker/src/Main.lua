@@ -80,6 +80,13 @@ local function openAuctionHouse()
     addon.auctionWindow(true)
 end
 
+local function updateSaleViews()
+    if addon.scan.preview then
+        addon.scan.preview:invalidateSales()
+    end
+    addon.invalidatePanel(true)
+end
+
 local function handleEvent(self, event, key, extra)
     if event == "ADDON_LOADED" then
         if key == "Blizzard_AuctionHouseUI" then
@@ -126,7 +133,7 @@ local function handleEvent(self, event, key, extra)
         then
             local rows = C_AuctionHouse.GetOwnedAuctions()
             addon.trading:settle(rows, Enum.AuctionStatus.Sold)
-            addon.invalidatePanel()
+            updateSaleViews()
         end
         return
     end
@@ -154,6 +161,12 @@ local function handleEvent(self, event, key, extra)
         addon.auctionWindow(false)
     else
         addon.trading:event(event, key, extra)
+        if
+            (event == "AUCTION_HOUSE_AUCTIONS_EXPIRED" or event == "AUCTION_HOUSE_AUCTION_CREATED")
+            and next(addon.changedSales)
+        then
+            updateSaleViews()
+        end
     end
 end
 events:SetScript("OnEvent", handleEvent)

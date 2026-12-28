@@ -2,6 +2,14 @@ local _, addon = ...
 local W = addon.widgets
 local panel, activeScan
 local state = addon.newPanelState()
+
+local function suffixHistoryChanged()
+    return state.mode == "suffix"
+        and addon.scan.show
+        and not addon.scan.preview
+        and next(addon.changedSales) ~= nil
+end
+
 local function build(parent)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(800, 500)
@@ -396,6 +404,10 @@ local function build(parent)
             if state.mode == "post" or state.mode == "cancel" then
                 return self:Refresh()
             end
+            -- A review can stay open across a sale or expiry.
+            if suffixHistoryChanged() then
+                return self:Refresh(nil, true)
+            end
             -- The player may have selected a different row while awaiting the server.
             for _, item in ipairs(state.items) do
                 if item.purchased then
@@ -490,15 +502,16 @@ function addon.scanChanged(refresh)
     end
 end
 
-function addon.invalidatePanel()
-    if addon.scan.show and state.mode ~= "sales" and state.mode ~= "cancel" then
+function addon.invalidatePanel(keepSelection)
+    local historyChanged = suffixHistoryChanged()
+    if addon.scan.show and not historyChanged and state.mode ~= "sales" and state.mode ~= "cancel" then
         return
     end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
             if not self.editor:IsShown() and not self.dialog:IsShown() then
-                self:Refresh()
+                self:Refresh(nil, state.mode == "suffix" and (keepSelection or historyChanged))
             end
         end)
     end

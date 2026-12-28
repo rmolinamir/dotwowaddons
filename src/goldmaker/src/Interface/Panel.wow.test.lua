@@ -584,3 +584,122 @@ it("sends the clicked row to auction search only while Shift is held", function(
     row.scripts.OnClick(row)
     expect(searched).toBe(wolf)
 end)
+
+describe("sale rates in an open suffix scan", function()
+    local panel, book, offers
+    beforeEach(function()
+        UnitGUID = function()
+            return "seller"
+        end
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        book = addon.trading:history()
+        local listing = { link = wolf, duration = 3, quantity = 1, deposit = 5, price = 60 }
+        for _ = 1, 4 do
+            addon.resolvePost(book, listing, false, day - 29)
+        end
+        book.listings[22] = listing
+        TSM_API = {
+            GetCustomPriceValue = function(expression)
+                if expression == "10000 * dbregionsalerate" then
+                    return 9000
+                end
+            end,
+        }
+        offers = { auction(wolf, 1, 10), auction(wolf, 1, 60), auction(bear, 1, 10), auction(bear, 1, 40) }
+        local feed = addon.newScanFeed({
+            read = function(index)
+                return offers[index + 1]
+            end,
+        }, GetServerTime(), "Horde")
+        for i = 0, #offers - 1 do
+            feed:collect(i)
+        end
+        feed.count = #offers
+        feed:priceBatch(true)
+        addon.scan.data, addon.scan.show = feed:complete(), true
+        click("goldmaker")
+        click("Sort by sale rate")
+        panel = find("Refresh").parent
+    end)
+
+    local function paint()
+        if panel.scripts.OnUpdate then
+            panel.scripts.OnUpdate(panel)
+        end
+    end
+
+    it("replaces a regional rate with the fifth expiry and keeps the selected roll", function()
+        local first = find("R 90%").parent
+        expect(first.item.link).toBe(wolf)
+        first.scripts.OnClick(first)
+        frame:OnEvent("AUCTION_HOUSE_AUCTIONS_EXPIRED", 22)
+        paint()
+        expect(first.item.link).toBe(bear)
+        local expired = find("You 0/5").parent
+        expect(expired.item.link).toBe(wolf)
+        expect(expired.bg:IsShown()).toBeTruthy()
+    end)
+
+    it("keeps the player's selection when a rate changes in Last search", function()
+        rows, addon.lastKey = offers, key
+        click("Last search")
+        local first = find("R 90%").parent
+        first.scripts.OnClick(first)
+        frame:OnEvent("AUCTION_HOUSE_AUCTIONS_EXPIRED", 22)
+        paint()
+        expect(find("You 0/5").parent.bg:IsShown()).toBeTruthy()
+    end)
+
+    it("counts one confirmed sale even if two owned updates arrive before painting", function()
+        Enum = { AuctionStatus = { Sold = 1 } }
+        function C_AuctionHouse.GetOwnedAuctions()
+            return {
+                {
+                    auctionID = 22,
+                    itemLink = wolf,
+                    quantity = 1,
+                    status = 1,
+                    bidAmount = 60,
+                    buyoutAmount = 60,
+                },
+            }
+        end
+        frame:OnEvent("OWNED_AUCTIONS_UPDATED")
+        frame:OnEvent("OWNED_AUCTIONS_UPDATED")
+        paint()
+        expect(find("You 1/5").parent.item.link).toBe(wolf)
+        expect(panel.scripts.OnUpdate).toBeNil()
+        frame:OnEvent("OWNED_AUCTIONS_UPDATED")
+        expect(panel.scripts.OnUpdate).toBeNil()
+    end)
+
+    it("leaves a buy review alone and refreshes the rate on return", function()
+        GetMoney = function()
+            return 100
+        end
+        local row = find("R 90%").parent
+        addon.trading:buy(
+            { item = row.item, link = wolf, price = 10, id = 45, expires = GetServerTime() + 10 },
+            "suffix"
+        )
+        local review = addon.trading.review
+        expect(review).toBeTruthy()
+        frame:OnEvent("AUCTION_HOUSE_AUCTIONS_EXPIRED", 22)
+        paint()
+        expect(addon.trading.review).toBe(review)
+        expect(row.item.link).toBe(wolf)
+        click("Back")
+        expect(find("You 0/5").parent.item.link).toBe(wolf)
+    end)
+
+    it("drops aged-out posts on refresh without a new full scan", function()
+        frame:OnEvent("AUCTION_HOUSE_AUCTIONS_EXPIRED", 22)
+        click("Refresh")
+        expect(find("You 0/5").parent.item.link).toBe(wolf)
+        day = day + 1
+        click("Refresh")
+        local first = find("R 90%").parent
+        expect(first.item.link).toBe(wolf)
+        expect(first.item.posts).toBeNil()
+    end)
+end)

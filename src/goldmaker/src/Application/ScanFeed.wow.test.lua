@@ -155,6 +155,19 @@ describe("suffix demand while a scan is live", function()
         expect(state.matches).toBe(0)
     end)
 
+    it("updates a resolved post in the next batch without repricing an unrelated roll", function()
+        local earlier = addon.results("suffix", true).items
+        expect(earlier[1].posts.total).toBe(5)
+        book.listings[23] = { link = bear, duration = 3, quantity = 1, deposit = 5, price = 40 }
+        frame:OnEvent("AUCTION_HOUSE_AUCTIONS_EXPIRED", 23)
+        expect(feed.rankings.suffix.items[earlier[1].key]).toBe(earlier[1])
+        feed:priceBatch(false)
+        local updated = addon.results("suffix", true).items
+        expect(updated[1].posts.total).toBe(6)
+        expect(updated[1].posts.sold).toBe(2)
+        expect(updated[2]).toBe(earlier[2])
+    end)
+
     it("does not change the panel order when a command asks for gain", function()
         complete()
         local list = addon.results("suffix", true).items
