@@ -152,6 +152,8 @@ A 20-unit order now leaves a competitor at 25c. Matching it loses 25c after the 
 - Mark estimates from a partial scan as provisional. A complete targeted check can settle the observed stock for that item while the rest of the scan continues.
 - If the scanner has already replaced the selected row, refresh it before requesting a quote. Let the player review the changed figures and click **Buy** again.
 - If no reliable comparison remains at review time, say so in the confirmation window. Someone who wants the materials for another use can still choose to buy.
+- If a later check fails, keep the cached price visible with a warning until a new check or scan verifies it. Stopping a scan must never turn an unverified comparison into a verified one.
+- If a newer scan changes a suggestion while **Post** is open, refresh the estimate. Preserve a price the player typed for the same stack. Detect a change before opening a review.
 - Carry a complete check into **Post** on the same visit. At 25c per unit, a four-unit stack bought for 1s loses 5c. A regional 45c reference cannot override that competition.
 
 ## Measure the result
