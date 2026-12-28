@@ -76,3 +76,19 @@ describe("finding a first suffix deal", function()
         expect(state.selected).toBe(lead)
     end)
 end)
+
+describe("reviewing a refreshed material", function()
+    it("follows the selected commodity when the checked price changes its position", function()
+        local state = addon.newPanelState()
+        local stone = { key = "2835", commodity = 2835, cost = 5 }
+        local cloth = { key = "2589", commodity = 2589, cost = 6 }
+        state.mode = "materials"
+        state.source = { stone, cloth }
+        state:filter()
+        state:select(1)
+        local repriced = { key = "2835", commodity = 2835, cost = 15 }
+        state.source = { cloth, repriced }
+        state:filter(state.selected)
+        expect(state.selected).toBe(repriced)
+    end)
+end)

@@ -90,6 +90,10 @@ function addon.newPanelState()
         return self.mode ~= "post" or self.origin == "all" or (item.origin or "other") == self.origin
     end
 
+    function state:showsCommodities()
+        return self.mode == "materials" or self.mode == "vendor" or self.mode == "dip"
+    end
+
     function state:filter(keep)
         local matches, others = {}, {}
         local showAll, total = self:showAll(), 0
@@ -109,8 +113,10 @@ function addon.newPanelState()
         end
         self.items = matches
         if keep then
+            -- A live stock check can change the price and the rank of a selected row.
+            local id = self:showsCommodities() and keep.commodity
             for i, item in ipairs(matches) do
-                if addon.sameOffer(item, keep) then
+                if (id and item.commodity == id) or addon.sameOffer(item, keep) then
                     return self:select(i)
                 end
             end
@@ -132,6 +138,7 @@ function addon.newPanelState()
     end
 
     function state:select(index, automatic)
+        self.recheck = nil
         self.pinned = not automatic
         self.selected = self.items[index]
         self.page = math.floor((index - 1) / self.pageSize) + 1
@@ -167,7 +174,17 @@ function addon.newPanelState()
                 end
             end
         end
+        -- Check again follows the purchase unless the player has moved on.
+        -- A filtered or sold-out item must not displace a pinned selection.
+        local recheck = keep and self.recheck
         self:filter(keep and self.pinned and self.selected)
+        if recheck and self:showsCommodities() then
+            for i, item in ipairs(self.items) do
+                if item.commodity == recheck then
+                    return self:select(i)
+                end
+            end
+        end
     end
 
     function state:skip()

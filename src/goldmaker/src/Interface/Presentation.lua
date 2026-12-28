@@ -184,3 +184,14 @@ function addon.planText(item, money)
     end
     return table.concat(text, "   •   ")
 end
+
+function addon.orderText(item, count, cash, money)
+    if count < 1 or count > item.available then
+        return "Choose 1 to " .. item.available .. " at this price."
+    end
+    local total = item.cost * count
+    if cash and total > cash then
+        return "Short by " .. money(total - cash)
+    end
+    return "Total " .. money(total) .. "\n" .. (item.available - count) .. " left at low"
+end

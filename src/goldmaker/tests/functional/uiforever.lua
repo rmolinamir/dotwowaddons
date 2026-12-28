@@ -125,6 +125,40 @@ function addon.replication()
     }
 end
 
+local linenStock = 20
+function addon.commoditySearch(id)
+    if id ~= 2589 then
+        return
+    end
+    return {
+        ready = function()
+            return true
+        end,
+        request = function()
+            addon.scan:commodityResults(id)
+        end,
+        count = function()
+            return 2
+        end,
+        full = function()
+            return true
+        end,
+        read = function(index)
+            return {
+                itemID = id,
+                quantity = index == 1 and linenStock or 20,
+                unitPrice = index == 1 and 25 or 31,
+                numOwnerItems = 0,
+                containsOwnerItem = false,
+                containsAccountItem = false,
+            }
+        end,
+        vendor = function()
+            return 13
+        end,
+    }
+end
+
 -- Never call a trading API from the simulator. Only matching fake server events count.
 for i, row in ipairs(gear) do
     row.auctionID = 700 + i
@@ -158,6 +192,8 @@ local fake = {
     cancelQuote = function() end,
     buyCommodity = function(id, n)
         assert(id == 2589 and n == 5)
+        -- A second buyer takes three while our purchase is pending.
+        linenStock = linenStock - n - 3
         addon.trading:event("COMMODITY_PURCHASED", id, n)
     end,
     buy = function(id, cost)

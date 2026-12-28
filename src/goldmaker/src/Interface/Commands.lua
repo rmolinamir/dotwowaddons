@@ -241,7 +241,13 @@ SlashCmdList.GOLDMAKER = function(msg)
             )
         )
     end
-    if (mode == "dip" or mode == "destroy" or mode == "vendor" or mode == "suffix") and index then
+    if msg == "check again" then
+        return print("goldmaker: " .. (addon.scan:check(addon.scan.lastCommodity) or "Checking..."))
+    end
+    if
+        (mode == "dip" or mode == "destroy" or mode == "vendor" or mode == "materials" or mode == "suffix")
+        and index
+    then
         if not addon.scan.show then
             return print("Select scan results first.")
         end

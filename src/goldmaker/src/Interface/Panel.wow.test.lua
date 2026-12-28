@@ -123,6 +123,69 @@ it("keeps a sale tied to the original selection during a search update", functio
     expect(#addon.saleHistory(addon.market())).toBe(0)
 end)
 
+describe("checking the last material purchase", function()
+    local scan, stone, wool, quoted
+    local function material(id, name)
+        return {
+            key = tostring(id),
+            link = ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, name),
+            commodity = id,
+            cost = 5,
+            quantity = 1,
+            available = 4,
+            levels = { { price = 5, units = 4 } },
+        }
+    end
+
+    beforeEach(function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        scan = addon.scan
+        stone, wool = material(2835, "Rough Stone"), material(2592, "Wool Cloth")
+        scan.lastCommodity = { link = stone.link, commodity = stone.commodity, cost = 5 }
+        scan.show = true
+        scan.data = {
+            materials = { material(2589, "Linen Cloth"), wool },
+            vendor = {},
+            suffix = {},
+            count = 2,
+            missing = 0,
+        }
+        function scan:check(item)
+            expect(item).toBe(self.lastCommodity)
+            self.checking = true
+            addon.scanChanged()
+        end
+        quoted = nil
+        function addon.trading:quote(item)
+            quoted = item
+        end
+        click("goldmaker")
+        click("Materials")
+        click("Check again")
+    end)
+
+    local function finishCheck()
+        table.insert(scan.data.materials, stone)
+        scan.checking = false
+        addon.scanChanged("stock")
+        expect(quoted).toBeNil()
+    end
+
+    it("quotes the checked material even when another row ranks first", function()
+        finishCheck()
+        click("Buy")
+        expect(quoted).toBe(stone)
+    end)
+
+    it("keeps a new selection made while the stock check was pending", function()
+        local row = find(wool.link).parent
+        row.scripts.OnClick(row)
+        finishCheck()
+        click("Buy")
+        expect(quoted).toBe(wool)
+    end)
+end)
+
 it("pages results and reuses widgets after closing with a pending update", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
     click("goldmaker")

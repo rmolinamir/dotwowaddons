@@ -32,6 +32,7 @@ function addon.newScanFeed(api, now, house)
         partial = {},
         dirty = {},
         excluded = {},
+        checkedCommodities = {},
         index = 0,
         missing = 0,
         priced = 0,
@@ -57,6 +58,17 @@ local function vendorOffer(row, key)
     end
 end
 
+function addon.commodityOffers(db, row, levels, cache)
+    local prices = addon.opportunities.prices
+    local key = tostring(row.commodity)
+    row.available = levels[1].units
+    return {
+        materials = prices.material(db, row, levels, cache),
+        vendor = vendorOffer(row, key),
+        dip = addon.watchOffer("dip", db.house, prices.reference(key, cache), row),
+    }
+end
+
 function Feed:vendorPrice(index, row)
     local listing = "listing:" .. index
     self.rankings.vendor:put(listing, vendorOffer(row, listing))
@@ -78,7 +90,7 @@ function Feed:collect(index, retrying)
     local link, cost = row.itemLink, row.buyoutAmount
     local variant, id = addon.variant(link)
     local key = variant or link:match("item:(%d+)")
-    if not key or (self.excluded[key] and self.excluded[key][cost]) then
+    if not key or self.checkedCommodities[key] or (self.excluded[key] and self.excluded[key][cost]) then
         return
     end
     if retrying and self.partial[index] then
@@ -152,10 +164,11 @@ function Feed:price(db, key)
     self.valued[key] = true
     local prices = addon.opportunities.prices
     if row.commodity then
-        local levels = self.levels[key]
-        row.available = levels[1].units
-        lists.materials:put(key, prices.material(db, row, levels, self.cache))
-        lists.vendor:put(key, vendorOffer(row, key))
+        local offers = addon.commodityOffers(db, row, self.levels[key], self.cache)
+        lists.materials:put(key, offers.materials)
+        lists.vendor:put(key, offers.vendor)
+        lists.dip:put(key, offers.dip)
+        return
     end
     local targets = { dip = {}, destroy = {} }
     prices.watch(db, row, self.cache, targets, self.comparisons:nextAsk(key))

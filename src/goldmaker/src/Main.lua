@@ -64,6 +64,8 @@ local tradeEvents = {
 for _, event in ipairs(tradeEvents) do
     events:RegisterEvent(event)
 end
+events:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
+events:RegisterEvent("COMMODITY_SEARCH_RESULTS_ADDED")
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("ITEM_SEARCH_RESULTS_ADDED")
 events:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
@@ -104,6 +106,9 @@ local function handleEvent(self, event, key, extra)
         end
         event = event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and "AUCTION_HOUSE_SHOW"
             or "AUCTION_HOUSE_CLOSED"
+    end
+    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "COMMODITY_SEARCH_RESULTS_ADDED" then
+        return addon.scan:commodityResults(key)
     end
     if event == "REPLICATE_ITEM_LIST_UPDATE" then
         return addon.scan:received()
@@ -176,6 +181,8 @@ addon.scan = addon.newScanner(function()
 end, function(refresh)
     addon.scanChanged(refresh)
     schedule()
+end, function(id)
+    return addon.commoditySearch(id)
 end)
 
 function addon.playerFaction()

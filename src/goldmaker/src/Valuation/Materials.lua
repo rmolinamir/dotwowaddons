@@ -19,11 +19,20 @@ function addon.addLevel(levels, price, units)
     end
 end
 
-function addon.dayQuantity(item, cash)
-    if not item.soldUnits or not cash then
-        return
+local function affordable(item, cash, units)
+    if cash then
+        return math.min(units, math.floor(cash / item.cost), item.available, 999999)
     end
-    return math.min(math.floor(item.soldUnits / 7), math.floor(cash / item.cost), item.available, 999999)
+end
+
+function addon.dayQuantity(item, cash)
+    if item.soldUnits then
+        return affordable(item, cash, math.floor(item.soldUnits / 7))
+    end
+end
+
+function addon.shareQuantity(item, cash)
+    return affordable(item, cash, math.ceil(item.available * 33 / 100))
 end
 
 function addon.materialFirst(a, b)

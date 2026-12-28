@@ -1,0 +1,322 @@
+local scan, clock, stock, full, ready, searches, pages, old
+local link = "|cffffffff|Hitem:2835|h[Rough Stone]|h|r"
+
+local function listing(price, units)
+    return {
+        itemLink = link,
+        quantity = 1,
+        vendor = 6,
+        commodity = 2835,
+        available = units,
+        buyoutAmount = price,
+    }
+end
+
+local function live(price, units)
+    return {
+        itemID = 2835,
+        unitPrice = price,
+        quantity = units,
+        numOwnerItems = 0,
+        containsOwnerItem = false,
+        containsAccountItem = false,
+    }
+end
+
+local function startScan(count)
+    addon.replication = function()
+        return {
+            request = function() end,
+            count = function()
+                return count
+            end,
+            read = function(i)
+                if i == 0 then
+                    return listing(5, 6)
+                end
+                if i == 250 then
+                    return listing(3, 100)
+                end
+            end,
+        }
+    end
+    scan:start()
+    scan:received()
+    scan:tick()
+end
+
+local function purchaseTwo()
+    local item = addon.results("materials").items[1]
+    scan:purchased({ link = link, quantity = 2, charge = 10, quote = { item = item } })
+end
+
+local function update(id)
+    frame:OnEvent("COMMODITY_SEARCH_RESULTS_UPDATED", id or 2835)
+end
+
+local function expectQueues(units)
+    for _, mode in ipairs({ "materials", "vendor", "dip" }) do
+        local offers = addon.results(mode).items
+        expect(#offers).toBe(units and 1 or 0)
+        if units then
+            expect(offers[1].available).toBe(units)
+            expect(offers[1].cost).toBe(5)
+        end
+    end
+end
+
+beforeEach(function()
+    scan = addon.scan
+    clock, ready, full, searches, pages = day * 86400, true, true, 0, 0
+    GetServerTime = function()
+        return clock
+    end
+    addon.house = "Horde"
+    addon.opportunities = addon.newOpportunities({
+        reference = function()
+            return { price = 8 }
+        end,
+    })
+    C_Item.GetItemInfo = function()
+        return link, link, 0, 0, 0, "", "", 20, "", 0, 6
+    end
+    stock = { live(5, 4), live(15, 485) }
+    C_AuctionHouse = {
+        MakeItemKey = function(id)
+            return { itemID = id }
+        end,
+        GetItemKeyInfo = function()
+            return { isCommodity = true }
+        end,
+        IsThrottledMessageSystemReady = function()
+            return ready
+        end,
+        SendSearchQuery = function(key, _, separate)
+            expect(key.itemID).toBe(2835)
+            expect(separate).toBe(true)
+            searches = searches + 1
+        end,
+        GetNumCommoditySearchResults = function()
+            return #stock
+        end,
+        GetCommoditySearchResultsQuantity = function(id)
+            expect(id).toBe(2835)
+            local units = 0
+            for _, row in ipairs(stock) do
+                units = units + row.quantity
+            end
+            return units
+        end,
+        GetCommoditySearchResultInfo = function(_, index)
+            return stock[index]
+        end,
+        HasFullCommoditySearchResults = function()
+            return full
+        end,
+        RequestMoreCommoditySearchResults = function()
+            pages = pages + 1
+        end,
+    }
+    startScan(1)
+    scan:tick()
+    old = scan.data.materials[1]
+end)
+
+describe("checking stock after a partial purchase", function()
+    it("restores only the supply confirmed by a new item search during the scan cooldown", function()
+        purchaseTwo()
+        expectQueues(nil)
+        expect(scan:start()).toContain("cooldown")
+        scan:check(scan.lastCommodity)
+        expect(searches).toBe(1)
+        expectQueues(nil)
+        update()
+        expectQueues(4)
+        expect(scan:status()).toContain("Rough Stone")
+        expect(scan.data.materials[1].levels[2].units).toBe(485)
+        expect(scan.data.vendor[1].margin).toBe(1)
+        expect(scan.data.prices["2835"]).toBe(5)
+        expect(scan.latest.asks["2835"]).toBe(5)
+        expect(addon.trading.review).toBeNil()
+        expect(scan.quote).toBeNil()
+    end)
+
+    it("does not replace a complete check with later rows in an older scan", function()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:check(scan.lastCommodity)
+        update()
+        expectQueues(4)
+        scan:tick()
+        scan:tick()
+        expect(scan.busy).toBeFalsy()
+        expectQueues(4)
+    end)
+
+    it("keeps the last complete price check if the player stops a scan", function()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:check(scan.lastCommodity)
+        update()
+        scan:stop()
+        expectQueues(4)
+    end)
+
+    it("does not restore a purchased offer when a check is interrupted", function()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:check(scan.lastCommodity)
+        scan:stop()
+        update()
+        expectQueues(nil)
+    end)
+
+    it("shows a price increase only where the new low still qualifies", function()
+        purchaseTwo()
+        scan:check(scan.lastCommodity)
+        stock = { live(15, 485) }
+        update()
+        expect(scan.data.materials[1].cost).toBe(15)
+        expect(#scan.data.vendor).toBe(0)
+        expect(#scan.data.dip).toBe(0)
+        expect(scan:status()).toContain("Price changed")
+        expect(addon.trading.review).toBeNil()
+    end)
+end)
+
+describe("confirming a live commodity search", function()
+    it("uses only a complete response for the requested item", function()
+        stock = {}
+        scan:check(old)
+        update(2592)
+        frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 2835 })
+        expectQueues(6)
+        expect(scan.checking).toBeTruthy()
+        update()
+        expectQueues(nil)
+        expect(scan:status()).toContain("No stock")
+        expect(scan:status()).toContain("Rough Stone")
+        expect(scan.latest.asks["2835"]).toBeNil()
+    end)
+
+    it("waits for a full page and reads it once, respecting the auction house throttle", function()
+        C_AuctionHouse.GetCommoditySearchResultsQuantity = nil
+        full = false
+        scan:check(old)
+        update()
+        expect(scan:status()).toContain("Partial")
+        expectQueues(6)
+        ready = false
+        clock = clock + 1
+        scan:tick()
+        expect(pages).toBe(0)
+        ready = true
+        scan:tick()
+        expect(pages).toBe(1)
+        update()
+        clock = clock + 1
+        scan:tick()
+        expect(pages).toBe(1)
+        expectQueues(6)
+        full = true
+        frame:OnEvent("COMMODITY_SEARCH_RESULTS_ADDED", 2835)
+        expectQueues(4)
+    end)
+
+    it("requests another page when more units arrive at an existing price", function()
+        full = false
+        scan:check(old)
+        update()
+        clock = clock + 1
+        scan:tick()
+        expect(pages).toBe(1)
+
+        stock[1].quantity = 12
+        frame:OnEvent("COMMODITY_SEARCH_RESULTS_ADDED", 2835)
+        clock = clock + 1
+        scan:tick()
+        expect(pages).toBe(2)
+        expectQueues(6)
+
+        update()
+        clock = clock + 1
+        scan:tick()
+        expect(pages).toBe(2)
+        full = true
+        frame:OnEvent("COMMODITY_SEARCH_RESULTS_ADDED", 2835)
+        expectQueues(12)
+    end)
+
+    it("does not accept a late response to a partial search", function()
+        purchaseTwo()
+        scan:check(scan.lastCommodity)
+        full = false
+        update()
+        clock = clock + 16
+        full = true
+        update()
+        expectQueues(nil)
+        expect(scan:status()).toContain("timed out")
+        expect(scan.busy).toBeFalsy()
+    end)
+
+    it("ignores a character's own units and account-only listings", function()
+        local own, mixed = live(1, 50), live(5, 6)
+        own.containsAccountItem, own.totalNumberOfOwners = true, 1
+        mixed.containsOwnerItem, mixed.numOwnerItems = true, 2
+        stock = { own, mixed }
+        scan:check(old)
+        update()
+        expectQueues(4)
+    end)
+
+    it("does not assume the quantity of another character in a mixed price level", function()
+        stock[1].containsAccountItem, stock[1].totalNumberOfOwners = true, 2
+        scan:check(old)
+        update()
+        expect(scan:status()).toContain("Incomplete")
+        expectQueues(6)
+    end)
+
+    it("rejects a mismatched price row without publishing the rest", function()
+        stock[2].itemID = 2592
+        scan:check(old)
+        update()
+        expect(scan:status()).toContain("Incomplete")
+        expectQueues(6)
+    end)
+
+    it("waits for every row, including results read in another frame", function()
+        stock = {}
+        for i = 1, 251 do
+            stock[i] = live(5, 1)
+        end
+        scan:check(old)
+        update()
+        expectQueues(6)
+        scan:tick()
+        expectQueues(251)
+    end)
+
+    it("leaves stock unknown when the client cannot check it", function()
+        purchaseTwo()
+        C_AuctionHouse.SendSearchQuery = nil
+        expect(scan:check(scan.lastCommodity)).toContain("unavailable")
+        expect(scan.busy).toBeFalsy()
+        expectQueues(nil)
+    end)
+
+    it("declines a second request until the shared check cooldown has passed", function()
+        ready = false
+        expect(scan:check(old)).toContain("busy")
+        expect(searches).toBe(0)
+        ready = true
+        scan:check(old)
+        update()
+        expect(scan:check(scan.data.materials[1])).toContain("busy")
+        expect(searches).toBe(1)
+    end)
+end)

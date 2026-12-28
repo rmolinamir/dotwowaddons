@@ -86,6 +86,16 @@ For Light Feather, 33% of 1,776 rounded up is 587. The screen shows 175 for 32s 
 Selling those 175 at 20c yields only **1s 12c** after the 5% cut and before lost deposits.
 Display competition and total spend. Keep purchases to one price level until the quote, history and relisting calculation all handle mixed prices.
 
+### Order preview at a single price
+
+The [Light Feather purchase](https://youtu.be/HNIcYHuO3I0?t=187) combines a percentage preset, competing supply and a budget.
+A percentage of all cheap stock could silently span prices. Start with the lowest level that the purchase port can verify.
+**33%** fills the quantity with the rounded-up share of that level, capped by available cash and the six-digit field.
+Show the cost and units that would remain at the low. A manual quantity above supply or budget needs a correction.
+For 20 units at 25c, 33% gives seven units for 1s 75c and leaves 13. With 99c the shortcut gives three.
+The projection assumes no one else trades. Replace it with an unknown quantity on purchase until a fresh check succeeds.
+A shortcut cannot request a quote or spend gold. **Buy** requests a quote. **Confirm Buy** spends the reviewed total.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.

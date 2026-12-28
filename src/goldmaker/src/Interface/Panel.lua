@@ -51,12 +51,22 @@ local function build(parent)
     local postCap = limit("Resale cap   g / s / c", 78)
     field("minROI", "Min profit (%)", 122)
     field("minSales", "Min sales", 166)
-    local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls, quantity, quantityLabel
+    local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls
+    local quantity, quantityLabel, shareButton
+    local orderPreview = W.text(rail, 10, 247, 144)
+    orderPreview:SetWordWrap(true)
     local rollToggle, compare, findRoll, findLabel, order, rateKey
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
     local editor
     local session = 0
+    local lastPurchase = W.text(rail, 10, 299, 144, "GameFontHighlightSmall")
+    local recheck = W.button(rail, 10, 316, 144, "Check again", function()
+        addon.trading.message = nil
+        local last = addon.scan.lastCommodity
+        state.recheck = last and last.commodity
+        addon.scan:check(last)
+    end)
     local progress = W.text(rail, 10, 351, 144, "GameFontNormalSmall")
     progress:SetWordWrap(true)
     function f:ScanStatus()
@@ -69,6 +79,11 @@ local function build(parent)
         local count = 1
         if offers and state.selected and state.selected.commodity then
             count = tonumber(quantity:GetText()) or 0
+        end
+        local material = state.mode == "materials" and state.selected
+        orderPreview:SetShown(material ~= nil and material ~= false)
+        if material then
+            orderPreview:SetText(addon.orderText(material, count, cash, W.money))
         end
         local share = cash
             and cash > 0
@@ -99,7 +114,13 @@ local function build(parent)
         local commodity = offers and state.selected and state.selected.commodity
         quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
         quantity:SetShown(commodity ~= nil and commodity ~= false)
-        check:SetShown(offers and not commodity)
+        local last = scan.show and scan.lastCommodity
+        local canRecheck = last and state:showsCommodities()
+        lastPurchase:SetShown(canRecheck or false)
+        lastPurchase:SetText(last and last.link or "")
+        recheck:SetShown(canRecheck or false)
+        recheck:SetEnabled(not trade.pending and not blocked)
+        check:SetShown(offers)
         check:SetEnabled(not trade.pending and not blocked and state.selected ~= nil)
         local feedback = scan.feedback
         local different = scan.checked and not addon.sameOffer(scan.checked, state.selected)
@@ -144,13 +165,17 @@ local function build(parent)
             postControls:display(state.selected)
         end
         local selected = state.selected
-        if not addon.sameOffer(selected, lastMaterial) then
+        if not addon.sameOffer(selected, lastMaterial) or (lastMaterial and lastMaterial.purchased) then
             quantity:SetText("1")
             lastMaterial = selected
         end
         search:SetShown(materials)
         searchLabel:SetShown(materials)
         local limit = materials and selected and addon.dayQuantity(selected, addon.trading:cash())
+        shareButton:SetShown(materials and selected ~= nil)
+        shareButton:SetEnabled(
+            materials and selected and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
+        )
         useDay:SetShown(materials and selected ~= nil)
         useDay:SetEnabled(limit and limit > 0 or false)
         useDay:SetText(limit and ("Use 1 day: " .. limit) or "No daily data")
@@ -351,10 +376,11 @@ local function build(parent)
     end)
     quantityLabel = W.text(rail, 10, 160, 144, "GameFontNormal")
     quantityLabel:SetText("Quantity")
-    quantity = W.number(rail, 10, 180, 144, 6)
+    quantity = W.number(rail, 10, 180, 75, 6)
     quantity:SetText("1")
     quantity:SetScript("OnTextChanged", function(_, userInput)
         if userInput then
+            state.recheck = nil
             state.pinned = true
         end
         f:ScanStatus()
@@ -376,12 +402,19 @@ local function build(parent)
             render()
         end
     end)
-    useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
+    local function fillQuantity(calculate)
         local item = state.selected
-        local count = item and addon.dayQuantity(item, addon.trading:cash())
+        local count = item and calculate(item, addon.trading:cash())
         if count and count > 0 then
+            state.pinned, state.recheck = true, nil
             quantity:SetText(tostring(count))
         end
+    end
+    shareButton = W.button(rail, 89, 180, 65, "33%", function()
+        fillQuantity(addon.shareQuantity)
+    end)
+    useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
+        fillQuantity(addon.dayQuantity)
     end)
     local nextOrigin = {
         all = "suffix",
@@ -436,6 +469,7 @@ local function build(parent)
     f:SetScript("OnHide", function()
         -- A reply to an earlier Buy click must not reopen a review after changing tabs.
         session = session + 1
+        state.recheck = nil
         if addon.trading.review or (addon.trading.pending and addon.trading.pending.kind == "Quote") then
             addon.trading:fail("Review closed.")
         end
@@ -468,6 +502,9 @@ function addon.hidePanel(closed)
 end
 
 function addon.scanChanged(refresh)
+    if refresh ~= "stock" and not addon.scan.checking then
+        state.recheck = nil
+    end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
         if refresh then
             if refresh == "stopped" then

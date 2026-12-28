@@ -89,7 +89,7 @@ function addon.buildDetails(detail, rail)
         if state.mode == "materials" then
             action:SetText("Materials")
             help:SetText("At low shows units at the first price.")
-            footer:SetText("One day uses your weekly sales, cash and supply at low.")
+            footer:SetText("")
             if not selected then
                 title:SetText(state.message or "No matching materials.")
                 return

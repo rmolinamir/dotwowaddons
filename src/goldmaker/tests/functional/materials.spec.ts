@@ -2,7 +2,25 @@ import { describe, expect, it } from "vitest";
 
 import { scanMarket } from "./fixtures.ts";
 
-describe("material shopping", () => {
+describe("material prices", () => {
+  it("previews a rounded-up share without requesting a purchase", async () => {
+    const panel = await scanMarket();
+
+    await panel.click("materials");
+    await panel.click("share");
+
+    const preview = await panel.read();
+
+    expect(preview).toContain("13 left at low");
+    expect(preview).toContain("Bought 0");
+    expect(preview).not.toContain("Confirm Buy");
+
+    await panel.capture("share");
+    await panel.click("action");
+
+    expect(await panel.read()).toContain("Quantity 7 at");
+  });
+
   it("filters the price ladder by exact item ID", async () => {
     const scanned = await scanMarket();
 
@@ -19,6 +37,33 @@ describe("material shopping", () => {
 
     expect(filtered).toContain("Linen Cloth");
     expect(filtered).not.toContain("Wool Cloth");
+  });
+});
+
+describe("material purchases", () => {
+  it("checks the last purchase when the filtered list is empty", async () => {
+    const scanned = await scanMarket();
+
+    await scanned.click("materials");
+    await scanned.searchMaterial("2589");
+    await scanned.click("oneDay");
+    await scanned.click("action");
+    await scanned.click("confirm");
+
+    const afterPurchase = await scanned.read();
+
+    expect(afterPurchase).toContain("No matching materials.");
+    expect(afterPurchase).toContain("Check again");
+
+    await scanned.click("checkAgain");
+
+    const fresh = await scanned.read();
+
+    expect(fresh).toMatch(/12 at 25.*20 at 31/);
+    expect(fresh).toContain("Bought 5");
+    expect(fresh).not.toContain("Confirm Buy");
+
+    await scanned.capture("restock");
   });
 
   it("buys one day of local sales only after confirmation", async () => {
