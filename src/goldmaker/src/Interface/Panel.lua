@@ -114,8 +114,8 @@ local function build(parent)
         )
         scanButton:SetEnabled(not trade.pending)
         scanButton:SetText(scan.busy and "Stop" or "Full Scan")
-        scope:SetShown((scan.preview ~= nil or scan.data ~= nil) and offers)
-        scope:SetText(scan.show and "Last search" or "Scan results")
+        scope:SetShown(scan:hasResults() and offers)
+        scope:SetText(scan.show and "Last search" or addon.resultsLabel())
         local commodity = offers and state.selected and state.selected.commodity
         quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
         quantity:SetShown(commodity ~= nil and commodity ~= false)
@@ -158,7 +158,9 @@ local function build(parent)
         filters:SetShown(suffix)
         findRoll:SetShown(suffix and not state.compareID)
         findLabel:SetShown(suffix and not state.compareID)
-        rollToggle:SetShown(suffix and addon.scan.show == true and not state.compareID)
+        rollToggle:SetShown(
+            suffix and addon.scan.show == true and addon.scan:hasMarket() and not state.compareID
+        )
         rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
         order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
         rateKey:SetShown(state.byDemand)
@@ -211,9 +213,9 @@ local function build(parent)
         local context = post and "Bags"
             or cancel and "Active"
             or sales and "My sales"
-            or addon.scan.show and (addon.scan.preview and "Live results" or "Scan results")
+            or addon.scan.show and (addon.scan.preview and "Live results" or addon.resultsLabel())
             or "Latest item search"
-        if suffix and addon.scan.show then
+        if suffix and addon.scan.show and addon.scan:hasMarket() then
             status:SetText(
                 ("%s  •  %d deal%s  •  %d roll%s"):format(
                     state.compareID and "Compare" or addon.scan.preview and "Live" or "Scan",

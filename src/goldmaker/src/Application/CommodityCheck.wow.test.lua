@@ -117,12 +117,64 @@ beforeEach(function()
             pages = pages + 1
         end,
     }
+end)
+
+local function completeFirstScan()
     startScan(1)
     scan:tick()
     old = scan.data.materials[1]
+end
+
+describe("stopping the first scan with a material purchase", function()
+    beforeEach(function()
+        startScan(251)
+        purchaseTwo()
+    end)
+
+    it("can check the purchase during the cooldown without publishing incomplete scan history", function()
+        scan:stop()
+        expect(scan:start()).toContain("cooldown")
+        run("check again", "Checking stock")
+        update()
+        expectQueues(4)
+        expect(scan.data).toBeNil()
+        expect(scan.latest).toBeNil()
+        expect(next(scan.markets)).toBeNil()
+        expect(addon.results("suffix")).toBeNil()
+        run("materials", "4 at 0g 0s 5c")
+        run("search", "Latest item search")
+        expect(addon.results("materials")).toBeNil()
+        run("results", "Checked stock")
+        expectQueues(4)
+    end)
+
+    it("keeps a completed check through Stop and forgets it at the next auction house", function()
+        scan:check(scan.lastCommodity)
+        update()
+        scan:stop()
+        expectQueues(4)
+        scan:close()
+        addon.house = "Neutral"
+        expect(scan.lastCommodity).toBeNil()
+        run("results", "No completed scan")
+        expect(addon.results("materials")).toBeNil()
+    end)
+
+    it("replaces the item checks with the next complete market", function()
+        scan:stop()
+        scan:check(scan.lastCommodity)
+        update()
+        expectQueues(4)
+        clock = clock + 901
+        completeFirstScan()
+        expectQueues(6)
+        run("results", "Scan results")
+    end)
 end)
 
 describe("checking stock after a partial purchase", function()
+    beforeEach(completeFirstScan)
+
     it("restores only the supply confirmed by a new item search during the scan cooldown", function()
         purchaseTwo()
         expectQueues(nil)
@@ -188,6 +240,8 @@ describe("checking stock after a partial purchase", function()
 end)
 
 describe("confirming a live commodity search", function()
+    beforeEach(completeFirstScan)
+
     it("uses only a complete response for the requested item", function()
         stock = {}
         scan:check(old)

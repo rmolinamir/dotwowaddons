@@ -268,12 +268,12 @@ SlashCmdList.GOLDMAKER = function(msg)
         return print("goldmaker: " .. addon.scan:status())
     end
     if msg == "search" or msg == "results" then
-        if msg == "results" and not (addon.scan.preview or addon.scan.data) then
+        if msg == "results" and not addon.scan:hasResults() then
             return print("No completed scan.")
         end
         addon.scan.show = msg == "results"
         addon.refreshScope()
-        return print(addon.scan.show and "Scan results" or "Latest item search")
+        return print(addon.scan.show and addon.resultsLabel() or "Latest item search")
     end
     if msg == "ui" then
         return addon.togglePanel()

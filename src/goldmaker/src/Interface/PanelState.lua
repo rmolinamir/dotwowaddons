@@ -50,7 +50,7 @@ function addon.newPanelState()
     -- Keep both queues visible without forcing a player onto a different tab.
     function state:tabCounts()
         local scan = addon.scan
-        if not scan.show or not (scan.preview or scan.data) then
+        if not scan.show or not scan:hasMarket() then
             return "", ""
         end
         local vendor = scan.preview and scan.preview:rows("vendor") or scan.data.vendor

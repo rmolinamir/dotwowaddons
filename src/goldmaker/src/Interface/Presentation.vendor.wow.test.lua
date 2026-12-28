@@ -75,14 +75,24 @@ describe("finding the best affordable vendor purchase", function()
         expect(addon.results("vendor").items[1]).toBe(expensive)
     end)
 
-    it("ranks an individual search by the cash for the full listing", function()
+    it("leaves unsupported multi-item gear out of the panel and chat even when affordable", function()
+        cash = 101
         addon.scan.show = false
         addon.lastKey = key
         rows = { auction(wolf, 4, 101), auction(bear, 1, 41) }
         local offers = addon.results("vendor").items
+        expect(#offers).toBe(1)
         expect(offers[1].link).toBe(bear)
-        expect(offers[2].link).toBe(wolf)
-        cash = 101
-        expect(addon.results("vendor").items[1].link).toBe(wolf)
+        run("", bear .. " x1")
+    end)
+
+    it("ranks an individual gear search by the cash available", function()
+        cash = 24
+        addon.scan.show = false
+        addon.lastKey = key
+        rows = { auction(wolf, 1, 31), auction(bear, 1, 41) }
+        run("", "No vendor offer fits your cash.")
+        cash = 31
+        run("", wolf .. " x1")
     end)
 end)

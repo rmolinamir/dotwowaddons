@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { scanMarket } from "./fixtures.ts";
+import { openPanel, scanMarket } from "./fixtures.ts";
 
 describe("material prices", () => {
   it("previews a rounded-up share without requesting a purchase", async () => {
@@ -37,6 +37,39 @@ describe("material prices", () => {
 
     expect(filtered).toContain("Linen Cloth");
     expect(filtered).not.toContain("Wool Cloth");
+  });
+});
+
+describe("stopping a first scan", () => {
+  it("keeps checked stock and discards unrelated rows", async () => {
+    const panel = await openPanel();
+
+    await panel.holdFirstBatch();
+    await panel.click("materials");
+    await panel.click("scan");
+
+    await expect.poll(panel.read, { timeout: 30_000 }).toContain("Read 250 / 251");
+
+    expect(await panel.read()).toContain("Wool Cloth");
+
+    await panel.click("oneDay");
+    await panel.click("action");
+    await panel.click("confirm");
+    await panel.click("scan");
+
+    const stopped = await panel.read();
+
+    expect(stopped).toContain("Check again");
+    expect(stopped).not.toContain("Wool Cloth");
+
+    await panel.click("checkAgain");
+
+    const stock = await panel.read();
+
+    expect(stock).toContain("Checked stock");
+    expect(stock).toMatch(/12 at 25.*20 at 31/);
+    expect(stock).not.toContain("Wool Cloth");
+    expect(stock).not.toContain("Confirm Buy");
   });
 });
 

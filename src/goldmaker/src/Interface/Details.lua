@@ -97,7 +97,7 @@ function addon.buildDetails(detail, rail)
         title:SetText(selected and selected.link or empty)
         evidence:SetText("")
         note:SetText("")
-        if suffix and not selected and addon.scan.show then
+        if suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
             if state.suffixQuery ~= "" and not state.compareID then
                 title:SetText("No matches. Clear Find or try All rolls.")
             elseif not state:showAll() then

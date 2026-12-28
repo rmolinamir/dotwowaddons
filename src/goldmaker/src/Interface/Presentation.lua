@@ -45,11 +45,7 @@ local function resultOrder(mode, byDemand)
     end
 end
 
-local function completedRows(scan, mode, order)
-    if mode == "suffix" then
-        return scan:suffixRows(order)
-    end
-    local items = scan.data[mode] or {}
+local function rankedRows(items, mode, order)
     if mode ~= "vendor" then
         return items
     end
@@ -61,6 +57,14 @@ local function completedRows(scan, mode, order)
     end
     table.sort(ranked, order)
     return ranked
+end
+
+function addon.resultsLabel()
+    local scan = addon.scan
+    if not scan.preview and scan.stock then
+        return "Checked stock"
+    end
+    return "Scan results"
 end
 
 function addon.results(mode, byDemand)
@@ -76,12 +80,17 @@ function addon.results(mode, byDemand)
             live = true,
         }
     end
-    if scan and scan.show and scan.data then
+    if scan and scan.show and (scan.data or scan.stock) then
+        local data = scan.data or scan.stock
+        if scan.stock and not data[mode] then
+            return nil, "Only checked stock remains. Run Full Scan for gear."
+        end
+        local items = mode == "suffix" and scan:suffixRows(order) or rankedRows(data[mode] or {}, mode, order)
         return {
-            items = completedRows(scan, mode, order),
-            count = scan.data.count,
-            missing = scan.data.missing,
-            comparisons = scan.data.comparisons,
+            items = items,
+            count = scan.stock and #data.materials or data.count,
+            missing = data.missing or 0,
+            comparisons = data.comparisons,
         }
     end
     if mode == "materials" or mode == "dip" or mode == "destroy" then
