@@ -203,7 +203,8 @@ function addon.newScanner(provider, changed, commodityProvider)
             scan.stock = { materials = {}, vendor = {}, dip = {}, prices = {} }
         end
         addon.replaceCommodity(scan.data or scan.stock, item, offers)
-        if scan.latest and scan.latest.house == addon.house then
+        -- The last completed snapshot can belong to an earlier visit to this house.
+        if scan.data and scan.latest and scan.latest.house == addon.house then
             scan.latest.asks[tostring(item.commodity)] = offers.materials and offers.materials.cost
         end
     end

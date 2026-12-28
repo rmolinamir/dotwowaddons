@@ -125,6 +125,42 @@ local function completeFirstScan()
     old = scan.data.materials[1]
 end
 
+describe("comparing markets across auction house visits", function()
+    it("keeps a later item check out of a prior visit's completed scan", function()
+        addon.house = "Neutral"
+        completeFirstScan()
+        scan:close()
+        clock = clock + 901
+        addon.house = "Horde"
+        startScan(0)
+        expect(scan.latest.asks["2835"]).toBeNil()
+        scan:close()
+
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:stop()
+        scan:check(scan.lastCommodity)
+        update()
+
+        expectQueues(4)
+        expect(scan.latest.asks["2835"]).toBeNil()
+        expect(addon.marketComparison(link)).toBeNil()
+    end)
+
+    it("leaves a previous ask intact when a purchase clears the new list", function()
+        completeFirstScan()
+        scan:close()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        scan:stop()
+
+        expectQueues(nil)
+        expect(scan.latest.asks["2835"]).toBe(5)
+    end)
+end)
+
 describe("stopping the first scan with a material purchase", function()
     beforeEach(function()
         startScan(251)
