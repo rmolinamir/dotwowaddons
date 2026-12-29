@@ -142,6 +142,18 @@ it("rechecks ownership, price and suffix while keeping the queue on timeout", fu
     run("status", "timed out")
 end)
 
+it("retains the previous snapshot when replication arrives at the deadline before a tick", function()
+    local scan, data, _, advance = scanMarket()
+    advance(900)
+    run("scan", "Waiting")
+    advance(120)
+    frame:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+    run("status", "No response")
+    expect(scan.busy).toBeFalsy()
+    expect(scan.preview).toBeNil()
+    expect(scan.data).toBe(data)
+end)
+
 it("preserves the prior scan on stop or timeout and clears it on close", function()
     local scan, data, _, advance = scanMarket()
     advance(900)
