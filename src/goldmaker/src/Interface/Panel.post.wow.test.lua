@@ -116,7 +116,7 @@ describe("posting during a full scan", function()
 end)
 
 describe("checking a stack from Post", function()
-    local stack, checks, stock
+    local stack, checks, stock, deferred
     beforeEach(function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         ui.click("goldmaker")
@@ -138,7 +138,7 @@ describe("checking a stack from Post", function()
             { price = 25, units = 12 },
             { price = 31, units = 20 },
         }
-        checks = 0
+        checks, deferred = 0, false
         addon.commoditySearch = function(id)
             return {
                 ready = function()
@@ -146,7 +146,9 @@ describe("checking a stack from Post", function()
                 end,
                 request = function()
                     checks = checks + 1
-                    addon.scan:commodityResults(id)
+                    if not deferred then
+                        addon.scan:commodityResults(id)
+                    end
                 end,
                 count = function()
                     return #stock
@@ -205,5 +207,125 @@ describe("checking a stack from Post", function()
         run("check bags 1", "Select a material stack")
         run("check bags 2", "No bag item")
         expect(checks).toBe(0)
+    end)
+
+    describe("editing the second stack while checking stock", function()
+        local post, copper, cash
+
+        beforeEach(function()
+            addon.opportunities = addon.newOpportunities({
+                reference = function()
+                    return { price = 32 }
+                end,
+            })
+            cash = 1000
+            addon.connectTrading({
+                clock = GetServerTime,
+                cash = function()
+                    return cash
+                end,
+                deposit = function()
+                    return 2
+                end,
+            })
+            local stone = {
+                link = "|Hitem:2835|h[Rough Stone]|h",
+                guid = "stone",
+                key = "stone",
+                commodity = 2835,
+                quantity = 1,
+            }
+            addon.trading.bags = function()
+                return { stone, stack }
+            end
+            post = ui.find("Buy")
+            ui.click("Post")
+            local row = ui.find(stack.link).parent
+            row.scripts.OnClick(row)
+            copper = ui.find("32")
+            copper:SetText("38")
+            copper.scripts.OnTextChanged(copper, true)
+            deferred = true
+            ui.click("Check")
+        end)
+
+        local function receiveStock()
+            frame:OnEvent("COMMODITY_SEARCH_RESULTS_UPDATED", stack.commodity)
+        end
+
+        local function queueOwnedUpdate()
+            Enum = { AuctionStatus = { Sold = 1 } }
+            function C_AuctionHouse.GetOwnedAuctions()
+                return {}
+            end
+            frame:OnEvent("OWNED_AUCTIONS_UPDATED")
+            local panel = ui.find("Refresh").parent
+            return function()
+                panel.scripts.OnUpdate(panel)
+            end
+        end
+
+        local function reviewLinen(price)
+            expect(copper:GetText()).toBe(tostring(price))
+            post.scripts.OnClick(post)
+            local review = addon.trading.review
+            expect(review.item.guid).toBe("linen")
+            expect(review.price).toBe(price)
+            return review
+        end
+
+        it("keeps the edit when owned auctions repaint before the stock reply", function()
+            local repaint = queueOwnedUpdate()
+            repaint()
+            receiveStock()
+            reviewLinen(38)
+        end)
+
+        it("keeps the edit when owned auctions repaint after the stock reply", function()
+            local repaint = queueOwnedUpdate()
+            receiveStock()
+            repaint()
+            reviewLinen(38)
+        end)
+
+        it("changes duration without changing the stack or typed price", function()
+            ui.click("List for 24h")
+            receiveStock()
+            expect(reviewLinen(38).duration).toBe(1)
+        end)
+
+        it("applies an explicit undercut to the selected stack", function()
+            receiveStock()
+            ui.click("Match low")
+            reviewLinen(24)
+        end)
+
+        it("returns from review to the same stack and price", function()
+            receiveStock()
+            reviewLinen(38)
+            ui.click("Back")
+            reviewLinen(38)
+        end)
+
+        it("shows the canceled review immediately after a successful check", function()
+            receiveStock()
+            reviewLinen(38)
+            ui.click("Back")
+            expect(ui.find("Review canceled."):IsVisible()).toBeTruthy()
+        end)
+
+        it("shows a failed deposit check instead of the previous stock message", function()
+            receiveStock()
+            cash = 1
+            post.scripts.OnClick(post)
+            expect(ui.find("Insufficient funds."):IsVisible()).toBeTruthy()
+            expect(addon.trading.review).toBeNil()
+        end)
+
+        it("discards the edit if the same stack changes quantity", function()
+            stack.quantity = 4
+            receiveStock()
+            reviewLinen(25)
+        end)
     end)
 end)

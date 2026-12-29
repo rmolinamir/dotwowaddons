@@ -307,8 +307,7 @@ local function build(parent)
         state.pinned = true
         if mode == "post" then
             if state:postChanged(item) then
-                trade.message = "Market changed. Review and click Post again."
-                return f:Refresh(mode, true)
+                return trade:fail("Market changed. Review and click Post again.")
             end
             return trade:post(item, state.duration, postControls:price())
         end
@@ -418,8 +417,8 @@ local function build(parent)
         end
         f:ScanStatus()
     end)
-    postControls = addon.postControls(rail, state, function(mode)
-        f:Refresh(mode)
+    postControls = addon.postControls(rail, state, function()
+        f:Refresh("post", true)
     end)
     window = W.button(rail, 10, 119, 144, "History 1h", function()
         state.window = state.window == 1 and 24 or 1
@@ -472,13 +471,15 @@ local function build(parent)
     end)
     function f:TradeChanged()
         local trade = addon.trading
+        -- A new trade message supersedes the short-lived Check notice.
+        addon.scan.feedback = nil
         self.dialog:showReview(trade.review)
         if not trade.review and not trade.pending then
             if budgetChanged then
                 return self:Refresh(nil, true)
             end
             if state.mode == "post" or state.mode == "cancel" then
-                return self:Refresh()
+                return self:Refresh(nil, state.mode == "post")
             end
             -- A review can stay open across a sale or expiry.
             if suffixHistoryChanged() then
@@ -600,7 +601,8 @@ function addon.invalidatePanel(keepSelection)
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
             if not self.editor:IsShown() and not self.dialog:IsShown() then
-                self:Refresh(nil, state.mode == "suffix" and (keepSelection or historyChanged))
+                local keepSuffix = state.mode == "suffix" and (keepSelection or historyChanged)
+                self:Refresh(nil, state.mode == "post" or keepSuffix)
             end
         end)
     end
