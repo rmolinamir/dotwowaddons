@@ -43,6 +43,8 @@ end)
 
 Use `beforeEach` above the cases that need fresh data. Prefer specific checks such as `toBe`, `toContain` and `toBeNil`. Use `.not_` to negate a matcher because Lua reserves `not`. Keep each case independent. For a sequence of events that belongs together, keep all steps in one case. Cover missing data, boundary values and failure paths. Keep fake APIs out of runtime files.
 
+For UI cases, load the [shared widget stubs](packages/test-kit/src/widgets.lua) in the suite’s Lua environment. Create fresh widgets in `beforeEach`. Keep related stories in focused files such as [Panel.post.wow.test.lua](src/goldmaker/src/Interface/Panel.post.wow.test.lua). `SUITE=Panel` runs all the panel files. `SUITE=Panel.post` selects one. Use UIForever for rendering and hit testing.
+
 ### Browser stories
 
 Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 26 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.

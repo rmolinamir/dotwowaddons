@@ -104,7 +104,7 @@ function W.itemButton(parent, selectItem)
             GameTooltip:AddLine(line)
         end
         if self.mode == "suffix" then
-            for _, line in ipairs(addon.suffixLines(item, W.money)) do
+            for _, line in ipairs(addon.suffixLines(item, W.money, self.guideContext)) do
                 GameTooltip:AddLine(line)
             end
         end
@@ -119,7 +119,8 @@ function W.itemButton(parent, selectItem)
     end
     button:SetScript("OnLeave", hideTooltip)
     button:SetScript("OnHide", hideTooltip)
-    function button:ShowItem(item, mode)
+    function button:ShowItem(item, mode, guideContext)
+        self.guideContext = guideContext
         -- Scrolling or a new scan can replace an item while the cursor is still.
         if self.item ~= item or self.mode ~= mode then
             hideTooltip(self)

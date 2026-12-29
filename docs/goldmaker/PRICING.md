@@ -65,6 +65,14 @@ Multiply its sibling median by the ratio and round down to copper. This measures
 A scanned listing is never a completed sale. No comparison can establish how popular a suffix is.
 The [worked example](README.md#why-this-tunic-appeared) uses sample prices. See [ADR 0007](../adr/0007-live-deals.md) for the separation between live results and saved observations.
 
+## Gear guide
+
+The [gear guide](GEAR-DEMAND.md) uses the same target, margin and sale sample as Suffix.
+It adds a buyer, competing spell options and a suggested action. None changes the copper amounts.
+For example, a 3g Shadow Wrath target remains 3g when a Magic wand appears for 1g 50s.
+The guide warns that a buyer can choose the cheaper wand. An identical competing Shadow Wrath wand at 1g 50s instead caps the target there.
+Only complete search results can support **Strong**. A timed-out check cannot supply a new quote or establish that a listing disappeared.
+
 ## Group premiums and listing suggestions
 
 When possible, save the localized suffix and gear type with each sale. Count these sales even if TSM is absent.
@@ -121,11 +129,36 @@ The percentage shortcut uses ceil(units at the low × 33 / 100), capped by cash,
 For 20 units at 25c, the shortcut selects seven. You would spend 1s 75c and leave 13 at the low if no other orders intervened.
 A manual quantity can exceed the wallet or supply. Correct it before requesting a quote.
 
+### What is left after an order
+
+Remove the proposed quantity from the cheapest level for this calculation only.
+If units remain there, a seller who matches the market still competes at the purchase price.
+If the order clears that level, use the next observed price. Leave the gain unknown if there is no other ask.
+For a faction auction house, let **spent** be the purchase total in copper and **ask** the remaining unit price.
+
+- Gain if the whole batch sells at that price = `floor(95 × ask × quantity / 100) − spent`.
+- First profitable unit price = `ceil(100 × (spent + 1) / (95 × quantity))`. The extra copper distinguishes profit from breaking even.
+- Count remaining units strictly below that price. Show **at least** if the scan is incomplete or an omitted fourth price could also fall below it.
+
+The calculation rounds once for the batch. It assumes every unit sells and excludes future lost deposits.
+At a neutral auction house, show the remaining price and leave fees and profit unknown.
+A live scan can still add cheaper units. **Provisional** stays visible while prices are missing or the item check is incomplete.
+An incomplete check takes precedence over older results for that material, even if an older full scan finishes later.
+A new complete check or fresh complete scan can replace those prices.
+
+### When to replace stock
+
 A stock check reads the complete response for one item ID. Skip units owned by this player.
 When account ownership is mixed and the available quantity cannot be determined, keep supply unverified.
 After a purchase, invalidate all three queues for the item. A later row from an older scan cannot restore purchased supply.
 If a check spans multiple frames, verify that the result is still complete. Reject changes to the number of price levels or the reported total units when available.
 Stopping a first scan discards provisional offers. Separate item checks remain available for this visit. They cannot populate the missing full scan or establish daily lows.
+If a live update replaces a row before the panel redraws, the first click refreshes the selection. Review the quantity again.
+A complete check can cap the Post suggestion during this visit. A later observation or removal replaces that price.
+In **Post**, the previous competing ask is the reference for a price change. The amount paid is the cost basis.
+Count all available competing units below the stack’s minimum profitable price. The player already owns the stack, so subtract no units from this count.
+If the cost or cut is unknown, show the low and its quantity without a profitable threshold. A purchase invalidates supply. Only a complete empty response can show that no competing stock was seen.
+If a quote arrives after the player stops a scan, the review uses the server total. It omits comparisons from discarded rows even if an older snapshot shows the same purchase price.
 A fresh quote lets you review an order. Only **Confirm Buy** can submit it.
 
 The optional TSM adapter asks for `100 * dbregionsoldperday` and divides by 100 to retain two decimal places. [TSM defines this as units sold per auction house per day across a region](https://support.tradeskillmaster.com/custom-strings/which-value-sources-can-i-use-and-what-do-they-mean). This differs from the fraction of posted auctions that sell. Neither regional figure affects the one-day quantity. The price comparison uses 95% of DBMarket rounded down in copper. Neutral auction houses omit that comparison.

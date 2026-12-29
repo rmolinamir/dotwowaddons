@@ -15,6 +15,9 @@ Start with the decision the evidence supports. Identify the exact linked variant
 - If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
 
 For a new player, start in **Suffix** with **Min sales** at **0**. TSM is optional.
+For gear, use **Gear guide** or `/goldmaker guide`. Identify the exact roll, level, slot, buyer and whether it is a BiS pick, alternative or stat fit.
+Separate the build recommendation from local sales. A percentage beside **Magic** compares the spell bonus only. It gives no sale probability or price.
+Explain **Watch** or **Pass** before recommending a live check. For a scan, `/goldmaker check guide 1` checks the first unfiltered guide position. Confirm the returned link.
 Use **Compare** to see the other rolls. Use **All rolls** and **Find** to investigate a nonmatch.
 The player can resell the same variant. A cheaper roll cannot turn into a premium one.
 Read **Based on**. Peer asks, the next copy and daily lows are listing evidence. Group sales may include the exact sales.
@@ -26,8 +29,11 @@ To discover deals, have the player open the auction house and select **Goldmaker
 
 For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.
 
+Use `/goldmaker materials` with an optional name or ID to compare quantities at each price. Sold 7d counts tracked units for this character and market. Both **Use 1 day** and **33%** stop at the lowest price and current cash. Use `/goldmaker check materials 1` for unfiltered scan position 1. After a purchase, use **Check again** or `/goldmaker check again`, then `/goldmaker status`. After a merchant trip, **Check again** can find the last Vendor material for this character and market until a reload. Recheck the new merchant gain. Do not subtract a purchase from an older scan to estimate current supply. Check inventory and leave enough for deposits. Never substitute regional volume for personal sales.
 
-Use `/goldmaker materials` with an optional name or ID to compare quantities at each price. Sold 7d counts tracked units for this character and market. Both **Use 1 day** and **33%** stop at the lowest price and current cash. Use `/goldmaker check materials 1` for unfiltered scan position 1. After a purchase, use **Check again** or `/goldmaker check again`, then `/goldmaker status`. Do not subtract a purchase from an older scan to estimate current supply. Check inventory and leave enough for deposits. Never substitute regional volume for personal sales.
+Use `/goldmaker resale 2589 4` to preview four Linen Cloth from the current results. Substitute the item ID and quantity. Compare **If sold there** for the whole order with the TSM estimate per unit. Buying four of 20 at 25c leaves 16 at 25c. Matching them loses 5c after the faction cut. A profitable ask of 27c still needs buyers. For a provisional price, request **Check** and read the new quantity before **Buy**.
+
+After collecting a material from mail, use **Post → Check** or `/goldmaker check bags 1` for row 1 of `/goldmaker bags`. Read the updated bag list. Every competing unit still counts because the player already holds the stack. Retry an unverified check. Unknown supply does not mean empty.
 
 For a relist, read **Paid** as the entire purchase cost and **Suggested each** as a unit price. Compare **Gain if sold** with the merchant exit. The minimum profitable price is a floor, never evidence of demand. Old losses count once. Leave a missing cost or fee unknown. In the review, compare the cash left after purchase with the last observed deposit. The actual deposit appears in Post.
 

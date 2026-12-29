@@ -7,16 +7,17 @@ Feed.__index = Feed
 local pricesPerFrame = 96
 
 function addon.newScanFeed(api, now, house)
+    local prices = {}
     return setmetatable({
         api = api,
         start = now,
         house = house,
-        comparisons = addon.newComparisons(),
+        comparisons = addon.newComparisons(prices),
         lowest = {},
         levels = {},
         keys = {},
         base = {},
-        prices = {},
+        prices = prices,
         cache = {},
         valued = {},
         rankings = {
@@ -33,6 +34,7 @@ function addon.newScanFeed(api, now, house)
         dirty = {},
         excluded = {},
         checkedCommodities = {},
+        checkedGear = {},
         index = 0,
         missing = 0,
         priced = 0,
@@ -62,16 +64,65 @@ function addon.commodityOffers(db, row, levels, cache)
     local prices = addon.opportunities.prices
     local key = tostring(row.commodity)
     row.available = levels[1].units
+    local dip = addon.watchOffer("dip", db.house, prices.reference(key, cache), row)
+    if dip then
+        dip.levels = levels
+    end
     return {
         materials = prices.material(db, row, levels, cache),
         vendor = vendorOffer(row, key),
-        dip = addon.watchOffer("dip", db.house, prices.reference(key, cache), row),
+        dip = dip,
     }
 end
 
 function Feed:vendorPrice(index, row)
     local listing = "listing:" .. index
     self.rankings.vendor:put(listing, vendorOffer(row, listing))
+end
+
+-- Each vendor row represents a separate listing. Keep only as many copies
+-- as the latest complete item search found at each price.
+function addon.confirmGearStock(data, key, stock)
+    data.counts[key], data.prices[key] = stock.count, stock.low
+    data.comparisons:observeSiblings(key, stock.siblings)
+    local suffix = data.rankings and data.rankings.suffix.items or data.suffix
+    for _, item in pairs(suffix) do
+        local magic = item.gear and item.gear.magic
+        if magic and (magic.key == key or stock.siblings[magic.key]) then
+            item.magicAsk = data.comparisons:alternativeAsk(magic.key)
+        end
+    end
+    local remaining = {}
+    for price, count in pairs(stock.prices) do
+        remaining[price] = count
+    end
+    local function keep(item)
+        if addon.tradeKey(item.link) ~= key then
+            return true
+        end
+        if (remaining[item.cost] or 0) > 0 then
+            remaining[item.cost] = remaining[item.cost] - 1
+            return true
+        end
+        item.purchased = true
+        return false
+    end
+    if data.rankings then
+        data.checkedGear[key] = remaining
+        data.asks[key] = stock.low
+        local vendor = data.rankings.vendor
+        for id, item in pairs(vendor.items) do
+            if not keep(item) then
+                vendor:put(id, nil)
+            end
+        end
+    else
+        for i = #data.vendor, 1, -1 do
+            if not keep(data.vendor[i]) then
+                table.remove(data.vendor, i)
+            end
+        end
+    end
 end
 
 function Feed:collect(index, retrying)
@@ -91,6 +142,15 @@ function Feed:collect(index, retrying)
     local variant, id = addon.variant(link)
     local key = variant or link:match("item:(%d+)")
     if not key or self.checkedCommodities[key] or (self.excluded[key] and self.excluded[key][cost]) then
+        return
+    end
+    local remaining = self.checkedGear[key]
+    if remaining then
+        -- Read late merchant values without reviving obsolete auction prices.
+        if row.vendor and (remaining[cost] or 0) > 0 then
+            self:vendorPrice(index, row)
+            remaining[cost] = remaining[cost] - 1
+        end
         return
     end
     if retrying and self.partial[index] then
@@ -242,7 +302,7 @@ function Feed:complete()
     local db = addon.market()
     local suffixes = self:rows("suffix")
     for _, item in ipairs(suffixes) do
-        addon.recordAsk(db, item.key, item.link, item.cost)
+        addon.recordAsk(db, item.key, item.link, self.prices[item.key] or item.cost)
     end
     return {
         materials = self:rows("materials"),
@@ -253,6 +313,8 @@ function Feed:complete()
         suffixOrder = self.rankings.suffix.before,
         valuationDay = self.valuationDay or db.day,
         prices = self.prices,
+        checkedCommodities = self.checkedCommodities,
+        unverifiedCommodities = self.unverifiedCommodities,
         comparisons = self.comparisons,
         counts = self.counts,
         count = self.count,

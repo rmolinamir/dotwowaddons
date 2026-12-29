@@ -75,8 +75,54 @@ describe("live evidence that a scanned offer is gone", function()
         search.api.complete = function()
             return false
         end
-        local _, _, gone = addon.findBuyout(search, key, 100)
+        local _, _, gone, stock = addon.findBuyout(search, key, 100)
         expect(gone).toBeFalsy()
+        expect(stock).toBeNil()
+    end)
+
+    it("only reports verified competing rolls for the same base item", function()
+        local sibling = wolf:gsub("12721", "12722")
+        local unrelated = sibling:gsub("123", "456")
+        local function listing(id, link, price, owned)
+            return {
+                itemLink = link,
+                quantity = 1,
+                buyoutAmount = price,
+                auctionID = id,
+                containsOwnerItem = false,
+                containsAccountItem = owned,
+            }
+        end
+        rows = {
+            listing(1, sibling, 500, false),
+            listing(2, sibling, 400, false),
+            listing(3, sibling, 100, true),
+            listing(4, sibling, 150, nil),
+            listing(5, unrelated, 50, false),
+        }
+        local _, _, gone, stock = addon.findBuyout(search, key, 100)
+        expect(gone).toBeTruthy()
+        expect(stock.siblings[addon.variant(sibling)]).toBe(400)
+        expect(stock.siblings[addon.variant(unrelated)]).toBeNil()
+        expect(stock.count).toBe(0)
+    end)
+
+    it("counts only the requested roll in a complete response, including equal copies", function()
+        local other = wolf:gsub("12721", "12722")
+        rows = {
+            { itemLink = wolf, quantity = 1, buyoutAmount = 500 },
+            { itemLink = wolf, quantity = 1, buyoutAmount = 400 },
+            { itemLink = wolf, quantity = 1, buyoutAmount = 400 },
+            { itemLink = other, quantity = 1, buyoutAmount = 250 },
+            { itemLink = wolf, quantity = 1, buyoutAmount = 200, containsOwnerItem = true },
+        }
+        local _, _, gone, stock = addon.findBuyout(search, key, 100)
+        expect(gone).toBeTruthy()
+        expect(stock.count).toBe(3)
+        expect(stock.low).toBe(400)
+        expect(stock.nextAsk).toBe(400)
+        expect(stock.prices[400]).toBe(2)
+        expect(stock.prices[500]).toBe(1)
     end)
 
     it("keeps the original key for a fresh query after failure", function()

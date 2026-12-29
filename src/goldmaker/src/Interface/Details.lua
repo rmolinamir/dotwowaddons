@@ -31,12 +31,24 @@ function addon.buildDetails(detail, rail)
     local summary = W.text(detail, 12, 37, 590, "GameFontHighlight")
     local evidence = W.text(detail, 12, 60, 590)
     local note = W.text(detail, 12, 82, 590)
+    local buyer = W.text(detail, 12, 87, 590, "GameFontNormalSmall")
+    local guidance = W.text(rail, 10, 248, 144, "GameFontNormalSmall")
+    local alternative = W.text(rail, 10, 305, 144)
+    guidance:SetWordWrap(true)
+    alternative:SetWordWrap(true)
+    local order = W.text(detail, 12, 77, 590)
+    order:SetWordWrap(true)
     local action = W.text(rail, 10, 12, 144, "GameFontNormal")
     local help = W.text(rail, 10, 42, 144)
     help:SetWordWrap(true)
     local footer = W.text(rail, 10, 248, 144)
     footer:SetWordWrap(true)
-    return function(state)
+    local function showOrder(item, quantity)
+        local terms = addon.materialTerms(item, quantity, W.money, W.gain, "      ")
+        order:SetText(terms or "Choose a quantity at the lowest price. Check stock if the price changed.")
+    end
+
+    local function show(state)
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
         local watch = state.mode == "dip" or state.mode == "destroy"
@@ -50,6 +62,8 @@ function addon.buildDetails(detail, rail)
         )
         action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
         footer:SetShown(not suffix and not vendor)
+        footer:ClearAllPoints()
+        footer:SetPoint("TOPLEFT", rail, "TOPLEFT", 10, state.mode == "dip" and -214 or -248)
         footer:SetText(
             suffix and ""
                 or sales and "Undo removes only the latest manual entry."
@@ -73,7 +87,29 @@ function addon.buildDetails(detail, rail)
             footer:SetText("Estimates only. Prices can change.")
         end
         local selected = state.selected
-        heading:ShowItem(selected, state.mode)
+        local guide = state:inGuide()
+        local gear = suffix and selected and selected.gear or nil
+        buyer:SetShown(gear ~= nil)
+        guidance:SetShown(guide)
+        alternative:SetShown(guide)
+        summary:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -31 or -37)
+        evidence:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -51 or -60)
+        note:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -69 or -82)
+        if gear then
+            local advice = addon.gearAdvice(selected, state.guideContext, W.money)
+            buyer:SetText(("%s   •   %s"):format(advice.label, advice.buyers))
+            guidance:SetText(advice.reason)
+            if advice.alternative then
+                alternative:SetText(advice.alternative.ask .. "\n" .. advice.alternative.summary)
+            else
+                local deposit = selected.lastDeposit and W.money(selected.lastDeposit) or "unknown"
+                alternative:SetText(("Last 24h deposit\n%s"):format(deposit))
+            end
+        else
+            guidance:SetText("")
+            alternative:SetText("")
+        end
+        heading:ShowItem(selected, state.mode, state.guideContext)
         local selectedLink = selected and selected.link
         local canBrowse = selectedLink
             and selectedLink:find("item:", 1, true)
@@ -88,7 +124,15 @@ function addon.buildDetails(detail, rail)
                 or watch and "No deals with available TSM estimates."
                 or "No suffix variants loaded."
             )
-        if not selected and not sales and not addon.scan.show and state.message == addon.errors.no_search then
+        if not selected and vendor and not addon.scan:hasResults() and addon.lastMaterial() then
+            empty = "Check your last Vendor purchase"
+            summary:SetText("Click Check again for current stock and the new merchant gain.")
+        elseif
+            not selected
+            and not sales
+            and not addon.scan.show
+            and state.message == addon.errors.no_search
+        then
             empty = "Click Full Scan to find gear across auctions."
             summary:SetText("Or open an individual gear search in the auction house.")
         else
@@ -97,7 +141,11 @@ function addon.buildDetails(detail, rail)
         title:SetText(selected and selected.link or empty)
         evidence:SetText("")
         note:SetText("")
-        if suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
+        order:SetText("")
+        if guide and not selected and #(state.source or {}) > 0 then
+            title:SetText("No guide matches. Try Exit guide.")
+            summary:SetText("Clear Find or check other rolls. The guide covers selected builds only.")
+        elseif suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
             if state.suffixQuery ~= "" and not state.compareID then
                 title:SetText("No matches. Clear Find or try All rolls.")
             elseif not state:showAll() then
@@ -110,7 +158,7 @@ function addon.buildDetails(detail, rail)
         end
         if state.mode == "materials" then
             action:SetText("Materials")
-            help:SetText("At low shows units at the first price.")
+            help:SetText("At low shows units at the first price. Buy only quotes that price.")
             footer:SetText("")
             if not selected then
                 title:SetText(state.message or "No matching materials.")
@@ -123,11 +171,8 @@ function addon.buildDetails(detail, rail)
                     .. (selected.soldUnits or "—")
                     .. " units     TSM region per AH/day: "
                     .. regional
-            )
-            note:SetText(
-                "TSM after 5% cut: "
+                    .. "     TSM net each "
                     .. W.money(selected.net)
-                    .. " per unit. Buy only quotes the lowest price."
             )
             return
         end
@@ -205,10 +250,20 @@ function addon.buildDetails(detail, rail)
                                     and "A cheaper copy limits resale. Estimate assumes a sale after the 5% cut."
                                 or "TSM prices the base item. Check the exact roll before spending."
                         )
-                    else
-                        evidence:SetText(
-                            (state.mode == "dip" and "TSM DBMarket" or "TSM Destroy") .. rateLabel
+                    elseif selected.commodity then
+                        summary:SetText(
+                            "Buy "
+                                .. W.money(selected.cost)
+                                .. "     TSM DBMarket "
+                                .. W.money(selected.value)
+                                .. "     Gain at TSM price "
+                                .. W.gain(selected.margin)
+                                .. " each"
+                                .. rateLabel
                         )
+                        evidence:SetText(addon.levelText(selected, W.money, "     /     "))
+                    else
+                        evidence:SetText("TSM Destroy" .. rateLabel)
                         note:SetText("Base item estimate. Confirm the current price before spending.")
                     end
                 elseif suffix then
@@ -225,7 +280,7 @@ function addon.buildDetails(detail, rail)
                     )
                     local others = selected.peers or 0
                     local comparison = others > 0
-                            and ("    Median of %d other rolls  "):format(others) .. W.money(
+                            and ("    Median of %d other roll%s  "):format(others, others == 1 and "" or "s") .. W.money(
                                 selected.peerPrice
                             )
                         or ""
@@ -261,7 +316,7 @@ function addon.buildDetails(detail, rail)
                 evidence:SetText(evidence:GetText() .. "    Listed: " .. listed)
             end
         end
-        if selected and selected.commodity and not post then
+        if selected and selected.commodity and vendor then
             note:SetText(
                 "Per unit   •   "
                     .. selected.available
@@ -291,4 +346,5 @@ function addon.buildDetails(detail, rail)
             end
         end
     end
+    return show, showOrder
 end

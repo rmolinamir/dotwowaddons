@@ -17,7 +17,7 @@ local function build(parent)
     local rail = W.box(f, 8, 44, 164, 442)
     local detail = W.box(f, 178, 44, 614, 109)
     local list = W.box(f, 178, 159, 614, 280)
-    local details = addon.buildDetails(detail, rail)
+    local details, showResale = addon.buildDetails(detail, rail)
     local status = W.text(f, 184, 448, 275)
     local page = W.text(list, 314, 252, 154)
     local rows, tabs = nil, {}
@@ -55,7 +55,7 @@ local function build(parent)
     local quantity, quantityLabel, shareButton, maxAffordable
     local orderPreview = W.text(rail, 10, 247, 144)
     orderPreview:SetWordWrap(true)
-    local rollToggle, compare, findRoll, findLabel, order, rateKey
+    local rollToggle, compare, findRoll, findLabel, order, rateKey, guideToggle
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
     local editor
@@ -63,7 +63,7 @@ local function build(parent)
     local lastPurchase = W.text(rail, 10, 299, 144, "GameFontHighlightSmall")
     local recheck = W.button(rail, 10, 316, 144, "Check again", function()
         addon.trading.message = nil
-        local last = addon.scan.lastCommodity
+        local last = addon.lastMaterial()
         state.recheck = last and last.commodity
         addon.scan:check(last)
     end)
@@ -81,11 +81,12 @@ local function build(parent)
             count = tonumber(quantity:GetText()) or 0
         end
         local chosen = state.selected
-        local showOrder = chosen
-            and chosen.commodity
-            and (state.mode == "materials" or state.mode == "vendor")
+        local showOrder = chosen and chosen.commodity and state:showsCommodities()
         orderPreview:SetShown(showOrder or false)
         if showOrder then
+            if state.mode ~= "vendor" then
+                showResale(chosen, count)
+            end
             orderPreview:SetText(
                 addon.orderText(chosen, count, cash, W.money, state.mode == "vendor" and W.gain)
             )
@@ -119,13 +120,17 @@ local function build(parent)
         local commodity = offers and state.selected and state.selected.commodity
         quantityLabel:SetShown(commodity ~= nil and commodity ~= false)
         quantity:SetShown(commodity ~= nil and commodity ~= false)
-        local last = scan.show and scan.lastCommodity
+        local last = (scan.show or not scan:hasResults()) and addon.lastMaterial()
         local canRecheck = last and state:showsCommodities()
         lastPurchase:SetShown(canRecheck or false)
         lastPurchase:SetText(last and last.link or "")
         recheck:SetShown(canRecheck or false)
         recheck:SetEnabled(not trade.pending and not blocked)
-        check:SetShown(offers)
+        local bagMaterial = state.mode == "post" and chosen ~= nil and chosen.commodity ~= nil
+        if state.mode == "post" then
+            postControls:showStock(chosen)
+        end
+        check:SetShown(offers or bagMaterial)
         check:SetEnabled(not trade.pending and not blocked and state.selected ~= nil)
         local feedback = scan.feedback
         local different = scan.checked and not addon.sameOffer(scan.checked, state.selected)
@@ -138,12 +143,14 @@ local function build(parent)
                     or not different and recent
                     or trade.message
                     or scan.message
+                    or canRecheck and "Stock unknown. Check again for a fresh price."
+                    or bagMaterial and "Review your price before posting."
                     or "Full Scan finds gear across auctions."
             )
         end
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
-    local function render()
+    local function render(keepPrice)
         local materials = state.mode == "materials"
         local post = state.mode == "post"
         local cancel = state.mode == "cancel"
@@ -156,20 +163,28 @@ local function build(parent)
             tab:SetEnabled(mode ~= state.mode)
         end
         filters:SetShown(suffix)
+        local guide = state:inGuide()
+        guideToggle:SetShown(suffix and not state.compareID)
+        guideToggle:SetText(guide and "Exit guide" or "Gear guide")
         findRoll:SetShown(suffix and not state.compareID)
         findLabel:SetShown(suffix and not state.compareID)
         rollToggle:SetShown(
-            suffix and addon.scan.show == true and addon.scan:hasMarket() and not state.compareID
+            suffix
+                and not guide
+                and addon.scan.show == true
+                and addon.scan:hasMarket()
+                and not state.compareID
         )
         rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
         order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
-        rateKey:SetShown(state.byDemand)
+        order:SetShown(not guide)
+        rateKey:SetShown(state.byDemand or guide)
         compare:SetShown(suffix)
         compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
         compare:SetText(state.compareID and "Back to list" or "Compare")
         postControls:SetShown(post)
         if post then
-            postControls:display(state.selected)
+            postControls:display(state.selected, keepPrice)
         end
         local selected = state.selected
         if
@@ -186,9 +201,10 @@ local function build(parent)
         local batch = vendor and addon.vendorBatch(selected, addon.trading:cash())
         maxAffordable:SetShown(vendor and true or false)
         maxAffordable:SetEnabled(batch and batch.units > 0 or false)
-        shareButton:SetShown(materials and selected ~= nil)
+        local share = (materials or state.mode == "dip") and selected and selected.commodity
+        shareButton:SetShown(share and true or false)
         shareButton:SetEnabled(
-            materials and selected and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
+            share and (addon.shareQuantity(selected, addon.trading:cash()) or 0) > 0 or false
         )
         useDay:SetShown(materials and selected ~= nil)
         useDay:SetEnabled(limit and limit > 0 or false)
@@ -218,7 +234,10 @@ local function build(parent)
         if suffix and addon.scan.show and addon.scan:hasMarket() then
             status:SetText(
                 ("%s  •  %d deal%s  •  %d roll%s"):format(
-                    state.compareID and "Compare" or addon.scan.preview and "Live" or "Scan",
+                    state.compareID and "Compare"
+                        or guide and "Guide"
+                        or addon.scan.preview and "Live"
+                        or "Scan",
                     state.matches,
                     state.matches == 1 and "" or "s",
                     state.total,
@@ -242,6 +261,19 @@ local function build(parent)
         end
         budgetChanged = nil
         state:refresh(mode, keep)
+        render(keep and state.pinned)
+    end
+
+    function f:RefreshGuideBalance()
+        local context = state.guideContext
+        local cash = addon.trading:cash()
+        if not context or context.cash == cash then
+            return
+        end
+        context.cash = cash
+        if state:inGuide() then
+            state:filter(state.pinned and state.selected)
+        end
         render()
     end
     -- Leave the portrait clear. Keep each action in the same position as
@@ -278,6 +310,9 @@ local function build(parent)
     check = W.button(f, 463, 454, 68, "Check", function()
         addon.trading.message = nil
         state.pinned = true
+        if state.mode == "post" then
+            return state:checkBag(state.selected)
+        end
         addon.scan:check(state.selected)
     end)
     buy = W.button(f, 535, 454, 73, "Buy", function()
@@ -295,6 +330,9 @@ local function build(parent)
         end
         state.pinned = true
         if mode == "post" then
+            if state:postChanged(item) then
+                return trade:fail("Market changed. Review and click Post again.")
+            end
             return trade:post(item, state.duration, postControls:price())
         end
         if mode == "cancel" then
@@ -302,6 +340,9 @@ local function build(parent)
         end
         trade.message = nil
         if item.commodity then
+            if addon.scan:refreshChangedStock(item, mode) then
+                return
+            end
             return trade:quote(item, tonumber(quantity:GetText()), mode)
         end
         local checked = addon.scan:takeQuote(item)
@@ -372,8 +413,20 @@ local function build(parent)
     findLabel = W.text(list, 112, 252, 38, "GameFontNormalSmall")
     findLabel:SetText("Find")
     findRoll = W.input(list, 146, 246, 152, 48, false)
+    guideToggle = W.button(list, 399, 246, 106, "Gear guide", function()
+        state.guide = not state.guide
+        -- A buyer name is meaningful only inside the guide.
+        if state.guide then
+            state.previousQuery = state.suffixQuery
+        else
+            state.suffixQuery = state.previousQuery or ""
+            findRoll:SetText(state.suffixQuery)
+        end
+        state:filter()
+        render()
+    end)
     findRoll:SetScript("OnTextChanged", function(self)
-        if state.mode == "suffix" then
+        if state.mode == "suffix" and state.suffixQuery ~= self:GetText() then
             state.suffixQuery = self:GetText()
             state:filter()
             render()
@@ -400,8 +453,8 @@ local function build(parent)
         end
         f:ScanStatus()
     end)
-    postControls = addon.postControls(rail, state, function(mode)
-        f:Refresh(mode)
+    postControls = addon.postControls(rail, state, function()
+        f:Refresh("post", true)
     end)
     window = W.button(rail, 10, 119, 144, "History 1h", function()
         state.window = state.window == 1 and 24 or 1
@@ -454,13 +507,15 @@ local function build(parent)
     end)
     function f:TradeChanged()
         local trade = addon.trading
+        -- A new trade message supersedes the short-lived Check notice.
+        addon.scan.feedback = nil
         self.dialog:showReview(trade.review)
         if not trade.review and not trade.pending then
             if budgetChanged then
                 return self:Refresh(nil, true)
             end
             if state.mode == "post" or state.mode == "cancel" then
-                return self:Refresh()
+                return self:Refresh(nil, state.mode == "post")
             end
             -- A review can stay open across a sale or expiry.
             if suffixHistoryChanged() then
@@ -531,15 +586,24 @@ function addon.scanChanged(refresh)
         state.recheck = nil
     end
     if panel and panel:IsShown() and not panel.editor:IsShown() and not panel.dialog:IsShown() then
+        local scan = addon.scan
+        local data = scan.preview or scan.data
+        if state.mode == "post" then
+            activeScan = data and data.comparisons
+            -- A failed stock check can change the evidence without a new price.
+            local passive = not refresh or refresh == "batch"
+            if passive and not state:postPricesChanged() then
+                return panel:ScanStatus()
+            end
+            return panel:Refresh("post", true)
+        end
         if refresh then
             if refresh == "stopped" then
                 activeScan = nil
             end
-            local scan = addon.scan
             if refresh == "removed" then
                 addon.trading.message = nil
             end
-            local data = scan.preview or scan.data
             local mode = state.mode
             local keep = true
             if refresh == "batch" or refresh == "complete" then
@@ -549,11 +613,11 @@ function addon.scanChanged(refresh)
                 if data.comparisons ~= activeScan then
                     activeScan = data.comparisons
                     keep = false
-                    if mode == "sales" or mode == "post" or mode == "cancel" then
+                    if mode == "sales" or mode == "cancel" then
                         mode = "suffix"
                     end
                 end
-                if keep and (mode == "sales" or mode == "post" or mode == "cancel") then
+                if keep and (mode == "sales" or mode == "cancel") then
                     return panel:ScanStatus()
                 end
             end
@@ -573,7 +637,8 @@ function addon.invalidatePanel(keepSelection)
         panel:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
             if not self.editor:IsShown() and not self.dialog:IsShown() then
-                self:Refresh(nil, state.mode == "suffix" and (keepSelection or historyChanged))
+                local keepSuffix = state.mode == "suffix" and (keepSelection or historyChanged)
+                self:Refresh(nil, state.mode == "post" or keepSuffix)
             end
         end)
     end
@@ -587,11 +652,20 @@ end
 
 -- Avoid changing a reviewed order if a money event arrives during a trade.
 function addon.refreshBudget()
-    if not panel or not panel:IsShown() or (state.mode ~= "vendor" and state.mode ~= "materials") then
+    if not panel or not panel:IsShown() then
+        return
+    end
+    if not (state:showsCommodities() or state.mode == "post" or state.mode == "suffix") then
         return
     end
     if addon.trading.pending or panel.dialog:IsShown() then
         budgetChanged = true
+        return
+    end
+    if state.mode == "suffix" then
+        if not panel.editor:IsShown() then
+            panel:RefreshGuideBalance()
+        end
         return
     end
     panel:Refresh(nil, true)

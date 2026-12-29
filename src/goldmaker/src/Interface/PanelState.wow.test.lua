@@ -119,3 +119,82 @@ describe("reviewing a refreshed material", function()
         expect(state.selected).toBe(repriced)
     end)
 end)
+
+describe("posting a material after a stock check", function()
+    local state, scan, cloth
+    beforeEach(function()
+        state = addon.newPanelState()
+        scan = addon.scan
+        addon.house = "Horde"
+        cloth = { commodity = 2589, link = "item:2589", quantity = 4, paid = 100, key = "bag-1" }
+        addon.trading.bags = function()
+            return { cloth }
+        end
+        addon.opportunities = addon.newOpportunities({
+            reference = function()
+                return { price = 45 }
+            end,
+        })
+    end)
+
+    local function checkedCloth(snapshot)
+        local row = { commodity = 2589, itemLink = cloth.link, quantity = 1, buyoutAmount = 25 }
+        local levels = { { price = 25, units = 16 } }
+        local offers = addon.commodityOffers(addon.market(), row, levels, {})
+        addon.replaceCommodity(snapshot, cloth, offers)
+    end
+
+    it("uses the checked low without a full scan and leaves the old market snapshot alone", function()
+        scan.latest = { house = addon.house, asks = { ["2589"] = 1 } }
+        scan.stock = { materials = {}, vendor = {}, dip = {}, prices = {} }
+        checkedCloth(scan.stock)
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Checked stock")
+        expect(state.selected.value).toBe(25)
+        expect(state.selected.margin).toBe(-5)
+        expect(state.selected.minimum).toBe(27)
+
+        scan:close()
+        state:refresh("post")
+        expect(state.selected.reason).toBe("TSM base")
+        expect(state.selected.value).toBe(45)
+        expect(scan.latest.asks["2589"]).toBe(1)
+    end)
+
+    it("retains the checked source after a live scan completes", function()
+        local feed = addon.newScanFeed({}, GetServerTime(), addon.house)
+        scan.preview = feed
+        checkedCloth(feed)
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Checked stock")
+        scan.data, scan.preview = feed:complete(), nil
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Checked stock")
+        expect(state.selected.margin).toBe(-5)
+    end)
+
+    it("uses a prior check until the new scan reaches that material", function()
+        scan.stock = { materials = {}, vendor = {}, dip = {}, prices = {} }
+        checkedCloth(scan.stock)
+        scan.preview = addon.newScanFeed({}, GetServerTime(), addon.house)
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Checked stock")
+        expect(state.selected.value).toBe(25)
+
+        scan.preview.prices["2589"] = 22
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Match scan")
+        expect(state.selected.value).toBe(22)
+    end)
+
+    it("drops the checked price after a purchase invalidates supply", function()
+        scan.data = { materials = {}, vendor = {}, dip = {}, prices = {} }
+        checkedCloth(scan.data)
+        state:refresh("post")
+        expect(state.selected.reason).toBe("Checked stock")
+        addon.replaceCommodity(scan.data, cloth, {})
+        state:refresh("post")
+        expect(state.selected.value).toBe(45)
+        expect(state.selected.reason).toBe("TSM base")
+    end)
+end)

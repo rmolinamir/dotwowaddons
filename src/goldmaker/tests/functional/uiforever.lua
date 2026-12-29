@@ -6,20 +6,20 @@ addon.market = function()
 end
 local rows = {}
 local wands = {
-    { suffix = "Shadow Wrath", buyout = 65099, median = 366430 },
-    { suffix = "the Eagle", buyout = 12000, median = 31500 },
-    { suffix = "Intellect", buyout = 9600, median = 11100 },
-    { suffix = "the Whale", buyout = 17500, median = 8700 },
-    { suffix = "the Falcon", buyout = 8900, median = 13800 },
-    { suffix = "the Owl", buyout = 28000, median = 19500 },
-    { suffix = "Healing", buyout = 11000, median = 30000 },
-    { suffix = "the Monkey", buyout = 12500, median = 15700 },
-    { suffix = "the Bear", buyout = 27800, median = 13300 },
+    { bonus = 12761, suffix = "Shadow Wrath", buyout = 65099, median = 366430 },
+    { bonus = 12718, suffix = "the Eagle", buyout = 12000, median = 31500 },
+    { bonus = 12729, suffix = "Intellect", buyout = 9600, median = 11100 },
+    { bonus = 12719, suffix = "the Whale", buyout = 17500, median = 8700 },
+    { bonus = 12758, suffix = "Frozen Wrath", buyout = 8900, median = 13800 },
+    { bonus = 12720, suffix = "the Owl", buyout = 28000, median = 19500 },
+    { bonus = 12735, suffix = "Healing", buyout = 11000, median = 30000 },
+    { bonus = 12757, suffix = "Fiery Wrath", buyout = 12500, median = 15700 },
+    { bonus = 12734, suffix = "Magic", buyout = 27800, median = 13300 },
 }
 
 for i, wand in ipairs(wands) do
     local link = ("|cff1eff00|Hitem:15283::::::::60:::2:1:%d|h[Lunar Wand of %s]|h|r"):format(
-        12720 + i,
+        wand.bonus,
         wand.suffix
     )
     local row = { auctionID = i, quantity = 1, itemLink = link, buyoutAmount = wand.buyout }
@@ -31,6 +31,7 @@ for i, wand in ipairs(wands) do
 end
 
 addon.opportunities = addon.newOpportunities({
+    gear = addon.gearProfile,
     search = function()
         return { rows = rows, count = #rows, missing = 0 }
     end,
@@ -43,7 +44,7 @@ addon.opportunities = addon.newOpportunities({
         return 212.5
     end,
     outcomes = function(key)
-        if key == "15283:12722" then
+        if key == "15283:12718" then
             return { total = 5, sold = 4, deposit = 1250 }
         end
     end,
@@ -125,11 +126,7 @@ function addon.replication()
     }
 end
 
-local linenStock = 20
-function addon.commoditySearch(id)
-    if id ~= 2589 then
-        return
-    end
+local function commoditySearch(id, levels, vendor)
     return {
         ready = function()
             return true
@@ -138,7 +135,7 @@ function addon.commoditySearch(id)
             addon.scan:commodityResults(id)
         end,
         count = function()
-            return 2
+            return #levels
         end,
         full = function()
             return true
@@ -146,17 +143,24 @@ function addon.commoditySearch(id)
         read = function(index)
             return {
                 itemID = id,
-                quantity = index == 1 and linenStock or 20,
-                unitPrice = index == 1 and 25 or 31,
+                quantity = levels[index].units,
+                unitPrice = levels[index].price,
                 numOwnerItems = 0,
                 containsOwnerItem = false,
                 containsAccountItem = false,
             }
         end,
         vendor = function()
-            return 13
+            return vendor
         end,
     }
+end
+
+local linenStock = 20
+function addon.commoditySearch(id)
+    if id == 2589 then
+        return commoditySearch(id, { { units = linenStock, price = 25 }, { units = 20, price = 31 } }, 13)
+    end
 end
 
 -- Never call a trading API from the simulator. Only matching fake server events count.
@@ -176,9 +180,7 @@ local fake = {
     character = function()
         return "sample"
     end,
-    cash = function()
-        return 900000
-    end,
+    cash = GetMoney,
     ready = function()
         return true
     end,
@@ -236,9 +238,53 @@ local fake = {
 }
 addon.connectTrading(fake)
 
+-- A first-time buyer has no price provider, sales history or earlier cloth stack.
+function GoldmakerLinenMarket()
+    local cloth = gear[3]
+    gear, bagRows, db.items = { cloth }, {}, {}
+    addon.opportunities = addon.newOpportunities({
+        search = function()
+            return nil, "no_search"
+        end,
+    })
+    local buy, mailed, cash = fake.buyCommodity, 0, GetMoney()
+    function fake.cash()
+        return cash
+    end
+    function fake.buyCommodity(id, units)
+        cash = cash - units * cloth.buyoutAmount
+        buy(id, units)
+        mailed = units
+    end
+    function fake.vendor(link)
+        return link == cloth.itemLink and cloth.vendor or nil
+    end
+    function fake.deposit()
+        return 39
+    end
+
+    function GoldmakerCollectClothAndReturn()
+        assert(not AuctionHouseFrame:IsVisible() and mailed == 5)
+        if addon.house then
+            addon.closeAuctionHouse()
+        end
+        bag = {
+            guid = "mailed-cloth",
+            bag = 0,
+            slot = 1,
+            link = cloth.itemLink,
+            commodity = cloth.commodity,
+            quantity = mailed,
+        }
+        bagRows, mailed = { bag }, 0
+        GoldmakerOpenAuctionHouse()
+        AuctionHouseFrame.MoneyFrameBorder.MoneyFrame:SetAmount(cash)
+    end
+end
+
 -- One silver is enough for the stone or the blade, but not the axe.
 function GoldmakerVendorBudget()
-    local cash = 100
+    local cash, mailed = 100, 0
     -- Match the simulated player's purse to the trading port.
     local purse = AuctionHouseFrame.MoneyFrameBorder.MoneyFrame
     purse:SetAmount(cash)
@@ -289,7 +335,33 @@ function GoldmakerVendorBudget()
         cash = cash - stone.buyoutAmount * units
         purse:SetAmount(cash)
         stone.available = stone.available - units
+        mailed = units
         addon.trading:event("COMMODITY_PURCHASED", id, units)
+    end
+
+    function GoldmakerSellStoneAndReturn()
+        assert(not AuctionHouseFrame:IsVisible() and mailed == 20 and cash == 0)
+        -- UIForever can hide the native frame without a server close event.
+        if addon.house then
+            addon.closeAuctionHouse()
+        end
+
+        cash = cash + mailed * stone.vendor
+        mailed = 0
+        rows = {}
+        stone.available, stone.buyoutAmount = 11, 6
+        function addon.commoditySearch(id)
+            if id == stone.commodity then
+                return commoditySearch(
+                    id,
+                    { { units = stone.available, price = stone.buyoutAmount } },
+                    stone.vendor
+                )
+            end
+        end
+
+        GoldmakerOpenAuctionHouse()
+        purse:SetAmount(cash)
     end
 end
 
@@ -386,6 +458,7 @@ function GoldmakerFirstMarket()
         end
     end
     addon.opportunities = addon.newOpportunities({
+        gear = addon.gearProfile,
         group = function(link)
             return link:match(" of (.-)%]")
         end,
@@ -399,4 +472,20 @@ function GoldmakerFirstMarket()
             return nil, "no_search"
         end,
     })
+end
+
+function GoldmakerGuideMarket()
+    GoldmakerFirstMarket()
+    gear = {}
+    for _, roll in ipairs({ { 12758, "Frozen Wrath" }, { 12719, "the Whale" } }) do
+        gear[#gear + 1] = {
+            itemLink = ("|cff1eff00|Hitem:10057::::::::60:::2:1:%d|h[Duskwoven Tunic of %s]|h|r"):format(
+                roll[1],
+                roll[2]
+            ),
+            quantity = 1,
+            buyoutAmount = 12797,
+            vendor = 12711,
+        }
+    end
 end

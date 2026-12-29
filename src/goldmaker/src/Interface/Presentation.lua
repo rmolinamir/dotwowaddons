@@ -59,6 +59,12 @@ local function rankedRows(items, mode, order)
     return ranked
 end
 
+function addon.lastMaterial()
+    if addon.house then
+        return addon.scan.lastCommodity or addon.trading:lastVendorMaterial()
+    end
+end
+
 function addon.resultsLabel()
     local scan = addon.scan
     if not scan.preview and scan.stock then
@@ -111,8 +117,65 @@ function addon.results(mode, byDemand)
         items = items,
         count = snapshot.count,
         missing = snapshot.missing,
+        partial = snapshot.partial,
         comparisons = snapshot.comparisons,
     }
+end
+
+-- These units belong to other sellers. The player's bag stack has
+-- already left the auction house and must not reduce the count again.
+function addon.bagStockText(item, stock, money, separator)
+    if not stock then
+        return "Check current stock."
+    end
+    if stock.empty then
+        return "No competing stock seen."
+    end
+    local lines = {
+        stock.provisional and "Provisional stock" or "Competing stock",
+        stock.units .. " at " .. money(stock.price),
+    }
+    if stock.below then
+        lines[3] = (stock.lowerBound and "At least " or "") .. stock.below .. " below " .. money(item.minimum)
+    end
+    return table.concat(lines, separator)
+end
+
+-- A quote can outlive its scan. Only reviews need to look up the selected
+-- offer again. Typing a quantity or listing chat results stays inexpensive.
+function addon.materialTerms(item, count, money, gain, separator, reviewSource)
+    local scan = addon.scan
+    local snapshot = scan.preview or scan.data or scan.stock
+    if not snapshot or (reviewSource and not addon.isCurrentCommodity(snapshot, reviewSource, item)) then
+        return
+    end
+    local incomplete = addon.provisionalStock(snapshot, item.commodity)
+    local resale = addon.materialResale(item, count, addon.house, incomplete)
+    if not resale then
+        return
+    end
+    local match = "No other ask seen"
+    if resale.ask then
+        match = resale.remaining .. " left at " .. money(resale.ask)
+        if resale.gain then
+            match = match .. "    If sold there " .. gain(resale.gain) .. " after cut"
+        end
+    end
+    if incomplete then
+        match = "Provisional   " .. match
+    end
+    if not resale.minimum then
+        return match .. separator .. "Cut unknown"
+    end
+    local units = resale.below .. (resale.below == 1 and " unit" or " units")
+    return match
+        .. separator
+        .. "Min for profit "
+        .. money(resale.minimum)
+        .. " each    "
+        .. (resale.lowerBound and "at least " or "")
+        .. units
+        .. " below"
 end
 
 function addon.marketLines(link, money)
@@ -151,8 +214,13 @@ function addon.demandText(item, compact)
     return compact and "—" or "Sale rate unknown. Need 5 resolved 24h posts or a TSM base rate."
 end
 
-function addon.suffixLines(item, money)
+function addon.suffixLines(item, money, context)
     local lines = { "Exact sales in 30 days: " .. item.sales, addon.demandText(item) }
+    if item.gear then
+        for _, line in ipairs(addon.gearLines(item, context, money)) do
+            lines[#lines + 1] = line
+        end
+    end
     if item.value then
         lines[#lines + 1] = "Median sale: " .. money(item.value)
     end

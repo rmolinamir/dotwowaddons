@@ -121,6 +121,57 @@ Use the same order in chat. Keep Suffix, Dip Watch and material turnover indepen
 - A 251-price response takes two frames to read. If the server reports a different total quantity between frames, leave the previous rows alone and ask for a new check. The number of prices can stay the same.
 - If the purse changes during **Check again**, keep following the requested item. A manual selection takes precedence. A failed check must not affect a later selection.
 
+### 6. Can I repeat the merchant trip?
+
+The [Vendor search](https://youtu.be/HNIcYHuO3I0?t=84) continues to look for deals. The [Rough Stone view](https://youtu.be/HNIcYHuO3I0?t=108) lets a player return to a specific material.
+Collecting the item and selling it requires leaving the auction house. In the [one-silver build](https://github.com/rmolinamir/dotwowaddons/pull/28), that clears the last purchase while the 15-minute full-scan cooldown continues.
+
+Both reviewers put a manual return trip first for a player starting with 1s. It requires no profession, price history or auction buyer. Supply can still vanish.
+After buying 20 at 5c and selling them for 7c each, the player has 1s 40c. Suppose only 11 remain at 6c on return. The new spend is 66c and the projected gain is 11c. The old quantity and price have no role in that calculation.
+
+- Remember the last **confirmed Vendor material** for this character and market until the UI reloads. Keep its link and ID in memory. Discard every prior quote, quantity and price on close.
+- On return, offer **Check again** with unknown supply. Do nothing until the player asks. Keep a response out of any previous visit's market snapshot.
+- Show current offers only after a complete matching response. An empty response means no stock. A partial response, timeout or missing merchant price cannot establish a profitable deal.
+- Require another quote and a separate confirmation for each purchase. Measure time to a second actionable deal, how often supply remains and receipts after both trips.
+
+### 7. What will compete with my resale?
+
+The [Light Feather example](https://youtu.be/HNIcYHuO3I0?t=187) shows the cost of slow turnover. Both reviewers also want the price of the stock left behind in **Materials** and **Dip Watch**.
+A high regional price can coexist with many cheaper listings. Show the marginal decision for the quantity the player selected before requesting a quote and again in the review.
+
+- Remove that quantity from the cheapest observed level. Match the cheapest remaining ask, including any leftover units at the same price. If no other ask is visible, leave the resale estimate unknown.
+- Use the faction cut on the whole order and round proceeds down. Find the first unit ask that would yield at least 1c of profit. Count observed units below that ask. Indicate that the three retained levels can give a lower bound.
+- With 20 units at 25c, buying four costs 1s. Sixteen units remain at 25c. Matching them loses 5c. The first profitable price is 27c each. Buying all 20 and matching the next 31c ask yields 89c if sold.
+- A price level cannot prove demand. Keep regional data separate. Leave neutral fees and missing prices unknown. Show cash left for deposits. Preserve the option to buy for personal use.
+
+### When the last competing price changes
+
+The first batch can show 20 cloth at 25c and the next level at 31c. One more unit at 25c reverses the result.
+A 20-unit order now leaves a competitor at 25c. Matching it loses 25c after the cut.
+
+- Mark estimates from a partial scan as provisional. A complete targeted check can settle the observed stock for that item while the rest of the scan continues.
+- If the scanner has already replaced the selected row, refresh it before requesting a quote. Let the player review the changed figures and click **Buy** again.
+- If no reliable comparison remains at review time, say so in the confirmation window. Someone who wants the materials for another use can still choose to buy.
+- If a later check fails, keep the cached price visible with a warning until a new check or scan verifies it. Stopping a scan must never turn an unverified comparison into a verified one.
+- If a newer scan changes a suggestion while **Post** is open, refresh the estimate. Preserve a price the player typed for the same stack. Detect a change before opening a review.
+- Carry a complete check into **Post** on the same visit. At 25c per unit, a four-unit stack bought for 1s loses 5c. A regional 45c reference cannot override that competition.
+
+### 8. Can I still sell after collecting the mail?
+
+At [3:07 in the video](https://youtu.be/HNIcYHuO3I0?t=187), the player finds 1,500 cheaper Light Feathers at relisting time.
+Our order preview tells the player what would remain if nobody else traded.
+Closing the auction house to collect mail discards the snapshot. Post can see the bag and its matched cost, but the next full scan may still be on cooldown.
+
+1. Select a material stack in **Post** and click **Check**. Request that item alone. The player can also use `/goldmaker check bags 1` for the first row of `/goldmaker bags`. A gear row cannot start a commodity search.
+2. Use the latest competing ask for price-change messages. Never compare a new ask with the player's acquisition cost to decide whether the market moved.
+3. Count all observed competing units below the minimum profitable unit price. No units from the bag come out of this count. Use **at least** if more could be present. If fees or cost are unknown, show the low and its supply without a profit claim.
+4. A purchase leaves the market unknown. Only a complete, empty stock response establishes that no competitor was seen. On a partial or failed check, keep any previous price visibly unverified.
+5. Refresh the suggestion, stock and deposit for the selected stack. Preserve edits for the same stack only. Show the edited total and gain in the normal review. Leave the final choice to **Confirm Post**.
+
+For example, five cloth cost 1s 25c. After the trip, 12 units cost 25c each and 20 more cost 31c each.
+Matching 25c loses 7c on the stack after the faction cut. The first profitable price is 27c each and 12 units compete below it.
+An ask of 31c would earn 22c if all five sell. No price proves that a buyer will appear.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.

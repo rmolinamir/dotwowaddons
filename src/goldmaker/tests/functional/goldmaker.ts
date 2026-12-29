@@ -10,11 +10,13 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
   firstRow: [299, 198],
+  secondRow: [299, 224],
   thirdRow: [299, 250],
   compare: [90, 332],
   suffixOrder: [90, 362],
   allRolls: [90, 302],
   findRoll: [390, 417],
+  gearGuide: [630, 417],
   next: [735, 417],
   skip: [645, 466],
   refresh: [405, 25],
@@ -35,12 +37,13 @@ const controls = {
   materialSearch: [85, 172],
   oneDay: [90, 269],
   maxAffordable: [90, 269],
+  quantity: [60, 236],
   share: [129, 236],
   disenchant: [637, 25],
   post: [705, 25],
   cancel: [762, 25],
   lastSearch: [90, 464],
-  goldmaker: [290, 532],
+  goldmaker: [295, 532],
   browse: [62, 532],
   close: [787, -6],
 } as const;
@@ -64,9 +67,21 @@ export async function openGoldmaker(page: Page) {
     await healthy();
   }
 
-  async function read() {
+  const read = () => readProbe("GoldmakerRead");
+
+  async function tabLayout() {
+    const result = await readProbe("GoldmakerTabLayout");
+    const [auctions, goldmaker] = result.split(" ~ ");
+    if (!auctions || !goldmaker) {
+      throw new Error(`Missing auction tab measurements: ${result}`);
+    }
+
+    return { auctions, goldmaker };
+  }
+
+  async function readProbe(name: "GoldmakerRead" | "GoldmakerTabLayout") {
     const tag = String(++sequence);
-    await lua(`GoldmakerRead("${tag}")`);
+    await lua(`${name}("${tag}")`);
     await visible(`GM_END${tag}`);
 
     const output = (await body.innerText()).match(
@@ -126,6 +141,15 @@ export async function openGoldmaker(page: Page) {
     await page.keyboard.press("Enter");
   }
 
+  async function enterQuantity(units: number) {
+    await click("quantity");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(String(units));
+    await page.keyboard.press("Enter");
+  }
+
   async function enterGold(amount: number) {
     await click("gold");
     await page.keyboard.type(String(amount));
@@ -153,6 +177,7 @@ export async function openGoldmaker(page: Page) {
 
   return {
     read,
+    tabLayout,
     load,
     click,
     capture,
@@ -161,11 +186,16 @@ export async function openGoldmaker(page: Page) {
     searchMaterial: (id: string) => search("materialSearch", id),
     findRoll: (query: string) => search("findRoll", query),
     enterGold,
+    enterQuantity,
     loseAuction: () => lua("GoldmakerLoseAuction()"),
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
+    guideMarket: () => lua("GoldmakerGuideMarket()"),
+    linenMarket: () => lua("GoldmakerLinenMarket()"),
+    collectClothAndReturn: () => lua("GoldmakerCollectClothAndReturn()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
+    sellStoneAndReturn: () => lua("GoldmakerSellStoneAndReturn()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: async () => {
       await click("goldmaker");

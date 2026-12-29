@@ -37,6 +37,63 @@ describe("following a resale plan", () => {
   });
 });
 
+it("checks the new competition after collecting cloth and backs out of a loss", async () => {
+  const panel = await openPanel();
+
+  await panel.linenMarket();
+  await panel.click("materials");
+  await panel.click("scan");
+
+  await expect.poll(panel.read, { timeout: 30_000 }).toContain("Scanned 1 listing");
+
+  await panel.enterQuantity(5);
+  await panel.click("action");
+
+  expect(await panel.read()).toContain("Quantity 5 at 25");
+
+  await panel.click("confirm");
+
+  expect(await panel.read()).toContain("Bought 5");
+
+  await panel.click("close");
+
+  expect(await panel.read()).toBe("");
+
+  await panel.collectClothAndReturn();
+  await panel.openPanel();
+  await panel.click("post");
+
+  const bag = await panel.read();
+
+  expect(bag).toContain("Linen Cloth");
+  expect(bag).toContain("Paid for 5");
+  expect(bag).not.toContain("Checked stock");
+  expect(bag).not.toContain("TSM base");
+
+  await panel.click("check");
+
+  const stock = await panel.read();
+
+  expect(stock).toContain("Checked stock");
+  expect(stock).toContain("12 at 25");
+  expect(stock).toContain("12 below 27");
+  expect(stock).toMatch(/Gain if sold[^~]*-7/);
+  expect(stock).not.toContain("Confirm Post");
+
+  await panel.capture("bag-stock");
+  await panel.click("action");
+
+  const review = await panel.read();
+
+  expect(review).toContain("Confirm Post");
+  expect(review).toMatch(/Quantity 5[^~]*Gain if sold[^~]*-7[^~]*Min for profit each 27/);
+
+  await panel.capture("bag-review");
+  await panel.click("back");
+
+  expect(await panel.read()).toContain("Review canceled");
+});
+
 describe("selling an item from bags", () => {
   it("shows the deposit and total before the player commits", async () => {
     const panel = await openPanel();

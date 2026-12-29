@@ -29,6 +29,33 @@ local function competitor(rows, id, link)
     return lowest
 end
 
+-- Keep one count per price. A later replication batch can contain several
+-- copies at that price but cannot establish that they are still for sale.
+local function stockFor(rows, link)
+    local key = addon.tradeKey(link)
+    local _, base = addon.variant(link)
+    local stock = { prices = {}, count = 0, siblings = {} }
+    for _, row in ipairs(rows) do
+        local current = addon.singleBuyout(row) and addon.tradeKey(row.itemLink)
+        local price = row.buyoutAmount
+        if current and current == key then
+            stock.count = stock.count + 1
+            stock.prices[price] = (stock.prices[price] or 0) + 1
+            if not stock.low or price < stock.low then
+                stock.low, stock.nextAsk = price, stock.low
+            elseif not stock.nextAsk or price < stock.nextAsk then
+                stock.nextAsk = price
+            end
+        elseif current and base and verified(row) then
+            local _, other = addon.variant(row.itemLink)
+            if other == base then
+                stock.siblings[current] = math.min(stock.siblings[current] or price, price)
+            end
+        end
+    end
+    return stock
+end
+
 local function matches(row, item, variant)
     if not addon.singleBuyout(row) or row.buyoutAmount ~= item.cost then
         return false
@@ -107,10 +134,11 @@ function addon.findBuyout(search, key, now)
     end
     -- A partial page, a missing link or an unrelated query cannot retire a deal.
     local complete = readable and search.api.complete and search.api.complete(key, rows) == true
+    local stock = complete and stockFor(rows, search.item.link) or nil
     if listing then
         local quote = makeQuote(search, key, rows, listing, now)
         quote.complete = complete
-        return quote, true
+        return quote, true, nil, stock
     end
-    return nil, matched, not matched and complete
+    return nil, matched, not matched and complete, stock
 end

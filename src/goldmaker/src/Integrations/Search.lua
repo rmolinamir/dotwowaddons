@@ -30,5 +30,6 @@ function addon.search(mode)
             missing = missing + 1
         end
     end
-    return { rows = rows, count = count, missing = missing }
+    local complete = ah.HasFullItemSearchResults and ah.HasFullItemSearchResults(lastKey)
+    return { rows = rows, count = count, missing = missing, partial = not complete }
 end

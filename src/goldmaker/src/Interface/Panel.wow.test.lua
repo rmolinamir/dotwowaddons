@@ -1,99 +1,9 @@
+local createWidgets = assert(loadfile("packages/test-kit/src/widgets.lua"))
 local objects, fields, find, click
 beforeEach(function()
-    -- Script and lifecycle harness. Does not simulate native rendering or hit testing.
-    objects, fields = {}, {}
-    local widget = {}
-    local function noop() end
-    for name in
-        ("SetSize SetPoint SetBackdrop SetBackdropColor SetBackdropBorderColor SetAllPoints SetWidth SetJustifyH SetWordWrap SetFrameStrata SetClampedToScreen SetMovable EnableMouse RegisterForDrag SetColorTexture SetTexture SetFontObject SetTextInsets SetAutoFocus SetNumeric SetMaxLetters ClearFocus SetFocus SetFrameLevel ClearAllPoints"):gmatch(
-            "%S+"
-        )
-    do
-        widget[name] = noop
-    end
-    function CreateFrame(kind, _, parent, template)
-        local obj = setmetatable(
-            { kind = kind, scripts = {}, parent = parent, template = template, shown = true },
-            { __index = widget }
-        )
-        objects[#objects + 1] = obj
-        if kind == "EditBox" then
-            fields[#fields + 1] = obj
-        end
-        return obj
-    end
-    function widget:CreateFontString()
-        return CreateFrame("FontString", nil, self)
-    end
-    function widget:CreateTexture()
-        return CreateFrame("Texture", nil, self)
-    end
-    function widget:SetParent(parent)
-        self.parent = parent
-    end
-    function widget:SetPoint(...)
-        self.anchor = { ... }
-    end
-    function widget:HookScript(name, callback)
-        expect(self.scripts[name]).toBeFalsy()
-        self.scripts[name] = callback
-    end
-    function widget:SetText(text)
-        self.text = text
-    end
-    function widget:GetText()
-        return self.text
-    end
-    function widget:SetScript(event, callback)
-        self.scripts[event] = callback
-    end
-    function widget:SetEnabled(enabled)
-        self.enabled = enabled
-    end
-    function widget:GetFrameLevel()
-        return 1
-    end
-    function widget:IsShown()
-        return self.shown
-    end
-    function widget:SetShown(value)
-        self.shown = value
-    end
-    function widget:Show()
-        local changed = not self.shown
-        self.shown = true
-        if changed and self.scripts.OnShow then
-            self.scripts.OnShow(self)
-        end
-    end
-    function widget:IsVisible()
-        return self.shown and (not self.parent or self.parent:IsVisible())
-    end
-    function widget:Hide()
-        self.shown = false
-        if self.scripts.OnHide then
-            self.scripts.OnHide(self)
-        end
-    end
-    function find(text)
-        for _, obj in ipairs(objects) do
-            if obj.text == text then
-                return obj
-            end
-        end
-        error("Missing widget " .. text)
-    end
-    function click(text)
-        local obj = find(text)
-        assert(obj.enabled ~= false and obj.shown, text)
-        obj.scripts.OnClick(obj)
-    end
-    UIParent = CreateFrame("Frame")
-    C_CurrencyInfo = {
-        GetCoinTextureString = function(n)
-            return n .. "c"
-        end,
-    }
+    local ui = createWidgets()
+    objects, fields = ui.objects, ui.fields
+    find, click = ui.find, ui.click
 end)
 
 it("keeps a sale tied to the original selection during a search update", function()
@@ -121,97 +31,6 @@ it("keeps a sale tied to the original selection during a search update", functio
     expect(sales[1].value).toBe(20304)
     click("Undo manual sale")
     expect(#addon.saleHistory(addon.market())).toBe(0)
-end)
-
-describe("checking the last material purchase", function()
-    local scan, stone, linen, wool, quoted
-    local function material(id, name)
-        return {
-            key = tostring(id),
-            link = ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, name),
-            commodity = id,
-            cost = 5,
-            quantity = 1,
-            available = 4,
-            levels = { { price = 5, units = 4 } },
-        }
-    end
-
-    beforeEach(function()
-        frame:OnEvent("AUCTION_HOUSE_SHOW")
-        scan = addon.scan
-        stone, wool = material(2835, "Rough Stone"), material(2592, "Wool Cloth")
-        linen = material(2589, "Linen Cloth")
-        scan.lastCommodity = { link = stone.link, commodity = stone.commodity, cost = 5 }
-        scan.show = true
-        scan.data = {
-            materials = { linen, wool },
-            vendor = {},
-            suffix = {},
-            count = 2,
-            missing = 0,
-        }
-        function scan:check(item)
-            expect(item).toBe(self.lastCommodity)
-            self.checking = true
-            addon.scanChanged()
-        end
-        quoted = nil
-        function addon.trading:quote(item)
-            quoted = item
-        end
-        click("goldmaker")
-        click("Materials")
-        click("Check again")
-    end)
-
-    local function finishCheck()
-        table.insert(scan.data.materials, stone)
-        scan.checking = false
-        addon.scanChanged("stock")
-        expect(quoted).toBeNil()
-    end
-
-    it("quotes the checked material even when another row ranks first", function()
-        finishCheck()
-        click("Buy")
-        expect(quoted).toBe(stone)
-    end)
-
-    it("keeps following the requested material through a balance update", function()
-        frame:OnEvent("PLAYER_MONEY")
-        finishCheck()
-        click("Buy")
-        expect(quoted).toBe(stone)
-    end)
-
-    it("keeps a new selection made while the stock check was pending", function()
-        frame:OnEvent("PLAYER_MONEY")
-        local row = find(wool.link).parent
-        row.scripts.OnClick(row)
-        finishCheck()
-        click("Buy")
-        expect(quoted).toBe(wool)
-    end)
-
-    it("stops following the purchase when the player changes views", function()
-        frame:OnEvent("PLAYER_MONEY")
-        click("Dip Watch")
-        click("Materials")
-        finishCheck()
-        click("Buy")
-        expect(quoted).toBe(linen)
-    end)
-
-    it("does not redirect a later stock update after a failed check", function()
-        frame:OnEvent("PLAYER_MONEY")
-        scan.checking = false
-        scan.message = "Check timed out. Retry."
-        addon.scanChanged()
-        finishCheck()
-        click("Buy")
-        expect(quoted).toBe(linen)
-    end)
 end)
 
 it("pages results and reuses widgets after closing with a pending update", function()
@@ -330,7 +149,20 @@ describe("Goldmaker in the auction house", function()
         AuctionHouseFrame = host
         AuctionHouseFrameDisplayMode = { Buy = { "SearchBar" }, ItemSell = { "ItemSellFrame" } }
         host.AuctionsTab = CreateFrame("Button", nil, host)
-        host.Tabs = { CreateFrame("Button"), CreateFrame("Button"), host.AuctionsTab }
+        host.SellTab = CreateFrame("Button", nil, host)
+        host.Tabs = { CreateFrame("Button"), host.SellTab, host.AuctionsTab }
+        function host.SellTab:GetRight()
+            return 1043
+        end
+        function host.AuctionsTab:GetLeft()
+            return 1046
+        end
+        function host.AuctionsTab:GetWidth()
+            return 84
+        end
+        function host.AuctionsTab:GetHeight()
+            return 32
+        end
         function host:SetTitle(text)
             self.title = text
         end
@@ -378,7 +210,34 @@ describe("Goldmaker in the auction house", function()
             button.selected = false
             button:SetEnabled(true)
         end
-        function PanelTemplates_TabResize() end
+        function PanelTemplates_TabResize(tab, padding, absolute, minimum)
+            tab.width = absolute or math.max(minimum, 56 + 20 + padding)
+        end
+    end)
+
+    it("uses the rendered Auctions size and the gap after Sell", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        local tab = find("Goldmaker")
+        expect(tab.width).toBe(84)
+        expect(tab.height).toBe(32)
+        expect(tab.anchor[2]).toBe(host.AuctionsTab)
+        expect(tab.anchor[4]).toBe(3)
+        expect(tab.anchor[5]).toBe(0)
+    end)
+
+    it("measures the row again after the auction house reopens", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        local tab = find("Goldmaker")
+        frame:OnEvent("AUCTION_HOUSE_CLOSED")
+        function host.AuctionsTab:GetWidth()
+            return 90
+        end
+        function host.SellTab:GetRight()
+            return 1041
+        end
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        expect(tab.width).toBe(90)
+        expect(tab.anchor[4]).toBe(5)
     end)
 
     it("opens inside the native window and yields to Sell without adding a Blizzard mode", function()
@@ -614,6 +473,7 @@ describe("Goldmaker in the auction house", function()
             attached = page
             button = CreateFrame("Button", nil, host)
             button:SetText(label)
+            button:SetPoint("LEFT", host, "RIGHT", 77, 0)
             count = count + 1
         end
         function shared:GetButton()
@@ -634,6 +494,8 @@ describe("Goldmaker in the auction house", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         addon.togglePanel()
         expect(find("Refresh").parent.parent).toBe(attached)
+        expect(button.anchor[4]).toBe(77)
+        expect(button.width).toBe(84)
         expect(count).toBe(1)
     end)
 

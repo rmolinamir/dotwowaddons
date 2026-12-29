@@ -46,6 +46,56 @@ local function find(data, mode, key)
     end
 end
 
+-- A later, incomplete check leaves the last observed offer in place. Its
+-- checked flag still blocks older scan batches from replacing that offer.
+function addon.commodityStatus(snapshot, key)
+    if snapshot.unverifiedCommodities and snapshot.unverifiedCommodities[key] then
+        return "unverified"
+    end
+    if snapshot.checkedCommodities and snapshot.checkedCommodities[key] then
+        return "checked"
+    end
+end
+
+function addon.provisionalStock(snapshot, commodity)
+    local status = addon.commodityStatus(snapshot, tostring(commodity))
+    if status then
+        return status == "unverified"
+    end
+    return snapshot.rankings ~= nil or (snapshot.missing or 0) > 0
+end
+
+function addon.postStock(snapshot, item)
+    if not snapshot or not snapshot.prices or not item or not item.commodity then
+        return
+    end
+    local key = tostring(item.commodity)
+    local ask = snapshot.prices[key]
+    if not ask then
+        if addon.commodityStatus(snapshot, key) == "checked" then
+            return { empty = true }
+        end
+        return
+    end
+
+    -- A live scan can have the new price levels before it ranks the offer.
+    -- A targeted check or a completed scan keeps them on the material row.
+    local levels = snapshot.levels and snapshot.levels[key]
+    if not levels and (snapshot.rankings or snapshot.materials) then
+        local offer = find(snapshot, "materials", key)
+        levels = offer and offer.levels
+    end
+    if levels and levels[1] and levels[1].price == ask then
+        return addon.materialStock(levels, item.minimum, addon.provisionalStock(snapshot, item.commodity))
+    end
+end
+
+-- A quote verifies the purchase total only. If Stop restored a previous
+-- scan, even an offer at the same price can have different competitors.
+function addon.isCurrentCommodity(data, mode, item)
+    return data ~= nil and find(data, mode, item.key) == item
+end
+
 local function publish(data, mode, key, item, index)
     if data.rankings then
         data.rankings[mode]:put(key, item)
@@ -89,8 +139,12 @@ function addon.replaceCommodity(data, item, offers)
     local key = tostring(item.commodity)
     local low = offers.materials and offers.materials.cost
     data.prices[key] = low
+    data.checkedCommodities = data.checkedCommodities or {}
+    data.checkedCommodities[key] = true
+    if data.unverifiedCommodities then
+        data.unverifiedCommodities[key] = nil
+    end
     if data.rankings then
-        data.checkedCommodities[key] = true
         data.lowest[key], data.levels[key], data.counts[key] = nil, nil, nil
         data.asks[key] = low
     end

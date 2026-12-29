@@ -12,6 +12,7 @@ function addon.newPanelState()
         duration = 3,
         undercut = 0,
         byDemand = false,
+        guide = false,
         minSales = 0,
         minROI = 60,
         maxBuy = 0,
@@ -82,7 +83,13 @@ function addon.newPanelState()
             if self.compareID then
                 return item.link:match("item:(%d+)") == self.compareID
             end
-            return self.suffixQuery == "" or addon.matchesName(item, self.suffixQuery)
+            return self.suffixQuery == ""
+                or addon.matchesName(item, self.suffixQuery)
+                or (
+                    self.guide
+                    and item.gear
+                    and addon.buyerText(item.gear):lower():find(self.suffixQuery:lower(), 1, true)
+                )
         end
         if self.mode == "materials" then
             return addon.matchesName(item, self.search)
@@ -94,10 +101,18 @@ function addon.newPanelState()
         return self.mode == "materials" or self.mode == "vendor" or self.mode == "dip"
     end
 
+    function state:inGuide()
+        return self.mode == "suffix" and self.guide and not self.compareID
+    end
+
     function state:filter(keep)
         local matches, others = {}, {}
         local showAll, total = self:showAll(), 0
-        for _, item in ipairs(self.source or {}) do
+        local source = self.source or {}
+        if self:inGuide() then
+            source = addon.guideRows(source, self.guideContext)
+        end
+        for _, item in ipairs(source) do
             if self:includes(item) then
                 total = total + 1
                 if self.mode ~= "suffix" or self:meetsFilters(item) then
@@ -125,7 +140,7 @@ function addon.newPanelState()
     end
 
     function state:showAll()
-        return self.mode ~= "suffix" or self.compareID or self.allRolls or not addon.scan.show
+        return self.mode ~= "suffix" or self.compareID or self.guide or self.allRolls or not addon.scan.show
     end
 
     function state:toggleCompare()
@@ -144,18 +159,66 @@ function addon.newPanelState()
         self.page = math.floor((index - 1) / self.pageSize) + 1
     end
 
+    -- A new scan may not have reached a material checked on this visit.
+    -- A fresh price or a confirmed removal takes precedence immediately.
+    local function postingSnapshot(item)
+        local scan = addon.scan
+        local latest, live = scan.data or scan.stock, scan.preview
+        if live and latest and latest.checkedCommodities and item.commodity then
+            local key = tostring(item.commodity)
+            if
+                latest.checkedCommodities[key]
+                and not live.prices[key]
+                and not live.checkedCommodities[key]
+            then
+                return latest
+            end
+        end
+        return live or latest
+    end
+
+    function state:bagStock(item)
+        return addon.postStock(postingSnapshot(item), item)
+    end
+
+    function state:checkBag(item)
+        if not item or not item.commodity then
+            return "Select a material stack in Post."
+        end
+        -- A bag's cost is the historical purchase price, not the last observed ask.
+        return addon.scan:check({
+            link = item.link,
+            commodity = item.commodity,
+            cost = item.competingAsk,
+        })
+    end
+
+    function state:postChanged(item)
+        return addon.opportunities.prices.postChanged(item, postingSnapshot(item))
+    end
+
+    -- Compare the bag prices before re-reading inventory and deposit costs.
+    function state:postPricesChanged()
+        for _, item in ipairs(self.source) do
+            if self:postChanged(item) then
+                return true
+            end
+        end
+        return false
+    end
+
     function state:refresh(mode, keep)
         if not keep or (mode and mode ~= self.mode) then
             self.skipped, self.compareID, self.recheck = {}, nil, nil
         end
         self.mode = mode or self.mode
+        self.guideContext = nil
         self.source, self.message, self.missing = {}, nil, 0
         if self.mode == "post" then
             self.source = addon.trading:bags(self.duration)
-            local snapshot = addon.scan.preview or addon.scan.data
-            local prices = snapshot and snapshot.prices
+            local db = addon.market()
             for _, item in ipairs(self.source) do
-                addon.opportunities.prices.plan(item, addon.market(), prices, self.undercut)
+                addon.opportunities.prices.plan(item, db, postingSnapshot(item), self.undercut)
             end
             self.message = "No eligible items in your bags."
         elseif self.mode == "cancel" then
@@ -165,6 +228,9 @@ function addon.newPanelState()
             self.source = addon.saleHistory(addon.market())
         else
             local result, message = addon.results(self.mode, self.byDemand)
+            if self.mode == "suffix" then
+                self.guideContext = addon.guideContext(result)
+            end
             self.message = message
             if result then
                 self.source = result.items

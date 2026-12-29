@@ -222,8 +222,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
       wow-addon-api-agents:
-        specifier: github:JBurlison/WoWAddonAPIAgents#v3.0.3
-        version: https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/df2df87cff210d08f1c58d1c81c71e4577051db7
+        specifier: github:JBurlison/WoWAddonAPIAgents#v3.0.5
+        version: https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/8e134ed8460264b176365f3d1fcf34b14a8628cd
 
   packages/addon-tools: {}
 
@@ -1091,9 +1091,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
-  wow-addon-api-agents@https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/df2df87cff210d08f1c58d1c81c71e4577051db7:
-    resolution: {gitHosted: true, integrity: sha512-ITZzJ6soE77cfrGySychTba764olYO6x/4BFvUHpipv9lREvqN2h4rGQfDgOHuQ3Nve++5+2kfJZecgPL3fIHg==, tarball: https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/df2df87cff210d08f1c58d1c81c71e4577051db7}
-    version: 3.0.3
+  wow-addon-api-agents@https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/8e134ed8460264b176365f3d1fcf34b14a8628cd:
+    resolution: {gitHosted: true, integrity: sha512-Q0o0czxT+TU/88euBoE37tKb1JKVONmBW95/1rnY5rAb3Vw395K9Uk3/8AI0idoYmyLljVhABMmRXVfKWAq08g==, tarball: https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/8e134ed8460264b176365f3d1fcf34b14a8628cd}
+    version: 3.0.5
     engines: {node: '>=22'}
 
   yaml@2.9.1:
@@ -1625,6 +1625,6 @@ snapshots:
 
   why-is-node-running@3.2.1: {}
 
-  wow-addon-api-agents@https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/df2df87cff210d08f1c58d1c81c71e4577051db7: {}
+  wow-addon-api-agents@https://codeload.github.com/JBurlison/WoWAddonAPIAgents/tar.gz/8e134ed8460264b176365f3d1fcf34b14a8628cd: {}
 
   yaml@2.9.1: {}

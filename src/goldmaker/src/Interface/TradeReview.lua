@@ -55,12 +55,18 @@ end
 
 local function reviewNote(q)
     if q.commodity then
+        local extra = vendorNote(q)
+        if q.source == "materials" or q.source == "dip" then
+            local terms = addon.materialTerms(q.quote.item, q.quantity, W.money, W.gain, "\n", q.source)
+                or "Stock changed. Check again before reselling."
+            extra = "\n" .. terms .. "\nUse Check for fresh stock. Leave cash for a deposit."
+        end
         return "Quantity "
             .. q.quantity
             .. " at "
             .. W.money(q.charge / q.quantity)
             .. " each. Confirm spends the total above."
-            .. vendorNote(q)
+            .. extra
     elseif q.kind == "Buy" then
         return buyNote(q)
     elseif q.kind == "Post" then
@@ -137,30 +143,46 @@ function addon.postControls(rail, state, refresh)
     local controls = CreateFrame("Frame", nil, rail)
     controls:SetAllPoints()
     local fields = {}
+    local edited, guid, quantity
     for i, unit in ipairs({ "Gold", "Silver", "Copper" }) do
         local y = 38 + (i - 1) * 44
         W.text(controls, 10, y, 144):SetText(unit)
         fields[i] = W.number(controls, 10, y + 14, 144, i == 1 and 7 or 2)
+        fields[i]:SetScript("OnTextChanged", function(_, userInput)
+            if userInput then
+                edited, state.pinned = true, true
+            end
+        end)
     end
     local duration = W.button(controls, 10, 177, 144, "24h", function()
         state.duration = state.duration % 3 + 1
-        refresh("post")
+        refresh()
     end)
     local offset = W.button(controls, 10, 207, 144, "Match", function()
         state.undercut = (state.undercut + 1) % 3
-        refresh("post")
+        edited = false
+        refresh()
     end)
-    local last
-    function controls:display(item)
-        duration:SetText("List for " .. durations[state.duration])
-        offset:SetText(state.undercut == 0 and "Match scan" or "Undercut " .. state.undercut .. "c")
-        if last ~= item then
-            last = item
-            local price = item and item.value or 0
-            fields[1]:SetText(tostring(math.floor(price / 10000)))
-            fields[2]:SetText(tostring(math.floor(price / 100) % 100))
-            fields[3]:SetText(tostring(price % 100))
+    local stock = W.text(controls, 10, 270, 144)
+    stock:SetWordWrap(true)
+    function controls:showStock(item)
+        if not item or not item.commodity then
+            stock:SetText("")
+            return
         end
+        stock:SetText(addon.bagStockText(item, state:bagStock(item), W.money, "\n"))
+    end
+    function controls:display(item, keep)
+        duration:SetText("List for " .. durations[state.duration])
+        offset:SetText(state.undercut == 0 and "Match low" or "Undercut " .. state.undercut .. "c")
+        if keep and edited and guid and item and guid == item.guid and quantity == item.quantity then
+            return
+        end
+        edited, guid, quantity = false, item and item.guid, item and item.quantity
+        local price = item and item.value or 0
+        fields[1]:SetText(tostring(math.floor(price / 10000)))
+        fields[2]:SetText(tostring(math.floor(price / 100) % 100))
+        fields[3]:SetText(tostring(price % 100))
     end
     function controls:price()
         return (tonumber(fields[1]:GetText()) or 0) * 10000
