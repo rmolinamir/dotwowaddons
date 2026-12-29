@@ -36,6 +36,7 @@
 ---@field rate? number Regional rate in basis points
 
 ---@class GMProviders
+---@field gear? fun(key:string):table? Exact Forever gear guide entry
 ---@field regionalVolume? fun(id:string):number?
 ---@field unitsSold? fun(id:number,day:number):number?
 ---@field outcomes? fun(key:string,day:number,cache:table?):table?
@@ -48,6 +49,8 @@
 ---@field vendor fun(link:string):number?
 
 ---@class GMOpportunity
+---@field gear? table Equipment context for this exact variant
+---@field magicAsk? number Lowest observed general spell power roll on this base
 ---@field lastDeposit? number Last observed 24-hour posting deposit for this roll
 ---@field resale? "suffix"|"dip" Gear resale strategy that depends on competing copies
 ---@field target? number

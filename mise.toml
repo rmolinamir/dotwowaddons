@@ -6,4 +6,4 @@ python = "3.15.3"
 "conda:lua" = "5.1.5"
 stylua = "2.7.0"
 gh = "2.108.0"
-"github:TradeSkillMaster/wowlua-ls" = { version = "v1.2.0", bin = "wowlua_ls" }
+"github:TradeSkillMaster/wowlua-ls" = { version = "1.2.0", bin = "wowlua_ls" }

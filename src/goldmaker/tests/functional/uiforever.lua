@@ -6,20 +6,20 @@ addon.market = function()
 end
 local rows = {}
 local wands = {
-    { suffix = "Shadow Wrath", buyout = 65099, median = 366430 },
-    { suffix = "the Eagle", buyout = 12000, median = 31500 },
-    { suffix = "Intellect", buyout = 9600, median = 11100 },
-    { suffix = "the Whale", buyout = 17500, median = 8700 },
-    { suffix = "the Falcon", buyout = 8900, median = 13800 },
-    { suffix = "the Owl", buyout = 28000, median = 19500 },
-    { suffix = "Healing", buyout = 11000, median = 30000 },
-    { suffix = "the Monkey", buyout = 12500, median = 15700 },
-    { suffix = "the Bear", buyout = 27800, median = 13300 },
+    { bonus = 12761, suffix = "Shadow Wrath", buyout = 65099, median = 366430 },
+    { bonus = 12718, suffix = "the Eagle", buyout = 12000, median = 31500 },
+    { bonus = 12729, suffix = "Intellect", buyout = 9600, median = 11100 },
+    { bonus = 12719, suffix = "the Whale", buyout = 17500, median = 8700 },
+    { bonus = 12758, suffix = "Frozen Wrath", buyout = 8900, median = 13800 },
+    { bonus = 12720, suffix = "the Owl", buyout = 28000, median = 19500 },
+    { bonus = 12735, suffix = "Healing", buyout = 11000, median = 30000 },
+    { bonus = 12757, suffix = "Fiery Wrath", buyout = 12500, median = 15700 },
+    { bonus = 12734, suffix = "Magic", buyout = 27800, median = 13300 },
 }
 
 for i, wand in ipairs(wands) do
     local link = ("|cff1eff00|Hitem:15283::::::::60:::2:1:%d|h[Lunar Wand of %s]|h|r"):format(
-        12720 + i,
+        wand.bonus,
         wand.suffix
     )
     local row = { auctionID = i, quantity = 1, itemLink = link, buyoutAmount = wand.buyout }
@@ -31,6 +31,7 @@ for i, wand in ipairs(wands) do
 end
 
 addon.opportunities = addon.newOpportunities({
+    gear = addon.gearProfile,
     search = function()
         return { rows = rows, count = #rows, missing = 0 }
     end,
@@ -43,7 +44,7 @@ addon.opportunities = addon.newOpportunities({
         return 212.5
     end,
     outcomes = function(key)
-        if key == "15283:12722" then
+        if key == "15283:12718" then
             return { total = 5, sold = 4, deposit = 1250 }
         end
     end,
@@ -457,6 +458,7 @@ function GoldmakerFirstMarket()
         end
     end
     addon.opportunities = addon.newOpportunities({
+        gear = addon.gearProfile,
         group = function(link)
             return link:match(" of (.-)%]")
         end,
@@ -470,4 +472,20 @@ function GoldmakerFirstMarket()
             return nil, "no_search"
         end,
     })
+end
+
+function GoldmakerGuideMarket()
+    GoldmakerFirstMarket()
+    gear = {}
+    for _, roll in ipairs({ { 12758, "Frozen Wrath" }, { 12719, "the Whale" } }) do
+        gear[#gear + 1] = {
+            itemLink = ("|cff1eff00|Hitem:10057::::::::60:::2:1:%d|h[Duskwoven Tunic of %s]|h|r"):format(
+                roll[1],
+                roll[2]
+            ),
+            quantity = 1,
+            buyoutAmount = 12797,
+            vendor = 12711,
+        }
+    end
 end

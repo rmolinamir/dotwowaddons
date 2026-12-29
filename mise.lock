@@ -136,7 +136,7 @@ provenance = "github-attestations"
 [[tools."github:TradeSkillMaster/wowlua-ls"]]
 version = "1.2.0"
 backend = "github:TradeSkillMaster/wowlua-ls"
-specifiers = ["v1.2.0"]
+specifiers = ["1.2.0"]
 
 [tools."github:TradeSkillMaster/wowlua-ls"."platforms.linux-arm64"]
 checksum = "sha256:9f966d1c44f9566c78e83bb26348364f9e7a8448e2320bb40aaa9372127a50be"

@@ -48,6 +48,41 @@ describe("retaining the results of a scan", function()
         expect(feed.counts[addon.variant(wolf)]).toBe(2)
     end)
 
+    it("revalues a previous daily low at midnight even without personal sales", function()
+        local key = addon.variant(wolf)
+        db.items[key] = { asks = { [day - 29] = 50000, [day - 2] = 40000, [day - 1] = 10000 }, sales = {} }
+        listings = { auction(wolf, 1, 10000) }
+        begin()
+        scan:tick()
+        expect(addon.results("suffix").items[1].margin).toBe(28000)
+
+        day = day + 1
+        local updated = addon.results("suffix").items[1]
+        expect(updated.floor).toBe(10000)
+        expect(updated.margin).toBe(-500)
+    end)
+
+    it("uses the scan as a third prior day without requesting base prices again", function()
+        local calls = 0
+        addon.opportunities = addon.newOpportunities({
+            lows = function() end,
+            reference = function()
+                calls = calls + 1
+                return {}
+            end,
+        })
+        db.items[addon.variant(wolf)] = { asks = { [day - 2] = 200, [day - 1] = 300 }, sales = {} }
+        listings = { auction(wolf, 1, 100) }
+        begin()
+        scan:tick()
+        expect(addon.results("suffix").items[1].floor).toBeNil()
+        expect(calls).toBe(1)
+
+        day = day + 1
+        expect(addon.results("suffix").items[1].floor).toBe(200)
+        expect(calls).toBe(1)
+    end)
+
     it("retains a checked competitor as a posting cap after a live purchase", function()
         local key = addon.variant(wolf)
         listings = { auction(wolf, 1, 100), auction(wolf, 1, 900) }

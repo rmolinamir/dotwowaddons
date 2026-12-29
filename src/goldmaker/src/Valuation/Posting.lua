@@ -30,6 +30,11 @@ function addon.resalePlan(quote, now)
     if item.resale == "dip" then
         basis = item.value and price < item.value and "Next ask" or "TSM base"
     end
+    -- A partial search can verify the purchase without confirming the
+    -- second copy that would support the player's resale price.
+    if basis == "Next ask" and (not quote.complete or quote.competitor ~= price) then
+        return
+    end
     return {
         price = price,
         basis = basis,

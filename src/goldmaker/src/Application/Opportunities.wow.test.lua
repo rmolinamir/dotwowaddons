@@ -1,3 +1,29 @@
+describe("adding buyer information to an offer", function()
+    local function inspect(gear)
+        local service = addon.newOpportunities({ lows = addon.externalLows, gear = gear })
+        return service.inspect(addon.market(), "123:12721", "123", wolf, 100)
+    end
+
+    it("works without a guide provider", function()
+        expect(inspect(nil).gear).toBeNil()
+    end)
+
+    it("leaves unsupported variants unclassified", function()
+        expect(inspect(addon.gearProfile).gear).toBeNil()
+    end)
+
+    it("attaches an exact guide entry without setting a price", function()
+        local profile = { level = 40, slot = "Head" }
+        local item = inspect(function(variant)
+            expect(variant).toBe("123:12721")
+            return profile
+        end)
+        expect(item.gear).toBe(profile)
+        expect(item.value).toBeNil()
+        expect(item.target).toBeNil()
+    end)
+end)
+
 it("shares ranked results between commands and panel filters without redundant lookups", function()
     -- Supply all external data directly. Neither TSM nor AHDB is installed.
     local lows = { [97] = 600, [98] = 500, [99] = 700 }

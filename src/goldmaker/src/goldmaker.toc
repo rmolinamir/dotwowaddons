@@ -16,6 +16,7 @@ Market/History.lua
 Integrations/Market.lua
 Integrations/AuctionDB.lua
 Integrations/Armor.lua
+Integrations/GearGuide.lua
 Integrations/TradeSkillMaster.lua
 Integrations/Trading.lua
 Application/Trading.lua
@@ -31,6 +32,7 @@ Valuation/Resale.lua
 Integrations/Merchant.lua
 Application/Resale.lua
 Valuation/Suffix.lua
+Valuation/GearDemand.lua
 Valuation/Comparisons.lua
 Integrations/Search.lua
 Integrations/Browse.lua
@@ -43,6 +45,7 @@ Application/CommodityCheck.lua
 Application/Scanner.lua
 Application/Opportunities.lua
 Interface/Presentation.lua
+Interface/GearAdvice.lua
 Interface/PanelState.lua
 Interface/Widgets.lua
 Interface/Merchant.lua

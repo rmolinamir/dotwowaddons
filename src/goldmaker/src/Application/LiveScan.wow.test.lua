@@ -47,6 +47,144 @@ describe("acting on a scan in progress", function()
         expect(row.margin).toBe(28)
     end)
 
+    local function checkedCopy(id, price)
+        local item = auction(wolf, 1, price)
+        item.auctionID = id
+        item.containsAccountItem, item.containsOwnerItem = false, false
+        return item
+    end
+
+    local function checkRoll()
+        local row = addon.results("suffix").items[1]
+        scan:check(row)
+        scan:searched({ itemID = 123 })
+        return row
+    end
+
+    local function nextScan()
+        for _ = 1, 4 do
+            scan:tick()
+        end
+        now = now + 901
+        scan:start()
+        scan:received()
+        scan:tick()
+    end
+
+    it("does not open a review for a reply at the check deadline before the next frame", function()
+        live = { checkedCopy(7, 10), checkedCopy(9, 40) }
+        local row = addon.results("suffix").items[1]
+        local reviewed
+        scan:check(row, function(quote)
+            reviewed = quote
+        end)
+        now = now + 15
+        scan:searched({ itemID = 123 })
+        expect(reviewed).toBeNil()
+        expect(scan:takeQuote(row)).toBeNil()
+        expect(scan:status()).toContain("timed out")
+        expect(scan.checking).toBeFalsy()
+        expect(scan.busy).toBeTruthy()
+    end)
+
+    it("keeps a listing when an empty search arrives after the deadline", function()
+        local row = addon.results("suffix").items[1]
+        scan:check(row)
+        now = now + 16
+        scan:searched({ itemID = 123 })
+        expect(scan:status()).toContain("timed out")
+        expect(addon.results("suffix").items[1]).toBe(row)
+        expect(row.target).toBe(40)
+    end)
+
+    it("does not continue a browse request in a different auction house", function()
+        local continued = false
+        api.browsed = function()
+            continued = true
+        end
+        scan:check(addon.results("suffix").items[1])
+        addon.house = "Neutral"
+        scan:browsed()
+        expect(continued).toBe(false)
+        expect(scan.checking).toBeFalsy()
+    end)
+
+    it("keeps verified equal competition when Stop restores the previous scan", function()
+        nextScan()
+        live = { checkedCopy(7, 10), checkedCopy(9, 10) }
+        expect(checkRoll().margin).toBe(-1)
+        scan:stop()
+        local restored = addon.results("suffix").items[2]
+        expect(restored.link).toBe(wolf)
+        expect(restored.margin).toBe(-1)
+        expect(restored.nextAsk).toBe(10)
+    end)
+
+    it("does not revive an older low missing from the complete check on Stop", function()
+        offers[0] = auction(wolf, 1, 12)
+        nextScan()
+        live = { checkedCopy(7, 12) }
+        checkRoll()
+        scan:stop()
+        expect(scan.data.prices[addon.variant(wolf)]).toBe(12)
+        for _, item in ipairs(scan.data.suffix) do
+            expect(item.cost).not_.toBe(10)
+        end
+    end)
+
+    it("ignores obsolete later prices while retaining verified vendor offers and other rolls", function()
+        live = { checkedCopy(7, 10), checkedCopy(9, 10) }
+        checkRoll()
+        offers[250] = { itemLink = wolf, quantity = 1, buyoutAmount = 2, vendor = 30 }
+        offers[251] = { itemLink = wolf, quantity = 1, buyoutAmount = 10, vendor = 30 }
+        for _ = 1, 4 do
+            scan:tick()
+        end
+        local key = addon.variant(wolf)
+        expect(scan.data.prices[key]).toBe(10)
+        expect(scan.data.counts[key]).toBe(2)
+        expect(#scan.data.vendor).toBe(3)
+        expect(scan.data.vendor[1].link).toBe(bear)
+        expect(scan.data.vendor[2].cost).toBe(10)
+        expect(scan.data.vendor[3].cost).toBe(10)
+        expect(#scan.data.suffix).toBe(2)
+    end)
+
+    it("removes a disproven extra vendor copy when returning to the previous scan", function()
+        offers[250] = { itemLink = wolf, quantity = 1, buyoutAmount = 15, vendor = 30 }
+        nextScan()
+        expect(#scan.data.vendor).toBe(3)
+        live = { checkedCopy(7, 10) }
+        checkRoll()
+        scan:stop()
+        expect(#scan.data.vendor).toBe(2)
+        expect(scan.data.vendor[2].cost).toBe(10)
+    end)
+
+    it("uses the freshly observed lower price for the completed day's low", function()
+        live = { checkedCopy(7, 10), checkedCopy(9, 8) }
+        checkRoll()
+        for _ = 1, 4 do
+            scan:tick()
+        end
+        local db = addon.market()
+        expect(db.items[addon.variant(wolf)].asks[db.day]).toBe(8)
+    end)
+
+    it("keeps a partial result open to later prices but withholds an unsupported plan", function()
+        api.complete = function()
+            return false
+        end
+        live = { checkedCopy(7, 10) }
+        local row = checkRoll()
+        local quote = scan:takeQuote(row)
+        expect(quote.target).toBe(40)
+        expect(addon.resalePlan(quote, now)).toBeNil()
+        offers[250] = auction(wolf, 1, 8)
+        scan:tick()
+        expect(addon.results("suffix").items[1].cost).toBe(8)
+    end)
+
     it("accepts a live purchase review during processing and never revives a bought offer", function()
         local item = addon.results("vendor").items[1]
         local reviewed
