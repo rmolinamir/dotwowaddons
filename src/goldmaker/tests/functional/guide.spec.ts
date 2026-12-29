@@ -45,6 +45,6 @@ describe("researching a suffix buyer", () => {
     await panel.capture("gear-alternative");
     await panel.click("gearGuide");
 
-    expect(await panel.read()).toContain("Latest item search  •  9 rows");
+    expect(await panel.read()).toContain("Latest item search • 9 rows");
   });
 });
