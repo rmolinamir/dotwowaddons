@@ -130,7 +130,8 @@ local function materialOrder(args)
     print("No matching material. Check the item ID and scan results.")
 end
 
-local function listingLine(mode, index, row)
+local function listingLine(mode, index, state)
+    local row = state.items[index]
     local parts = { index .. ". " .. row.link }
     if mode == "bags" then
         parts[2] = "Paid " .. money(row.paid)
@@ -140,6 +141,9 @@ local function listingLine(mode, index, row)
         parts[6] = addon.planText(row, money)
         parts[7] = "Gain if sold " .. money(row.margin)
         parts[8] = "Min each " .. money(row.minimum)
+        if row.commodity then
+            parts[9] = addon.bagStockText(row, state:bagStock(row), money, " / ")
+        end
     elseif mode == "owned" then
         parts[2] = "Cancel fee " .. money(row.cost)
         parts[3] = "Listed " .. money(row.value)
@@ -260,7 +264,7 @@ SlashCmdList.GOLDMAKER = function(msg)
             "goldmaker: " .. (state.selected and (#state.items .. " rows") or state.message or "No matches.")
         )
         for i = 1, math.min(#state.items, 5) do
-            print(listingLine(msg, i, state.items[i]))
+            print(listingLine(msg, i, state))
         end
         return
     end
@@ -278,6 +282,15 @@ SlashCmdList.GOLDMAKER = function(msg)
                 book.partialReturns or 0
             )
         )
+    end
+    if mode == "bags" and index then
+        local state = addon.newPanelState()
+        state:refresh("post")
+        local item = state.items[tonumber(index) or 0]
+        if not item then
+            return print("No bag item at that position.")
+        end
+        return print("goldmaker: " .. item.link .. " " .. (state:checkBag(item) or "Checking..."))
     end
     if msg == "check again" then
         return print("goldmaker: " .. (addon.scan:check(addon.lastMaterial()) or "Checking..."))

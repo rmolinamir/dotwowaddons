@@ -177,6 +177,8 @@ export async function openGoldmaker(page: Page) {
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
+    linenMarket: () => lua("GoldmakerLinenMarket()"),
+    collectClothAndReturn: () => lua("GoldmakerCollectClothAndReturn()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
     sellStoneAndReturn: () => lua("GoldmakerSellStoneAndReturn()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),

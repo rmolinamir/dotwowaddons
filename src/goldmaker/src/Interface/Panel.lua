@@ -126,7 +126,11 @@ local function build(parent)
         lastPurchase:SetText(last and last.link or "")
         recheck:SetShown(canRecheck or false)
         recheck:SetEnabled(not trade.pending and not blocked)
-        check:SetShown(offers)
+        local bagMaterial = state.mode == "post" and chosen ~= nil and chosen.commodity ~= nil
+        if state.mode == "post" then
+            postControls:showStock(chosen)
+        end
+        check:SetShown(offers or bagMaterial)
         check:SetEnabled(not trade.pending and not blocked and state.selected ~= nil)
         local feedback = scan.feedback
         local different = scan.checked and not addon.sameOffer(scan.checked, state.selected)
@@ -140,6 +144,7 @@ local function build(parent)
                     or trade.message
                     or scan.message
                     or canRecheck and "Stock unknown. Check again for a fresh price."
+                    or bagMaterial and "Review your price before posting."
                     or "Full Scan finds gear across auctions."
             )
         end
@@ -281,6 +286,9 @@ local function build(parent)
     check = W.button(f, 463, 454, 68, "Check", function()
         addon.trading.message = nil
         state.pinned = true
+        if state.mode == "post" then
+            return state:checkBag(state.selected)
+        end
         addon.scan:check(state.selected)
     end)
     buy = W.button(f, 535, 454, 73, "Buy", function()

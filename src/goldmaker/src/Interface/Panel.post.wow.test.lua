@@ -114,3 +114,96 @@ describe("posting during a full scan", function()
         expect(requested).toBe(25)
     end)
 end)
+
+describe("checking a stack from Post", function()
+    local stack, checks, stock
+    beforeEach(function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        ui.click("goldmaker")
+        stack = {
+            link = "|Hitem:2589|h[Linen Cloth]|h",
+            guid = "linen",
+            key = "linen",
+            commodity = 2589,
+            quantity = 5,
+            cost = 25,
+            paid = 125,
+            origin = "materials",
+            deposit = 2,
+        }
+        addon.trading.bags = function()
+            return { stack }
+        end
+        stock = {
+            { price = 25, units = 12 },
+            { price = 31, units = 20 },
+        }
+        checks = 0
+        addon.commoditySearch = function(id)
+            return {
+                ready = function()
+                    return true
+                end,
+                request = function()
+                    checks = checks + 1
+                    addon.scan:commodityResults(id)
+                end,
+                count = function()
+                    return #stock
+                end,
+                full = function()
+                    return true
+                end,
+                read = function(index)
+                    return {
+                        itemID = id,
+                        quantity = stock[index].units,
+                        unitPrice = stock[index].price,
+                        numOwnerItems = 0,
+                        containsAccountItem = false,
+                        containsOwnerItem = false,
+                    }
+                end,
+            }
+        end
+    end)
+
+    it("counts every competing unit when the purchased lot is already in the bag", function()
+        ui.click("Post")
+        expect(ui.find("Check"):IsVisible()).toBeTruthy()
+        ui.click("Check")
+
+        expect(checks).toBe(1)
+        ui.find("Competing stock\n12 at 25c\n12 below 27c")
+        ui.find("Checked stock     Gain if sold   |cffff8070-7c|r     Min for profit each   27c")
+        expect(addon.trading.review).toBeNil()
+        expect(addon.trading.pending).toBeNil()
+    end)
+
+    it("reports the checked price in chat without treating the acquisition cost as an old ask", function()
+        stock = { { price = 31, units = 20 } }
+        local response = run("check bags 1", "20 at 31c")
+        expect(response).not_.toContain("Price changed.")
+        local bags = run("bags", "20 at 0g 0s 31c")
+        expect(bags).toContain("0 below 0g 0s 27c")
+        expect(bags).toContain("Gain if sold 0g 0s 22c")
+        expect(addon.trading.review).toBeNil()
+    end)
+
+    it("distinguishes an empty response from a stack nobody has checked", function()
+        stock = {}
+        ui.click("Post")
+        ui.find("Check current stock.")
+        ui.click("Check")
+        ui.find("No competing stock seen.")
+    end)
+
+    it("keeps gear out of the commodity search", function()
+        stack.commodity, stack.link = nil, wolf
+        ui.click("Post")
+        expect(ui.find("Check"):IsVisible()).toBeFalsy()
+        run("check bags 1", "Select a material stack")
+        run("check bags 2", "No bag item")
+        expect(checks).toBe(0)
+    end)
+end)

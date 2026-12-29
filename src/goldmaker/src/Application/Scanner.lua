@@ -263,6 +263,13 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
+    -- Stop can restore the previous snapshot. Both copies need fresh evidence.
+    local function invalidateStock(id)
+        local key = tostring(id)
+        markUnverified(job, key)
+        markUnverified(scan.data or scan.stock, key)
+    end
+
     local function checkStock(item)
         local trade = addon.trading
         if trade and (trade.pending or trade.review) then
@@ -283,11 +290,7 @@ function addon.newScanner(provider, changed, commodityProvider)
         local request = addon.newCommodityCheck(api, item, now)
         request.commodity, request.house = true, addon.house
         pending, nextCheck = request, now + 1
-        -- Stop can restore the previous snapshot. Keep both prices provisional
-        -- until a complete response replaces the cached offers.
-        local key = tostring(request.id)
-        markUnverified(job, key)
-        markUnverified(scan.data or scan.stock, key)
+        invalidateStock(request.id)
         notify("Checking stock...")
         if not pcall(api.request) and request == pending then
             pending = nil
@@ -521,7 +524,11 @@ function addon.newScanner(provider, changed, commodityProvider)
         if item.commodity then
             self.lastCommodity = { link = item.link, commodity = item.commodity, cost = item.cost }
             item.purchased = true
-            return replaceStock(self.lastCommodity, {})
+            -- Buying any quantity invalidates the old offer. Only a complete
+            -- stock check can establish that no competing units remain.
+            replaceStock(self.lastCommodity, {})
+            invalidateStock(item.commodity)
+            return
         end
         withdraw(item, purchase.quote.competitor, purchase.link)
     end

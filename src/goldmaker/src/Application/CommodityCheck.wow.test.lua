@@ -232,6 +232,109 @@ describe("stopping the first scan with a material purchase", function()
     end)
 end)
 
+describe("checking a bag stack before posting", function()
+    local bag
+    beforeEach(function()
+        bag = { link = link, commodity = 2835, quantity = 5, paid = 25, minimum = 6 }
+    end)
+
+    it("checks a single material without a full scan or a purchase quote", function()
+        local quoted = false
+        local function check()
+            scan:check({ link = link, commodity = bag.commodity, cost = bag.competingAsk }, function()
+                quoted = true
+            end)
+            update()
+        end
+        check()
+        expect(searches).toBe(1)
+        expect(scan.data).toBeNil()
+        expect(scan:status()).not_.toContain("Price changed")
+        local supply = addon.postStock(scan.stock, bag)
+        expect(supply.price).toBe(5)
+        expect(supply.units).toBe(4)
+        expect(supply.below).toBe(4)
+        expect(supply.provisional).toBe(false)
+
+        clock = clock + 1
+        bag.competingAsk = supply.price
+        stock = { live(6, 10) }
+        check()
+        expect(scan:status()).toContain("Price changed")
+        expect(addon.postStock(scan.stock, bag).below).toBe(0)
+        expect(quoted).toBe(false)
+        expect(scan.quote).toBeNil()
+        expect(addon.trading.review).toBeNil()
+        expect(addon.trading.pending).toBeNil()
+    end)
+
+    it("only reports empty stock after a complete check, never after a purchase or a timeout", function()
+        completeFirstScan()
+        purchaseTwo()
+        expect(addon.postStock(scan.data, bag)).toBeNil()
+
+        stock = {}
+        scan:check(scan.lastCommodity)
+        update()
+        expect(addon.postStock(scan.data, bag).empty).toBe(true)
+
+        clock = clock + 1
+        scan:check(scan.lastCommodity)
+        clock = clock + 16
+        scan:tick()
+        expect(addon.postStock(scan.data, bag)).toBeNil()
+    end)
+
+    it("leaves the supply unknown on both sides of Stop after a purchase", function()
+        completeFirstScan()
+        clock = clock + 901
+        startScan(251)
+        purchaseTwo()
+        expect(addon.postStock(scan.preview, bag)).toBeNil()
+        scan:stop()
+        expect(addon.postStock(scan.data, bag)).toBeNil()
+    end)
+
+    it("counts newly read units even before a live batch ranks the material", function()
+        local feed = addon.newScanFeed({
+            read = function()
+                return listing(5, 6)
+            end,
+        }, clock, addon.house)
+        feed:collect(0)
+        expect(addon.postStock(feed, bag).units).toBe(6)
+        feed:collect(1)
+        expect(addon.postStock(feed, bag).units).toBe(12)
+        expect(addon.postStock(feed, bag).provisional).toBe(true)
+    end)
+
+    it("distinguishes a live scan, a checked price and a failed recheck", function()
+        startScan(251)
+        local partial = addon.postStock(scan.preview, bag)
+        expect(partial.units).toBe(6)
+        expect(partial.provisional).toBe(true)
+        expect(partial.lowerBound).toBe(true)
+
+        scan:check(bag)
+        update()
+        local checked = addon.postStock(scan.preview, bag)
+        expect(checked.units).toBe(4)
+        expect(checked.provisional).toBe(false)
+        expect(checked.lowerBound).toBe(false)
+
+        clock = clock + 1
+        stock[1].numOwnerItems = nil
+        scan:check(bag)
+        update()
+        scan:tick()
+        scan:tick()
+        local cached = addon.postStock(scan.data, bag)
+        expect(cached.units).toBe(4)
+        expect(cached.provisional).toBe(true)
+        expect(cached.lowerBound).toBe(true)
+    end)
+end)
+
 describe("checking stock after a partial purchase", function()
     beforeEach(completeFirstScan)
 
