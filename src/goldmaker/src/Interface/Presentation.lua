@@ -117,6 +117,7 @@ function addon.results(mode, byDemand)
         items = items,
         count = snapshot.count,
         missing = snapshot.missing,
+        partial = snapshot.partial,
         comparisons = snapshot.comparisons,
     }
 end
@@ -213,8 +214,13 @@ function addon.demandText(item, compact)
     return compact and "—" or "Sale rate unknown. Need 5 resolved 24h posts or a TSM base rate."
 end
 
-function addon.suffixLines(item, money)
+function addon.suffixLines(item, money, context)
     local lines = { "Exact sales in 30 days: " .. item.sales, addon.demandText(item) }
+    if item.gear then
+        for _, line in ipairs(addon.gearLines(item, context, money)) do
+            lines[#lines + 1] = line
+        end
+    end
     if item.value then
         lines[#lines + 1] = "Median sale: " .. money(item.value)
     end

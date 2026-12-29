@@ -65,6 +65,14 @@ Multiply its sibling median by the ratio and round down to copper. This measures
 A scanned listing is never a completed sale. No comparison can establish how popular a suffix is.
 The [worked example](README.md#why-this-tunic-appeared) uses sample prices. See [ADR 0007](../adr/0007-live-deals.md) for the separation between live results and saved observations.
 
+## Gear guide
+
+The [gear guide](GEAR-DEMAND.md) uses the same target, margin and sale sample as Suffix.
+It adds a buyer, competing spell options and a suggested action. None changes the copper amounts.
+For example, a 3g Shadow Wrath target remains 3g when a Magic wand appears for 1g 50s.
+The guide warns that a buyer can choose the cheaper wand. An identical competing Shadow Wrath wand at 1g 50s instead caps the target there.
+Only complete search results can support **Strong**. A timed-out check cannot supply a new quote or establish that a listing disappeared.
+
 ## Group premiums and listing suggestions
 
 When possible, save the localized suffix and gear type with each sale. Count these sales even if TSM is absent.

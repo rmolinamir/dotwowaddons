@@ -26,6 +26,34 @@ Buy the desirable roll when it costs about the same as ordinary rolls. Resell th
 Buying *of the Whale* does not change it to *of Intellect*. Read [what the panel compares](#what-gets-compared) for the limits.
 All screenshots in this guide use simulated data.
 
+### Find a buyer for a suffix
+
+1. Go to **Goldmaker → Suffix → Full Scan**. Leave **Min sales** at **0** while you build history.
+2. Click **Gear guide**. Start with **Strong** or **Check**. Type a buyer such as `Frost Mage`, a slot such as `Chest`, or a bracket such as `L50` in **Find**.
+3. Read the gold line under the price. **BiS pick** means the gear guide selected this exact roll for that build and level. **Alt** means the guide listed it as another option. **Stat fit** means the stats suit the build. Only the first label means best in slot for that guide.
+4. Use **Compare** to see every available roll of the item, including rolls outside the guide. Check the next identical copy and the competing options. Click **Back to list** to return.
+5. Hover over the row for sales, deposit and cash after purchase. Click **Check** before **Buy**. Read the fresh quote and confirm only if the price and risk still work for you.
+
+| Advice | What to do |
+|---|---|
+| **Strong** | Check this first. Past sales and your 24-hour results support a positive return. You have enough for the item and the last known deposit. A sale is still uncertain. |
+| **Check** | Inspect the price source and local demand. A scan in progress can still change the estimate. |
+| **Compare** | A cheaper **of Magic** roll competes with your intended relist price. Compare the spell bonus before you buy. |
+| **Watch** | Wait for better evidence. A guide pick alone cannot tell you what someone will pay. |
+| **Pass** | Skip it at this price or balance. Check the warning for a loss, unsuccessful listings or a cash shortfall. |
+
+The gold marker shows which listings pass your filters. A red filter name tells you which limit the row missed.
+The guide also shows unpriced rolls, so you can see **0 deals** and still have gear to research.
+**Exit guide** restores your usual list and search. The [gear model](GEAR-DEMAND.md#coverage-and-sources) lists the supported builds. Unlisted rolls can still sell.
+
+![A level 50 Frost Mage pick with no resale estimate in UIForever](uiforever-gear-guide.png)
+
+In this simulated market, the tunic is a leveling pick. There is no selling price to support a flip yet.
+The wand below looks attractive at 435% estimated return. A buyer can get about 85% of its spell bonus for 2g 78s with **of Magic**.
+That alternative costs less than your 6g 50s 99c purchase. Check whether anyone still pays a premium for Shadow Wrath.
+
+![The cheaper Magic wand beside the Shadow Wrath estimate in UIForever](uiforever-gear-alternative.png)
+
 ### Check the vendor queue during a scan
 
 **Vendor** lists buyouts below the merchant price. It puts the largest gain you can afford first.
@@ -181,7 +209,7 @@ Here the TSM estimate is 45c each. Matching the 31c competition after buying 20 
 
 1. Collect the item from your mail and click **Post**. Select eligible gear or a commodity stack from your bags. Use **Refresh** after moving items. **From** cycles through the purchase sources and items without a matched cost.
 2. For a material stack, click **Check**. Goldmaker requests the current supply for that item. This works during the full scan cooldown, including after a trip to the mailbox.
-3. Choose a duration and whether to match the low or undercut it by one or two copper. Changing either setting resets the price fields. Edit the gold, silver and copper fields if needed. For materials you post the selected stack at the entered unit price.
+3. Choose a duration and whether to match the low or undercut it by one or two copper. Changing the duration keeps a typed price. Changing the undercut resets the price fields. For materials you post the selected stack at the entered unit price.
 4. Click **Post** below the list. Verify the quantity, total, deposit and remaining funds. Click **Back** to leave without posting or **Confirm Post** to continue. Blizzard may require another confirmation. You lose the deposit if the listing expires or you cancel it.
 5. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
 
@@ -358,6 +386,8 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
 | `/goldmaker` | Show the best affordable Vendor order, including quantity, total spend and projected merchant gain. |
 | `/goldmaker suffix demand` | Show up to five variants in sale-rate order. |
+| `/goldmaker guide` | Show up to five guide matches for the current search or scan. Include buyer, advice and supporting evidence. |
+| `/goldmaker check guide 1` | Check the first match in the unfiltered scan guide. Check the returned link because live positions can change. |
 | `/goldmaker check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
 | `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |
 | `/goldmaker value [link]` | Checks one linked variant without running a search. |

@@ -9,6 +9,7 @@ end
 -- original sale estimate without querying all price providers a second time.
 function addon.reprice(item, comparisons, house)
     local target = item.target
+    local magicAsk = item.magicAsk
     local basis = item.scenario and item.scenario.kind
     comparisons:apply(item, house)
     local scenario = item.scenario
@@ -17,7 +18,7 @@ function addon.reprice(item, comparisons, house)
     item.roi = item.margin and item.margin * 100 / item.cost
     -- A peer estimate can equal a competing ask while carrying more weight
     -- in the ranking. Publish the change even when the copper amount ties.
-    return item.target ~= target or basis ~= (scenario and scenario.kind)
+    return item.target ~= target or basis ~= (scenario and scenario.kind) or item.magicAsk ~= magicAsk
 end
 
 ---@param offer GMOpportunity
@@ -31,6 +32,8 @@ function addon.present(offer)
     return {
         key = offer.key,
         resale = offer.resale,
+        gear = offer.gear,
+        magicAsk = offer.magicAsk,
         exit = offer.exit,
         posts = offer.posts,
         lastDeposit = offer.lastDeposit,

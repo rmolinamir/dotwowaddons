@@ -12,6 +12,7 @@ function addon.newPanelState()
         duration = 3,
         undercut = 0,
         byDemand = false,
+        guide = false,
         minSales = 0,
         minROI = 60,
         maxBuy = 0,
@@ -82,7 +83,13 @@ function addon.newPanelState()
             if self.compareID then
                 return item.link:match("item:(%d+)") == self.compareID
             end
-            return self.suffixQuery == "" or addon.matchesName(item, self.suffixQuery)
+            return self.suffixQuery == ""
+                or addon.matchesName(item, self.suffixQuery)
+                or (
+                    self.guide
+                    and item.gear
+                    and addon.buyerText(item.gear):lower():find(self.suffixQuery:lower(), 1, true)
+                )
         end
         if self.mode == "materials" then
             return addon.matchesName(item, self.search)
@@ -94,10 +101,18 @@ function addon.newPanelState()
         return self.mode == "materials" or self.mode == "vendor" or self.mode == "dip"
     end
 
+    function state:inGuide()
+        return self.mode == "suffix" and self.guide and not self.compareID
+    end
+
     function state:filter(keep)
         local matches, others = {}, {}
         local showAll, total = self:showAll(), 0
-        for _, item in ipairs(self.source or {}) do
+        local source = self.source or {}
+        if self:inGuide() then
+            source = addon.guideRows(source, self.guideContext)
+        end
+        for _, item in ipairs(source) do
             if self:includes(item) then
                 total = total + 1
                 if self.mode ~= "suffix" or self:meetsFilters(item) then
@@ -125,7 +140,7 @@ function addon.newPanelState()
     end
 
     function state:showAll()
-        return self.mode ~= "suffix" or self.compareID or self.allRolls or not addon.scan.show
+        return self.mode ~= "suffix" or self.compareID or self.guide or self.allRolls or not addon.scan.show
     end
 
     function state:toggleCompare()
@@ -197,6 +212,7 @@ function addon.newPanelState()
             self.skipped, self.compareID, self.recheck = {}, nil, nil
         end
         self.mode = mode or self.mode
+        self.guideContext = nil
         self.source, self.message, self.missing = {}, nil, 0
         if self.mode == "post" then
             self.source = addon.trading:bags(self.duration)
@@ -212,6 +228,9 @@ function addon.newPanelState()
             self.source = addon.saleHistory(addon.market())
         else
             local result, message = addon.results(self.mode, self.byDemand)
+            if self.mode == "suffix" then
+                self.guideContext = addon.guideContext(result)
+            end
             self.message = message
             if result then
                 self.source = result.items

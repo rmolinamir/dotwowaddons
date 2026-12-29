@@ -73,8 +73,18 @@ function addon.newScanner(provider, changed, commodityProvider)
         return self.message
     end
 
+    -- A server event can run before the next OnUpdate at the deadline.
+    local function expireScan(request)
+        if request.house == addon.house and GetServerTime() - request.start < waitLimit then
+            return false
+        end
+        scan:stop()
+        notify("No response. Scan may be on cooldown.")
+        return true
+    end
+
     function scan:received()
-        if not job or job.count then
+        if not job or job.count or expireScan(job) then
             return
         end
         job.count = job.api.count()
@@ -102,8 +112,8 @@ function addon.newScanner(provider, changed, commodityProvider)
             return
         end
         local db = addon.market()
-        -- A 30-day observation can age out without an auction event. Only
-        -- revisit rows with personal history when the market day changes.
+        -- An old low can expire and today's scan becomes a prior day at
+        -- midnight. A row needs at least two earlier days to gain a median.
         local newDay = data.valuationDay and data.valuationDay ~= db.day
         data.valuationDay = db.day
         if not newDay and not next(addon.changedSales) then
@@ -112,9 +122,14 @@ function addon.newScanner(provider, changed, commodityProvider)
         local list = data.suffix
         local updated, cache = false, {}
         for i, item in ipairs(list) do
-            local ageHistory = newDay and (item.posts or (item.sales or 0) > 0)
+            local ageHistory = newDay
+                and (item.posts or item.lastDeposit or (item.sales or 0) > 0 or (item.days or 0) >= 2)
             if ageHistory or addon.changedSales[item.key] then
                 local _, id = addon.variant(item.link)
+                -- Keep the snapshot's base reference when only the date changed.
+                if ageHistory and id and not addon.changedSales[item.key] then
+                    cache[id] = cache[id] or item.reference
+                end
                 local offer = addon.opportunities.inspect(db, item.key, id, item.link, item.cost, cache)
                 if data.comparisons then
                     data.comparisons:apply(offer, db.house)
@@ -209,11 +224,16 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
-    local function advanceStock(request, step)
-        if request.house ~= addon.house or GetServerTime() - request.start >= checkLimit then
-            pending = nil
-            return checked("Check timed out. Retry.")
+    local function expireCheck(request)
+        if request.house == addon.house and GetServerTime() - request.start < checkLimit then
+            return false
         end
+        pending = nil
+        checked("Check timed out. Retry.")
+        return true
+    end
+
+    local function advanceStock(request, step)
         local ok, levels, message, waiting = pcall(step, request)
         if pending ~= request then
             return
@@ -251,7 +271,7 @@ function addon.newScanner(provider, changed, commodityProvider)
     end
 
     function scan:commodityResults(id)
-        if pending and pending.commodity and pending.id == id and pending.house == addon.house then
+        if pending and pending.commodity and pending.id == id and not expireCheck(pending) then
             advanceStock(pending, pending.received)
         end
     end
@@ -301,10 +321,10 @@ function addon.newScanner(provider, changed, commodityProvider)
 
     function scan:tick()
         if pending then
-            if GetServerTime() - pending.start >= checkLimit then
-                pending = nil
-                checked("Check timed out. Retry.")
-            elseif pending.commodity then
+            if expireCheck(pending) then
+                return
+            end
+            if pending.commodity then
                 if pending.more or pending.levels then
                     advanceStock(pending, pending.tick)
                 end
@@ -317,10 +337,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             return
         end
         if not job.count then
-            if GetServerTime() - job.start >= waitLimit then
-                self:stop()
-                notify("No response. Scan may be on cooldown.")
-            end
+            expireScan(job)
         elseif job.index < job.count then
             readBatch(job)
         elseif #job.retry > 0 then
@@ -381,6 +398,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             item = item,
             id = id,
             start = now,
+            house = addon.house,
             onQuote = onQuote,
             recheck = previousQuote ~= nil,
         }
@@ -394,7 +412,7 @@ function addon.newScanner(provider, changed, commodityProvider)
     end
 
     function scan:browsed()
-        if pending and pending.api.browsed then
+        if pending and pending.api.browsed and not expireCheck(pending) then
             pending.api.browsed()
         end
     end
@@ -416,12 +434,7 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
-    local function withdraw(item, replacement, link)
-        local key, cost = addon.tradeKey(link or item.link), item.cost
-        item.purchased = true
-        if job then
-            job:withdraw(key, cost, replacement)
-        end
+    local function withdrawStored(key, cost, replacement)
         local data = scan.data
         if not data then
             return
@@ -456,7 +469,53 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
-    local function updateCompetition(item, quote)
+    local function withdraw(item, replacement, link)
+        local key, cost = addon.tradeKey(link or item.link), item.cost
+        item.purchased = true
+        if job then
+            job:withdraw(key, cost, replacement)
+        end
+        withdrawStored(key, cost, replacement)
+    end
+
+    local function reviseCompetition(data, key, cost, competitor, complete)
+        local previous = data.comparisons:nextAsk(key)
+        data.comparisons:confirm(key, cost, competitor, complete)
+        if previous == data.comparisons:nextAsk(key) then
+            return false
+        end
+        addon.refreshCompetition(data, key, addon.house)
+        return true
+    end
+
+    -- Stop may restore a different low. Retire it only if the complete
+    -- result proves it gone, otherwise compare it with the other copies.
+    local function retainStock(key, stock)
+        local data = scan.data
+        if data then
+            local old = data.prices[key]
+            if job and old and data.comparisons then
+                if not stock.prices[old] then
+                    withdrawStored(key, old, stock.low)
+                else
+                    local competitor = stock.low
+                    if old == stock.low then
+                        competitor = stock.nextAsk
+                    end
+                    reviseCompetition(data, key, old, competitor, true)
+                end
+            end
+            addon.confirmGearStock(data, key, stock)
+            if scan.latest then
+                scan.latest.asks[key] = stock.low
+            end
+        end
+        if job then
+            addon.confirmGearStock(job, key, stock)
+        end
+    end
+
+    local function updateCompetition(item, quote, stock)
         if not item.resale then
             return false
         end
@@ -468,27 +527,31 @@ function addon.newScanner(provider, changed, commodityProvider)
             -- Individual searches rebuild their comparison from live rows.
             return quote.competitor and item.target and quote.competitor < item.target
         end
-        local previous = data.comparisons:nextAsk(item.key)
-        data.comparisons:confirm(item.key, item.cost, quote.competitor, quote.complete)
-        if previous == data.comparisons:nextAsk(item.key) then
-            return false
+        local previousMagic = item.magicAsk
+        if stock then
+            retainStock(item.key, stock)
+        elseif job and scan.data and scan.data.comparisons then
+            reviseCompetition(scan.data, item.key, item.cost, quote.competitor, false)
         end
-        addon.refreshCompetition(data, item.key, addon.house)
-        return true
+        local revised = reviseCompetition(data, item.key, item.cost, quote.competitor, quote.complete)
+        return revised or item.magicAsk ~= previousMagic
     end
 
     function scan:searched(key)
         local search = pending
-        if not search or search.commodity or not key or key.itemID ~= search.id then
+        if not search or search.commodity or not key or key.itemID ~= search.id or expireCheck(search) then
             return
         end
         if search.api.accepts and not search.api.accepts(key) then
             return
         end
-        local quote, matched, gone = addon.findBuyout(search, key, GetServerTime())
+        local quote, matched, gone, stock = addon.findBuyout(search, key, GetServerTime())
         pending = nil
         if gone then
-            withdraw(search.item)
+            withdraw(search.item, stock and stock.low)
+            if stock and search.item.resale and self.show then
+                retainStock(search.item.key, stock)
+            end
             return checked("Listing gone. Removed.", "removed")
         end
         local result = matched and "Price confirmed. Verify before buying."
@@ -496,7 +559,7 @@ function addon.newScanner(provider, changed, commodityProvider)
         if search.onQuote and not quote then
             result = "No verified buyout. Retry."
         end
-        local revised = quote and updateCompetition(search.item, quote)
+        local revised = quote and updateCompetition(search.item, quote, stock)
         if search.recheck then
             quote = nil
             result = matched and "Still listed. Check again." or "Purchase unverified."

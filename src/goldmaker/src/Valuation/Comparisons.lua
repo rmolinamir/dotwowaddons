@@ -113,9 +113,29 @@ local function scenario(offer, ratio)
     }
 end
 
-function addon.newComparisons()
+function addon.newComparisons(prices)
     local comparisons = {}
     local variants, bases, groups, dirty = {}, {}, {}, {}
+    local observed = {}
+
+    -- A search for one roll can reveal a cheaper alternative. Only an
+    -- exact check can replace that alternative's low or prove it gone.
+    function comparisons:observeSiblings(key, siblings)
+        observed[key] = nil
+        for sibling, price in pairs(siblings) do
+            observed[sibling] = math.min(observed[sibling] or price, price)
+        end
+    end
+
+    function comparisons:alternativeAsk(key)
+        local roll = variants[key]
+        local price = roll and roll.cost
+        if prices then
+            price = prices[key]
+        end
+        local other = observed[key]
+        return other and math.min(price or other, other) or price
+    end
 
     function comparisons:add(key, id, link, cost, group)
         local roll = variants[key]
@@ -240,6 +260,9 @@ function addon.newComparisons()
             nextAsk = competitor
         end
         offer.nextAsk = nextAsk
+        -- A roll that another player might prefer is context only.
+        local magic = offer.gear and offer.gear.magic
+        offer.magicAsk = magic and self:alternativeAsk(magic.key)
         offer.peers = roll and #bases[roll.id] - 1 or 0
         offer.peerPrice = roll and roll.peerPrice
         local ratio, count = peerPremium(roll and groups[roll.group], roll and roll.id)

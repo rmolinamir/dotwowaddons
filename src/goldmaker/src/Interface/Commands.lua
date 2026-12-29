@@ -13,9 +13,14 @@ local function signedMoney(copper)
     return (copper < 0 and "" or "+") .. money(copper)
 end
 
-local function describe(e, byDemand)
+local function describe(e, byDemand, context)
     local cost, link = e.cost, e.link
     local parts = { link, e.sales .. (e.sales == 1 and " sale" or " sales"), e.days .. " prior ask days" }
+    if e.gear then
+        for _, line in ipairs(addon.gearLines(e, context, money)) do
+            parts[#parts + 1] = line
+        end
+    end
     if e.external then
         parts[#parts + 1] = "includes AHDB asks"
     end
@@ -89,7 +94,20 @@ local function describe(e, byDemand)
     return table.concat(parts, " / ")
 end
 
-local function review(results, byDemand)
+local function review(view, byDemand, guide)
+    local results = view.items
+    local context = addon.guideContext(view)
+    if guide then
+        results = addon.guideRows(results, context)
+        if #results == 0 then
+            return print("No guide matches. Try /goldmaker suffix.")
+        end
+        if addon.scan.show then
+            print("Gear guide. Check a scan position with /goldmaker check guide 1.")
+        else
+            print("Gear guide. Latest item search. Use /goldmaker scan to check the wider market.")
+        end
+    end
     print(
         ("goldmaker: %d variant%s recorded, showing up to 5."):format(#results, #results == 1 and "" or "s")
     )
@@ -99,7 +117,7 @@ local function review(results, byDemand)
         )
     end
     for i = 1, math.min(5, #results) do
-        print(describe(results[i], byDemand))
+        print(describe(results[i], byDemand or guide, context))
     end
 end
 
@@ -296,14 +314,24 @@ SlashCmdList.GOLDMAKER = function(msg)
         return print("goldmaker: " .. (addon.scan:check(addon.lastMaterial()) or "Checking..."))
     end
     if
-        (mode == "dip" or mode == "destroy" or mode == "vendor" or mode == "materials" or mode == "suffix")
-        and index
+        (
+            mode == "dip"
+            or mode == "destroy"
+            or mode == "vendor"
+            or mode == "materials"
+            or mode == "suffix"
+            or mode == "guide"
+        ) and index
     then
         if not addon.scan.show then
             return print("Select scan results first.")
         end
-        local view = addon.results(mode, demandIndex ~= nil)
-        local item = view and view.items and view.items[tonumber(index) or 0]
+        local view = addon.results(mode == "guide" and "suffix" or mode, demandIndex ~= nil)
+        local items = view and view.items
+        if items and mode == "guide" then
+            items = addon.guideRows(items, addon.guideContext(view))
+        end
+        local item = items and items[tonumber(index) or 0]
         if not item then
             return print("No scan result at that position.")
         end
@@ -330,7 +358,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         return addon.togglePanel()
     end
     local byDemand = msg == "suffix demand"
-    local suffix = msg == "suffix" or byDemand
+    local suffix = msg == "suffix" or byDemand or msg == "guide"
     if msg ~= "" and not suffix then
         return command(msg)
     end
@@ -339,7 +367,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         return print("goldmaker: " .. (reason or "No results."))
     end
     if suffix then
-        return review(result.items, byDemand)
+        return review(result, byDemand, msg == "guide")
     end
     local best, count, missing = result.items[1], result.count, result.missing
     if best then

@@ -33,3 +33,33 @@ describe("the return on one listing", function()
         expect(minimum).toBe(10528)
     end)
 end)
+
+describe("keeping only supported resale plans", function()
+    local quote
+    beforeEach(function()
+        quote = {
+            item = { resale = "suffix", scenario = { kind = "Next ask" } },
+            target = 120000,
+            complete = false,
+        }
+    end)
+
+    it("does not use a scanned second copy as a plan after an incomplete search", function()
+        expect(addon.resalePlan(quote, 10)).toBeNil()
+        quote.competitor = 120000
+        expect(addon.resalePlan(quote, 10)).toBeNil()
+    end)
+
+    it("requires a matching checked second copy for a Dip Watch cap", function()
+        quote.item = { resale = "dip", value = 150000 }
+        quote.complete, quote.competitor = true, 110000
+        expect(addon.resalePlan(quote, 10)).toBeNil()
+        quote.competitor = 120000
+        expect(addon.resalePlan(quote, 10).basis).toBe("Next ask")
+    end)
+
+    it("keeps an independent sale estimate when the item search is incomplete", function()
+        quote.item.scenario = nil
+        expect(addon.resalePlan(quote, 10).basis).toBe("Median sale")
+    end)
+end)
