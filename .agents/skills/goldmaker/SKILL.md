@@ -30,6 +30,8 @@ Use `/goldmaker materials` with an optional name or ID to compare quantities at 
 
 Use `/goldmaker resale 2589 4` to preview four Linen Cloth from the current results. Substitute the item ID and quantity. Compare **If sold there** for the whole order with the TSM estimate per unit. Buying four of 20 at 25c leaves 16 at 25c. Matching them loses 5c after the faction cut. A profitable ask of 27c still needs buyers. For a provisional price, request **Check** and read the new quantity before **Buy**.
 
+After collecting a material from mail, use **Post → Check** or `/goldmaker check bags 1` for row 1 of `/goldmaker bags`. Read the updated bag list. Every competing unit still counts because the player already holds the stack. Retry an unverified check. Unknown supply does not mean empty.
+
 For a relist, read **Paid** as the entire purchase cost and **Suggested each** as a unit price. Compare **Gain if sold** with the merchant exit. The minimum profitable price is a floor, never evidence of demand. Old losses count once. Leave a missing cost or fee unknown. In the review, compare the cash left after purchase with the last observed deposit. The actual deposit appears in Post.
 
 Use `/goldmaker dip`, `/goldmaker destroy`, `/goldmaker bags`, `/goldmaker owned` and `/goldmaker ledger` for read-only context. Explain the difference between the price per unit and the total. Check the displayed item, deposit or cancellation fee, available funds and any price change. The player chooses Confirm Buy, Confirm Post or Confirm Cancel in the game. Never treat an unconfirmed request as a completed transaction.
