@@ -156,6 +156,22 @@ A 20-unit order now leaves a competitor at 25c. Matching it loses 25c after the 
 - If a newer scan changes a suggestion while **Post** is open, refresh the estimate. Preserve a price the player typed for the same stack. Detect a change before opening a review.
 - Carry a complete check into **Post** on the same visit. At 25c per unit, a four-unit stack bought for 1s loses 5c. A regional 45c reference cannot override that competition.
 
+### 8. Can I still sell after collecting the mail?
+
+At [3:07 in the video](https://youtu.be/HNIcYHuO3I0?t=187), the player finds 1,500 cheaper Light Feathers at relisting time.
+Our order preview tells the player what would remain if nobody else traded.
+Closing the auction house to collect mail discards the snapshot. Post can see the bag and its matched cost, but the next full scan may still be on cooldown.
+
+1. Select a material stack in **Post** and click **Check**. Request that item alone. The player can also use `/goldmaker check bags 1` for the first row of `/goldmaker bags`. A gear row cannot start a commodity search.
+2. Use the latest competing ask for price-change messages. Never compare a new ask with the player's acquisition cost to decide whether the market moved.
+3. Count all observed competing units below the minimum profitable unit price. No units from the bag come out of this count. Use **at least** if more could be present. If fees or cost are unknown, show the low and its supply without a profit claim.
+4. A purchase leaves the market unknown. Only a complete, empty stock response establishes that no competitor was seen. On a partial or failed check, keep any previous price visibly unverified.
+5. Refresh the suggestion, stock and deposit for the selected stack. Preserve edits for the same stack only. Show the edited total and gain in the normal review. Leave the final choice to **Confirm Post**.
+
+For example, five cloth cost 1s 25c. After the trip, 12 units cost 25c each and 20 more cost 31c each.
+Matching 25c loses 7c on the stack after the faction cut. The first profitable price is 27c each and 12 units compete below it.
+An ask of 31c would earn 22c if all five sell. No price proves that a buyer will appear.
+
 ## Measure the result
 
 Compare equal budgets and active time in the same market. Track time to first actionable row, stale reviews rejected, cash left after buying, costs with a matched post, unresolved inventory and realized receipts less costs and lost charges.

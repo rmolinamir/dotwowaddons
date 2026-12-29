@@ -29,6 +29,9 @@ end
 function widget:SetParent(parent)
     self.parent = parent
 end
+function widget:SetHeight(height)
+    self.height = height
+end
 function widget:SetPoint(...)
     self.anchor = { ... }
 end

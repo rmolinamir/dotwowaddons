@@ -147,6 +147,9 @@ If a check spans multiple frames, verify that the result is still complete. Reje
 Stopping a first scan discards provisional offers. Separate item checks remain available for this visit. They cannot populate the missing full scan or establish daily lows.
 If a live update replaces a row before the panel redraws, the first click refreshes the selection. Review the quantity again.
 A complete check can cap the Post suggestion during this visit. A later observation or removal replaces that price.
+In **Post**, the previous competing ask is the reference for a price change. The amount paid is the cost basis.
+Count all available competing units below the stack’s minimum profitable price. The player already owns the stack, so subtract no units from this count.
+If the cost or cut is unknown, show the low and its quantity without a profitable threshold. A purchase invalidates supply. Only a complete empty response can show that no competing stock was seen.
 If a quote arrives after the player stops a scan, the review uses the server total. It omits comparisons from discarded rows even if an older snapshot shows the same purchase price.
 A fresh quote lets you review an order. Only **Confirm Buy** can submit it.
 

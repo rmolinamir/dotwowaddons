@@ -156,12 +156,22 @@ function addon.postControls(rail, state, refresh)
     end
     local duration = W.button(controls, 10, 177, 144, "24h", function()
         state.duration = state.duration % 3 + 1
-        refresh("post")
+        refresh()
     end)
     local offset = W.button(controls, 10, 207, 144, "Match", function()
         state.undercut = (state.undercut + 1) % 3
-        refresh("post")
+        edited = false
+        refresh()
     end)
+    local stock = W.text(controls, 10, 270, 144)
+    stock:SetWordWrap(true)
+    function controls:showStock(item)
+        if not item or not item.commodity then
+            stock:SetText("")
+            return
+        end
+        stock:SetText(addon.bagStockText(item, state:bagStock(item), W.money, "\n"))
+    end
     function controls:display(item, keep)
         duration:SetText("List for " .. durations[state.duration])
         offset:SetText(state.undercut == 0 and "Match low" or "Undercut " .. state.undercut .. "c")

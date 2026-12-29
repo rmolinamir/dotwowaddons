@@ -46,6 +46,48 @@ describe("the 33% shortcut", function()
     end)
 end)
 
+describe("competing with other sellers from bags", function()
+    local levels
+    beforeEach(function()
+        levels = { { price = 25, units = 12 }, { price = 31, units = 20 } }
+    end)
+
+    it("keeps the entire current low and excludes a price equal to the profitable minimum", function()
+        local stock = addon.materialStock(levels, 31, false)
+        expect(stock.price).toBe(25)
+        expect(stock.units).toBe(12)
+        expect(stock.below).toBe(12)
+        expect(stock.lowerBound).toBe(false)
+        expect(stock.provisional).toBe(false)
+    end)
+
+    it("shows the observed supply without estimating profit when the minimum is unknown", function()
+        local stock = addon.materialStock(levels, nil, true)
+        expect(stock.price).toBe(25)
+        expect(stock.units).toBe(12)
+        expect(stock.below).toBeNil()
+        expect(stock.lowerBound).toBe(false)
+        expect(stock.provisional).toBe(true)
+    end)
+
+    it("counts all observed prices and flags a possible fourth level below the minimum", function()
+        levels[3] = { price = 32, units = 3 }
+        local stock = addon.materialStock(levels, 34, false)
+        expect(stock.below).toBe(35)
+        expect(stock.lowerBound).toBe(true)
+        expect(stock.provisional).toBe(false)
+        expect(addon.materialStock(levels, 33, false).lowerBound).toBe(false)
+    end)
+
+    it("rejects missing, unordered and incomplete price levels", function()
+        expect(addon.materialStock({}, 27)).toBeNil()
+        levels[2].price = 25
+        expect(addon.materialStock(levels, 27)).toBeNil()
+        levels[2] = { price = 31 }
+        expect(addon.materialStock(levels, 27)).toBeNil()
+    end)
+end)
+
 describe("reselling a material against the remaining supply", function()
     local cloth
     beforeEach(function()

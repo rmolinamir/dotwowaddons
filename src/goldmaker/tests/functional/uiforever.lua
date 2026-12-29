@@ -237,6 +237,50 @@ local fake = {
 }
 addon.connectTrading(fake)
 
+-- A first-time buyer has no price provider, sales history or earlier cloth stack.
+function GoldmakerLinenMarket()
+    local cloth = gear[3]
+    gear, bagRows, db.items = { cloth }, {}, {}
+    addon.opportunities = addon.newOpportunities({
+        search = function()
+            return nil, "no_search"
+        end,
+    })
+    local buy, mailed, cash = fake.buyCommodity, 0, GetMoney()
+    function fake.cash()
+        return cash
+    end
+    function fake.buyCommodity(id, units)
+        cash = cash - units * cloth.buyoutAmount
+        buy(id, units)
+        mailed = units
+    end
+    function fake.vendor(link)
+        return link == cloth.itemLink and cloth.vendor or nil
+    end
+    function fake.deposit()
+        return 39
+    end
+
+    function GoldmakerCollectClothAndReturn()
+        assert(not AuctionHouseFrame:IsVisible() and mailed == 5)
+        if addon.house then
+            addon.closeAuctionHouse()
+        end
+        bag = {
+            guid = "mailed-cloth",
+            bag = 0,
+            slot = 1,
+            link = cloth.itemLink,
+            commodity = cloth.commodity,
+            quantity = mailed,
+        }
+        bagRows, mailed = { bag }, 0
+        GoldmakerOpenAuctionHouse()
+        AuctionHouseFrame.MoneyFrameBorder.MoneyFrame:SetAmount(cash)
+    end
+end
+
 -- One silver is enough for the stone or the blade, but not the axe.
 function GoldmakerVendorBudget()
     local cash, mailed = 100, 0

@@ -42,7 +42,7 @@ const controls = {
   post: [705, 25],
   cancel: [762, 25],
   lastSearch: [90, 464],
-  goldmaker: [290, 532],
+  goldmaker: [295, 532],
   browse: [62, 532],
   close: [787, -6],
 } as const;
@@ -66,9 +66,21 @@ export async function openGoldmaker(page: Page) {
     await healthy();
   }
 
-  async function read() {
+  const read = () => readProbe("GoldmakerRead");
+
+  async function tabLayout() {
+    const result = await readProbe("GoldmakerTabLayout");
+    const [auctions, goldmaker] = result.split(" ~ ");
+    if (!auctions || !goldmaker) {
+      throw new Error(`Missing auction tab measurements: ${result}`);
+    }
+
+    return { auctions, goldmaker };
+  }
+
+  async function readProbe(name: "GoldmakerRead" | "GoldmakerTabLayout") {
     const tag = String(++sequence);
-    await lua(`GoldmakerRead("${tag}")`);
+    await lua(`${name}("${tag}")`);
     await visible(`GM_END${tag}`);
 
     const output = (await body.innerText()).match(
@@ -164,6 +176,7 @@ export async function openGoldmaker(page: Page) {
 
   return {
     read,
+    tabLayout,
     load,
     click,
     capture,
@@ -177,6 +190,8 @@ export async function openGoldmaker(page: Page) {
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
+    linenMarket: () => lua("GoldmakerLinenMarket()"),
+    collectClothAndReturn: () => lua("GoldmakerCollectClothAndReturn()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
     sellStoneAndReturn: () => lua("GoldmakerSellStoneAndReturn()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),

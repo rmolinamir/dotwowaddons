@@ -351,6 +351,48 @@ describe("posting against checked competition", function()
         return { prices = { ["123"] = price }, checkedCommodities = { ["123"] = true } }
     end
 
+    it("counts every unit below the profitable price of an already purchased stack", function()
+        local item = { commodity = 123, link = "item:123", paid = 125, quantity = 5 }
+        local snapshot = checked(25)
+        local row = { commodity = item.commodity, itemLink = item.link }
+        local levels = { { price = 25, units = 12 }, { price = 31, units = 20 } }
+        snapshot.materials = { prices.material(db, row, levels) }
+
+        prices.plan(item, db, snapshot, 0)
+        local stock = addon.postStock(snapshot, item)
+        expect(item.competingAsk).toBe(25)
+        expect(item.margin).toBe(-7)
+        expect(item.minimum).toBe(27)
+        expect(stock.price).toBe(25)
+        expect(stock.units).toBe(12)
+        expect(stock.below).toBe(12)
+        expect(addon.postReturn(item, 31, db.house)).toBe(22)
+    end)
+
+    it("shows supply without a profit claim when historical charges are unknown", function()
+        local item = { commodity = 123, link = "item:123", paid = 125, quantity = 5, unknownFee = true }
+        local snapshot = checked(25)
+        local row = { commodity = item.commodity, itemLink = item.link }
+        snapshot.materials = { prices.material(db, row, { { price = 25, units = 12 } }) }
+
+        prices.plan(item, db, snapshot, 0)
+        local stock = addon.postStock(snapshot, item)
+        expect(stock.units).toBe(12)
+        expect(stock.price).toBe(25)
+        expect(stock.below).toBeNil()
+        expect(item.margin).toBeNil()
+    end)
+
+    it("never substitutes a gear price, a reference or a missing price level for stock", function()
+        local item = { commodity = 123, link = "item:123" }
+        prices.plan(item, db, nil, 0)
+        expect(item.value).toBe(1000)
+        expect(addon.postStock(nil, item)).toBeNil()
+        expect(addon.postStock(checked(25), item)).toBeNil()
+        expect(addon.postStock(checked(nil), { link = wolf })).toBeNil()
+        expect(addon.postStock({ prices = {}, materials = {} }, item)).toBeNil()
+    end)
+
     it("withdraws a checked label when the same price could not be verified again", function()
         local item = { commodity = 123, link = "item:123", paid = 100, quantity = 4 }
         local snapshot = checked(25)

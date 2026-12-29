@@ -121,12 +121,23 @@ function addon.results(mode, byDemand)
     }
 end
 
-local function provisionalStock(snapshot, commodity)
-    local status = addon.commodityStatus(snapshot, tostring(commodity))
-    if status then
-        return status == "unverified"
+-- These units belong to other sellers. The player's bag stack has
+-- already left the auction house and must not reduce the count again.
+function addon.bagStockText(item, stock, money, separator)
+    if not stock then
+        return "Check current stock."
     end
-    return snapshot == addon.scan.preview or (snapshot.missing or 0) > 0
+    if stock.empty then
+        return "No competing stock seen."
+    end
+    local lines = {
+        stock.provisional and "Provisional stock" or "Competing stock",
+        stock.units .. " at " .. money(stock.price),
+    }
+    if stock.below then
+        lines[3] = (stock.lowerBound and "At least " or "") .. stock.below .. " below " .. money(item.minimum)
+    end
+    return table.concat(lines, separator)
 end
 
 -- A quote can outlive its scan. Only reviews need to look up the selected
@@ -137,7 +148,7 @@ function addon.materialTerms(item, count, money, gain, separator, reviewSource)
     if not snapshot or (reviewSource and not addon.isCurrentCommodity(snapshot, reviewSource, item)) then
         return
     end
-    local incomplete = provisionalStock(snapshot, item.commodity)
+    local incomplete = addon.provisionalStock(snapshot, item.commodity)
     local resale = addon.materialResale(item, count, addon.house, incomplete)
     if not resale then
         return

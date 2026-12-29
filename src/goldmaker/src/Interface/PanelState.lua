@@ -162,6 +162,22 @@ function addon.newPanelState()
         return live or latest
     end
 
+    function state:bagStock(item)
+        return addon.postStock(postingSnapshot(item), item)
+    end
+
+    function state:checkBag(item)
+        if not item or not item.commodity then
+            return "Select a material stack in Post."
+        end
+        -- A bag's cost is the historical purchase price, not the last observed ask.
+        return addon.scan:check({
+            link = item.link,
+            commodity = item.commodity,
+            cost = item.competingAsk,
+        })
+    end
+
     function state:postChanged(item)
         return addon.opportunities.prices.postChanged(item, postingSnapshot(item))
     end

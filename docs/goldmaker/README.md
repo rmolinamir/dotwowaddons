@@ -180,20 +180,16 @@ Here the TSM estimate is 45c each. Matching the 31c competition after buying 20 
 ## Post and cancel
 
 1. Collect the item from your mail and click **Post**. Select eligible gear or a commodity stack from your bags. Use **Refresh** after moving items. **From** cycles through the purchase sources and items without a matched cost.
-2. Choose a duration and whether to match or undercut the observed low by one or two copper. Review the gold, silver and copper fields **after** changing these settings. They reset the suggested price. Edit the price directly if needed. For commodities you post the selected stack at the entered unit price.
-3. Click **Post** on the selected row. Verify the quantity, total, deposit and remaining funds, then click **Confirm Post**. Blizzard may require a second confirmation. A deposit ties up cash and is lost if the auction expires or you cancel it.
-4. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
+2. For a material stack, click **Check**. Goldmaker requests the current supply for that item. This works during the full scan cooldown, including after a trip to the mailbox.
+3. Choose a duration and whether to match the low or undercut it by one or two copper. Changing either setting resets the price fields. Edit the gold, silver and copper fields if needed. For materials you post the selected stack at the entered unit price.
+4. Click **Post** below the list. Verify the quantity, total, deposit and remaining funds. Click **Back** to leave without posting or **Confirm Post** to continue. Blizzard may require another confirmation. You lose the deposit if the listing expires or you cancel it.
+5. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
 
 ![Simulated bag listings with the original purchase plan and a minimum profitable price](uiforever-plan.png)
 
 **Buy plan** uses the price you reviewed for this roll. The last line shows its source and age.
 After 24 hours it stays visible for comparison. Goldmaker needs another price source or a price you enter.
 A recent exact sale median takes priority. A cheaper scanned copy can lower the suggestion.
-
-For materials, **Checked stock** identifies a suggestion based on a complete item check during this visit.
-If the next check fails, **Unverified stock** marks the previous price. Use **Check again** to refresh it.
-Post updates the suggestion as scan results arrive. A price you typed stays in the fields for that same stack.
-If the market changes before the panel updates, review the new numbers and click **Post** again.
 
 **Paid** covers the whole lot. **Min for profit each** includes the auction cut, lost deposits and known cancellation fees.
 A red **Gain if sold** warns you about a loss at the suggested price.
@@ -205,6 +201,23 @@ Goldmaker matches whole lots by character, market, variant and quantity in purch
 It excludes matching items already visible in your bags at purchase. Identical new copies can still be ambiguous.
 A dash means a value is unknown. After a partial stack sale, the original cost cannot safely transfer to the rest.
 Check **My sales** for known sales and tracked charges.
+
+### Check a material after collecting the mail
+
+In this UIForever example you paid **1s 25c for five Linen Cloth**. The check finds 12 units at 25c.
+Those 12 belong to other sellers. Your five are already in your bags.
+Matching the low would lose **7c** after the cut. At 27c each you would make a profit, but all 12 cheaper units are still competing with you.
+
+![Post shows 12 units below the profitable price after the mailbox trip in UIForever](uiforever-bag-stock.png)
+
+- **Checked stock** means a complete check supplied the suggested price. Another player can still change the market.
+- **No competing stock seen** means a complete check found no eligible offers. **Check current stock** means supply is unknown.
+- **Provisional stock** or **Unverified stock** means the numbers need another check. **At least** marks a lower bound because Goldmaker only keeps three price levels.
+- The suggestion updates during a scan. A price you type stays in the fields for that stack. If a new price arrives just before you click **Post**, review the update and click **Post** again.
+
+The review uses the price in the fields. Here, click **Back** to avoid listing at a loss.
+
+![UIForever review showing five Linen Cloth at a 7c loss before the player backs out](uiforever-bag-review.png)
 
 ### Reviewing one item
 
@@ -334,6 +347,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker markets [link]` | Shift-click the item to compare faction and neutral asks. |
 | `/goldmaker merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
+| `/goldmaker check bags 1` | Check the material in the first row of `/goldmaker bags`. Use the current row number. Read `/goldmaker status`, then run `/goldmaker bags` again. |
 | `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
 | `/goldmaker scan` | Request one full scan at the auction house. |
 | `/goldmaker check materials 1` | Request current supply for the first material in scan order. Run `/goldmaker status` to check the result. |
