@@ -15,6 +15,9 @@ Start with the decision the evidence supports. Identify the exact linked variant
 - If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
 
 For a new player, start in **Suffix** with **Min sales** at **0**. TSM is optional.
+For gear, use **Gear guide** or `/goldmaker guide`. Identify the exact roll, level, slot, buyer and whether it is a BiS pick, alternative or stat fit.
+Separate the build recommendation from local sales. A percentage beside **Magic** compares the spell bonus only. It gives no sale probability or price.
+Explain **Watch** or **Pass** before recommending a live check. For a scan, `/goldmaker check guide 1` checks the first unfiltered guide position. Confirm the returned link.
 Use **Compare** to see the other rolls. Use **All rolls** and **Find** to investigate a nonmatch.
 The player can resell the same variant. A cheaper roll cannot turn into a premium one.
 Read **Based on**. Peer asks, the next copy and daily lows are listing evidence. Group sales may include the exact sales.

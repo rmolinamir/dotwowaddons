@@ -60,4 +60,28 @@ Regular gain and sale-rate views stay available. Use the tooltip to inspect the 
 - If boots cost 39s 90c and the player has 41s 19c, only 1s 29c remains. Compare this with the last known deposit. Keep an unknown deposit unknown.
 - Changing filter, scan batch, selection, price, cash or a resolved sale must not leave a previous roll's advice on screen. Check never submits a transaction.
 
-Evaluate on matched lots using realized receipts less acquisition cost, cut and lost fees. Track unsold inventory and days tied up separately. Never use projected gain as measured profit.
+Evaluate on matched lots using actual proceeds after the cut. Subtract the purchase cost and lost fees once. Track unsold inventory and days tied up separately. Never use projected gain as measured profit.
+
+## Coverage and sources
+
+The [catalog](../../src/goldmaker/src/Integrations/GearGuide.lua) covers 78 exact recommendations and 10 general spell power rolls.
+Some rolls fit multiple builds. The recommendations come from selected ForeverChanges PvE lists, checked on 2026-12-29 against build 1.60.1.71619.
+**BiS pick** identifies the selected item for a slot on that page. **Alt** identifies another item on the list.
+Players can choose different gear for PvP, leveling, other talents or different caps.
+
+| Level | Build lists | Included rolls |
+|---|---|---|
+| 40 | [Frost Mage](https://foreverchanges.pro/bis/level-40/mage), [Holy Priest](https://foreverchanges.pro/bis/level-40/priest/holy), [Arms Warrior](https://foreverchanges.pro/bis/level-40/warrior), [Retribution Paladin](https://foreverchanges.pro/bis/level-40/paladin) | Frozen Wrath, Healing, Tiger, Gorilla |
+| 50 | [Frost Mage](https://foreverchanges.pro/bis/level-50/mage), [Holy Priest](https://foreverchanges.pro/bis/level-50/priest/holy), [Combat Rogue](https://foreverchanges.pro/bis/level-50/rogue) | Frozen Wrath, Healing, Power |
+| 60 | [Frost Mage](https://foreverchanges.pro/bis/level-60/mage), [Fire Mage](https://foreverchanges.pro/bis/level-60/mage/fire), [Warlock](https://foreverchanges.pro/bis/level-60/warlock), [Shadow Priest](https://foreverchanges.pro/bis/level-60/priest), [Feral Druid](https://foreverchanges.pro/bis/level-60/druid) | Frozen Wrath, Fiery Wrath, Shadow Wrath, Tiger |
+
+**Stat fit** marks the ten Magic alternatives. For example, the [Lunar Wand](https://foreverchanges.pro/item/15283/lunar-wand) gives up to 11 general spell damage or 13 shadow damage.
+For Affliction, the [relative school weight](https://www.naowh.gg/forever/stat-weights) gives `11 / (13 × 0.99) ≈ 85%`.
+The sidebar shows the range across supported builds. Hover for each spec. A cheap alternative can affect a decision even if the original item's median sale stays high.
+
+### Updating the catalog
+
+1. Check the client build, slot, build level and selection on the relevant guide. Open the exact variant. Compare the item ID, bonus and stat amount with the tooltip. For example, check the [Shadow wand](https://www.azebott.com/item/15283-12761-lunar-wand-of-shadow-wrath) and [Frozen tunic](https://www.azebott.com/item/10057-12758-duskwoven-tunic-of-frozen-wrath).
+2. Check a real Forever link through `/goldmaker value`. Verify the key against the item and bonus IDs, including the [Magic bonus](https://www.wowhead.com/forever/item%3D9807/superior-shoulders?bonus=12734) when relevant. A translated name alone cannot identify a roll.
+3. Record the bracket, stat, first choices and alternatives separately. Check every build that shares the key. Add a spell comparison only when both amounts and the relevant weights are available.
+4. Update the [catalog tests](../../src/goldmaker/src/Integrations/GearGuide.test.lua), the build and source links here. Verify an unknown roll still appears in Compare. Repeat the [client checks](IMPLEMENTATION-MATRIX.md) for the new build.
