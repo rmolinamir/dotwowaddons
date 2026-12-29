@@ -61,9 +61,13 @@ function addon.resultsList(list, state, render)
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
         local selected = state.selected
-        sold:SetText(vendor and "ROI" or state.byDemand and "Rate" or "Sales")
+        local guide = state:inGuide()
+        local showRate = state.byDemand or guide
+        sold:SetText(vendor and "ROI" or showRate and "Rate" or "Sales")
         sold:SetShown(suffix or vendor)
-        source:SetText(vendor and "Spend" or suffix and state:showAll() and "Why" or "Based on")
+        source:SetText(
+            vendor and "Spend" or guide and "Advice" or suffix and state:showAll() and "Why" or "Based on"
+        )
         source:SetShown(suffix or vendor or dip)
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
             or post and { "Item", "Paid", "Ask each", "ROI" }
@@ -82,7 +86,7 @@ function addon.resultsList(list, state, render)
         for i, row in ipairs(rows) do
             local index = (state.page - 1) * state.pageSize + i
             local item = state.items[index]
-            row:ShowItem(item, state.mode)
+            row:ShowItem(item, state.mode, state.guideContext)
             row:SetShown(item ~= nil)
             if item then
                 local id = tonumber(item.link:match("item:(%d+)"))
@@ -93,8 +97,7 @@ function addon.resultsList(list, state, render)
                     showVendorRow(row, item, cash)
                 else
                     row.sales:SetText(
-                        suffix and (state.byDemand and addon.demandText(item, true) or tostring(item.sales))
-                            or ""
+                        suffix and (showRate and addon.demandText(item, true) or tostring(item.sales)) or ""
                     )
                     row.price:SetText(
                         sales and (item.manual and "Manual" or "Auto")
@@ -116,7 +119,14 @@ function addon.resultsList(list, state, render)
                     )
                     local reason = suffix and state:miss(item)
                     local basis = suffix and addon.suffixEvidence(item) or ""
-                    if dip then
+                    if guide then
+                        basis = addon.gearLabel(item, state.guideContext)
+                        -- Keep explicit player limits visible. The guide already
+                        -- explains a loss, a missing target or an unknown cut.
+                        if not item.roi or item.roi <= 0 then
+                            reason = nil
+                        end
+                    elseif dip then
                         basis = item.target and item.target < item.value and "Next copy" or "TSM base"
                     end
                     row.basis:SetText(reason and "|cffff8070" .. reason .. "|r" or basis)

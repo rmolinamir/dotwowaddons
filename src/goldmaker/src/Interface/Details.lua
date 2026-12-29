@@ -31,6 +31,11 @@ function addon.buildDetails(detail, rail)
     local summary = W.text(detail, 12, 37, 590, "GameFontHighlight")
     local evidence = W.text(detail, 12, 60, 590)
     local note = W.text(detail, 12, 82, 590)
+    local buyer = W.text(detail, 12, 87, 590, "GameFontNormalSmall")
+    local guidance = W.text(rail, 10, 248, 144, "GameFontNormalSmall")
+    local alternative = W.text(rail, 10, 305, 144)
+    guidance:SetWordWrap(true)
+    alternative:SetWordWrap(true)
     local order = W.text(detail, 12, 77, 590)
     order:SetWordWrap(true)
     local action = W.text(rail, 10, 12, 144, "GameFontNormal")
@@ -82,7 +87,29 @@ function addon.buildDetails(detail, rail)
             footer:SetText("Estimates only. Prices can change.")
         end
         local selected = state.selected
-        heading:ShowItem(selected, state.mode)
+        local guide = state:inGuide()
+        local gear = suffix and selected and selected.gear or nil
+        buyer:SetShown(gear ~= nil)
+        guidance:SetShown(guide)
+        alternative:SetShown(guide)
+        summary:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -31 or -37)
+        evidence:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -51 or -60)
+        note:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -69 or -82)
+        if gear then
+            local advice = addon.gearAdvice(selected, state.guideContext, W.money)
+            buyer:SetText(("%s   •   %s"):format(advice.label, advice.buyers))
+            guidance:SetText(advice.reason)
+            if advice.alternative then
+                alternative:SetText(advice.alternative.ask .. "\n" .. advice.alternative.summary)
+            else
+                local deposit = selected.lastDeposit and W.money(selected.lastDeposit) or "unknown"
+                alternative:SetText(("Last 24h deposit\n%s"):format(deposit))
+            end
+        else
+            guidance:SetText("")
+            alternative:SetText("")
+        end
+        heading:ShowItem(selected, state.mode, state.guideContext)
         local selectedLink = selected and selected.link
         local canBrowse = selectedLink
             and selectedLink:find("item:", 1, true)
@@ -115,7 +142,10 @@ function addon.buildDetails(detail, rail)
         evidence:SetText("")
         note:SetText("")
         order:SetText("")
-        if suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
+        if guide and not selected and #(state.source or {}) > 0 then
+            title:SetText("No guide matches. Try Exit guide.")
+            summary:SetText("Clear Find or check other rolls. The guide covers selected builds only.")
+        elseif suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
             if state.suffixQuery ~= "" and not state.compareID then
                 title:SetText("No matches. Clear Find or try All rolls.")
             elseif not state:showAll() then
@@ -250,7 +280,7 @@ function addon.buildDetails(detail, rail)
                     )
                     local others = selected.peers or 0
                     local comparison = others > 0
-                            and ("    Median of %d other rolls  "):format(others) .. W.money(
+                            and ("    Median of %d other roll%s  "):format(others, others == 1 and "" or "s") .. W.money(
                                 selected.peerPrice
                             )
                         or ""

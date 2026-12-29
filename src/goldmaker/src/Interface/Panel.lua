@@ -55,7 +55,7 @@ local function build(parent)
     local quantity, quantityLabel, shareButton, maxAffordable
     local orderPreview = W.text(rail, 10, 247, 144)
     orderPreview:SetWordWrap(true)
-    local rollToggle, compare, findRoll, findLabel, order, rateKey
+    local rollToggle, compare, findRoll, findLabel, order, rateKey, guideToggle
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     f.dialog = addon.tradeDialog(f)
     local editor
@@ -163,14 +163,22 @@ local function build(parent)
             tab:SetEnabled(mode ~= state.mode)
         end
         filters:SetShown(suffix)
+        local guide = state:inGuide()
+        guideToggle:SetShown(suffix and not state.compareID)
+        guideToggle:SetText(guide and "Exit guide" or "Gear guide")
         findRoll:SetShown(suffix and not state.compareID)
         findLabel:SetShown(suffix and not state.compareID)
         rollToggle:SetShown(
-            suffix and addon.scan.show == true and addon.scan:hasMarket() and not state.compareID
+            suffix
+                and not guide
+                and addon.scan.show == true
+                and addon.scan:hasMarket()
+                and not state.compareID
         )
         rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
         order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
-        rateKey:SetShown(state.byDemand)
+        order:SetShown(not guide)
+        rateKey:SetShown(state.byDemand or guide)
         compare:SetShown(suffix)
         compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
         compare:SetText(state.compareID and "Back to list" or "Compare")
@@ -226,7 +234,10 @@ local function build(parent)
         if suffix and addon.scan.show and addon.scan:hasMarket() then
             status:SetText(
                 ("%s  •  %d deal%s  •  %d roll%s"):format(
-                    state.compareID and "Compare" or addon.scan.preview and "Live" or "Scan",
+                    state.compareID and "Compare"
+                        or guide and "Guide"
+                        or addon.scan.preview and "Live"
+                        or "Scan",
                     state.matches,
                     state.matches == 1 and "" or "s",
                     state.total,
@@ -251,6 +262,19 @@ local function build(parent)
         budgetChanged = nil
         state:refresh(mode, keep)
         render(keep and state.pinned)
+    end
+
+    function f:RefreshGuideBalance()
+        local context = state.guideContext
+        local cash = addon.trading:cash()
+        if not context or context.cash == cash then
+            return
+        end
+        context.cash = cash
+        if state:inGuide() then
+            state:filter(state.pinned and state.selected)
+        end
+        render()
     end
     -- Leave the portrait clear. Keep each action in the same position as
     -- players switch views, including while the scan counters change.
@@ -389,8 +413,20 @@ local function build(parent)
     findLabel = W.text(list, 112, 252, 38, "GameFontNormalSmall")
     findLabel:SetText("Find")
     findRoll = W.input(list, 146, 246, 152, 48, false)
+    guideToggle = W.button(list, 399, 246, 106, "Gear guide", function()
+        state.guide = not state.guide
+        -- A buyer name is meaningful only inside the guide.
+        if state.guide then
+            state.previousQuery = state.suffixQuery
+        else
+            state.suffixQuery = state.previousQuery or ""
+            findRoll:SetText(state.suffixQuery)
+        end
+        state:filter()
+        render()
+    end)
     findRoll:SetScript("OnTextChanged", function(self)
-        if state.mode == "suffix" then
+        if state.mode == "suffix" and state.suffixQuery ~= self:GetText() then
             state.suffixQuery = self:GetText()
             state:filter()
             render()
@@ -616,11 +652,20 @@ end
 
 -- Avoid changing a reviewed order if a money event arrives during a trade.
 function addon.refreshBudget()
-    if not panel or not panel:IsShown() or not (state:showsCommodities() or state.mode == "post") then
+    if not panel or not panel:IsShown() then
+        return
+    end
+    if not (state:showsCommodities() or state.mode == "post" or state.mode == "suffix") then
         return
     end
     if addon.trading.pending or panel.dialog:IsShown() then
         budgetChanged = true
+        return
+    end
+    if state.mode == "suffix" then
+        if not panel.editor:IsShown() then
+            panel:RefreshGuideBalance()
+        end
         return
     end
     panel:Refresh(nil, true)

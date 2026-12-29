@@ -3,6 +3,7 @@ addon.opportunities = addon.newOpportunities({
     lows = addon.externalLows,
     samples = addon.samples,
     group = addon.armorGroup,
+    gear = addon.gearProfile,
     destroy = addon.destroyReference,
     reference = addon.baseReference,
     vendor = addon.vendorPrice,
