@@ -53,3 +53,25 @@ function GoldmakerRead(tag)
     end
     print("GM_BEGIN" .. tag, table.concat(lines, " ~ "), "GM_END" .. tag)
 end
+
+function GoldmakerTabLayout(tag)
+    local host = AuctionHouseFrame
+    local function measure(tab, previous)
+        return ("%.1f x %.1f, top %.1f, gap %.1f"):format(
+            tab:GetWidth(),
+            tab:GetHeight(),
+            tab:GetTop(),
+            tab:GetLeft() - previous:GetRight()
+        )
+    end
+    local native = measure(host.AuctionsTab, host.SellTab)
+    local custom = "missing"
+    for _, parent in ipairs({ host:GetChildren() }) do
+        for _, tab in ipairs({ parent:GetChildren() }) do
+            if tab:IsVisible() and tab.GetText and tab:GetText() == "Goldmaker" then
+                custom = measure(tab, host.AuctionsTab)
+            end
+        end
+    end
+    print("GM_BEGIN" .. tag, native .. " ~ " .. custom, "GM_END" .. tag)
+end

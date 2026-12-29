@@ -33,6 +33,20 @@ describe("opening Goldmaker", () => {
 });
 
 describe("moving between auction tabs", () => {
+  it("matches Auctions in size, alignment and spacing on both sides of a click", async () => {
+    const client = await openAuctionHouse("clean");
+
+    const inactive = await client.tabLayout();
+
+    expect(inactive.goldmaker).toBe(inactive.auctions);
+
+    await client.openPanel();
+
+    const selected = await client.tabLayout();
+
+    expect(selected.goldmaker).toBe(selected.auctions);
+  });
+
   it("uses Shift-click to find a wand on Buy and returns to the same list", async () => {
     const market = await openPanel();
 

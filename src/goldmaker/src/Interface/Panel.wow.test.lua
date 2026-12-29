@@ -149,7 +149,20 @@ describe("Goldmaker in the auction house", function()
         AuctionHouseFrame = host
         AuctionHouseFrameDisplayMode = { Buy = { "SearchBar" }, ItemSell = { "ItemSellFrame" } }
         host.AuctionsTab = CreateFrame("Button", nil, host)
-        host.Tabs = { CreateFrame("Button"), CreateFrame("Button"), host.AuctionsTab }
+        host.SellTab = CreateFrame("Button", nil, host)
+        host.Tabs = { CreateFrame("Button"), host.SellTab, host.AuctionsTab }
+        function host.SellTab:GetRight()
+            return 1043
+        end
+        function host.AuctionsTab:GetLeft()
+            return 1046
+        end
+        function host.AuctionsTab:GetWidth()
+            return 84
+        end
+        function host.AuctionsTab:GetHeight()
+            return 32
+        end
         function host:SetTitle(text)
             self.title = text
         end
@@ -197,7 +210,34 @@ describe("Goldmaker in the auction house", function()
             button.selected = false
             button:SetEnabled(true)
         end
-        function PanelTemplates_TabResize() end
+        function PanelTemplates_TabResize(tab, padding, absolute, minimum)
+            tab.width = absolute or math.max(minimum, 56 + 20 + padding)
+        end
+    end)
+
+    it("uses the rendered Auctions size and the gap after Sell", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        local tab = find("Goldmaker")
+        expect(tab.width).toBe(84)
+        expect(tab.height).toBe(32)
+        expect(tab.anchor[2]).toBe(host.AuctionsTab)
+        expect(tab.anchor[4]).toBe(3)
+        expect(tab.anchor[5]).toBe(0)
+    end)
+
+    it("measures the row again after the auction house reopens", function()
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        local tab = find("Goldmaker")
+        frame:OnEvent("AUCTION_HOUSE_CLOSED")
+        function host.AuctionsTab:GetWidth()
+            return 90
+        end
+        function host.SellTab:GetRight()
+            return 1041
+        end
+        frame:OnEvent("AUCTION_HOUSE_SHOW")
+        expect(tab.width).toBe(90)
+        expect(tab.anchor[4]).toBe(5)
     end)
 
     it("opens inside the native window and yields to Sell without adding a Blizzard mode", function()
@@ -433,6 +473,7 @@ describe("Goldmaker in the auction house", function()
             attached = page
             button = CreateFrame("Button", nil, host)
             button:SetText(label)
+            button:SetPoint("LEFT", host, "RIGHT", 77, 0)
             count = count + 1
         end
         function shared:GetButton()
@@ -453,6 +494,8 @@ describe("Goldmaker in the auction house", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         addon.togglePanel()
         expect(find("Refresh").parent.parent).toBe(attached)
+        expect(button.anchor[4]).toBe(77)
+        expect(button.width).toBe(84)
         expect(count).toBe(1)
     end)
 

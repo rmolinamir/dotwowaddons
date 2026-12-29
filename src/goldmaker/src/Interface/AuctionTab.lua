@@ -1,6 +1,28 @@
 local _, addon = ...
 local label = "Goldmaker"
 
+-- Forever can render a different gap from the XML anchor offset.
+-- Read the two native edges after Blizzard has laid out the row.
+local function fitTab(host, button, previous)
+    local function layout()
+        local auctions = host.AuctionsTab or host.Tabs[#host.Tabs]
+        local width = auctions:GetWidth()
+        -- Allow room for the label when Auctions is shorter in this locale.
+        PanelTemplates_TabResize(button, 0, nil, width)
+        button:SetHeight(auctions:GetHeight())
+        if previous then
+            local left = auctions:GetLeft()
+            local right = host.SellTab and host.SellTab:GetRight()
+            local gap = left and right and left - right or 3
+            button:ClearAllPoints()
+            button:SetPoint("LEFT", previous, "RIGHT", gap, 0)
+        end
+    end
+    -- The template resizes its label on every OnShow. LibAHTab owns its anchors.
+    button:HookScript("OnShow", layout)
+    layout()
+end
+
 -- A private parent keeps the XML template's parentArray out of Blizzard's Tabs.
 local function nativeTab(host, page)
     local parent = CreateFrame("Frame", nil, host)
@@ -8,8 +30,7 @@ local function nativeTab(host, page)
     parent:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT")
     local button = CreateFrame("Button", nil, parent, "AuctionHouseFrameTabTemplate")
     button:SetText(label)
-    button:SetPoint("LEFT", host.Tabs[#host.Tabs], "RIGHT", -14, 0)
-    PanelTemplates_TabResize(button, 20, nil, 70)
+    fitTab(host, button, host.Tabs[#host.Tabs])
     PanelTemplates_DeselectTab(button)
 
     -- Forever hides its active subframes for an empty display mode. Do not
@@ -40,7 +61,9 @@ local function attach(host, page)
     if lib and lib.CreateTab and lib.GetButton and lib.SetSelected then
         local id = "goldmaker"
         lib:CreateTab(id, page, label)
-        return lib:GetButton(id), function()
+        local button = lib:GetButton(id)
+        fitTab(host, button)
+        return button, function()
             lib:SetSelected(id)
         end
     end
