@@ -1,0 +1,8 @@
+describe("trading command compatibility", function()
+    it("keeps both older shortcuts on the dottrader handler", function()
+        expect(SLASH_GOLDMAKER1).toBe("/goldmaker")
+        expect(SLASH_GOLDMAKER2).toBe("/ahsniper")
+        expect(SLASH_GOLDMAKER3).toBe("/dottrader")
+        expect(type(SlashCmdList.GOLDMAKER)).toBe("function")
+    end)
+end)

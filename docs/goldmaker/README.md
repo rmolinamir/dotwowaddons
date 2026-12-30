@@ -1,13 +1,19 @@
-# goldmaker for WoW Forever
+# dottrader for WoW Forever
 
-**You can use goldmaker with the built-in auction house. TSM, Forever Leveling BiS and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. Only a separate confirmation click can submit a trade. This is a test build. Start by opening a review and clicking **Back**.
+**You can use dottrader with the built-in auction house. TSM, Forever Leveling BiS and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. Only a separate confirmation click can submit a trade. This is a test build. Start by opening a review and clicking **Back**.
+
+**Upgrading from Goldmaker**
+
+Install `goldmaker.zip` over the existing `goldmaker` folder. The AddOns list and auction tab now say **dottrader**. Your history and watches still use `goldmakerDB`. Both `/goldmaker` and `/dottrader` work. Earlier screenshots show the old name.
 
 ## Try it without any price history
 
-![Goldmaker tab beside Auctions in UIForever](uiforever-launcher.png)
+![dottrader tab beside Auctions in UIForever](uiforever-launcher.png)
 
-1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Click **Goldmaker** beside **Auctions**. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
+![dottrader with no market history or optional add-ons in UIForever](uiforever-start.png)
+
+1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable dottrader on the character screen.
+2. Click **dottrader** beside **Auctions**. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
 3. Keep the auction house open. After the server sends the snapshot, the first matching deal appears while the scan continues. More listings can change its estimate.
 4. Read **Pay now**, **Resale estimate** and **Possible gain**. Check the source below the estimate. **Compare rolls** shows other suffixes on the same item. **Pass** hides this offer. **Restore passed** brings it back.
 5. Click **Check price** to verify the listing. Once the price is confirmed, click **Review buy**. Check the auction ID, item and price. Click **Back** to leave without buying. Only **Confirm Buy** spends gold.
@@ -68,13 +74,13 @@ The number beside **Watches** updates as scan results appear. Turn **Sound on** 
 
 ### Follow the selected result
 
-After **Full Scan** starts returning results, click **Live off** to switch to **Live on**. Stop on one offer for about a second. Goldmaker checks just that selection in the appraisal, Suffix, Vendor, Materials or Dip Watch. It waits at least two seconds between automatic requests and about 15 seconds before checking an unchanged selection again. A valid gear quote, a pending transaction or a dialog pauses checks. Leaving the tab turns them off.
+After **Full Scan** starts returning results, click **Live off** to switch to **Live on**. Stop on one offer for about a second. dottrader checks just that selection in the appraisal, Suffix, Vendor, Materials or Dip Watch. It waits at least two seconds between automatic requests and about 15 seconds before checking an unchanged selection again. A valid gear quote, a pending transaction or a dialog pauses checks. Leaving the tab turns them off.
 
 Use **Check** or **Check price** for an immediate request. The auction house can throttle or delay either kind of request. A complete search can remove a missing offer. A timeout cannot. The rest of the scan is still a snapshot. No live check opens a purchase review or buys anything.
 
 ### Find a buyer for a suffix
 
-1. Open **Goldmaker → Full Scan**. The defaults are **0** minimum sales and **60%** minimum profit.
+1. Open **dottrader → Full Scan**. The defaults are **0** minimum sales and **60%** minimum profit.
 2. Select **Gear guide** to put the best supported purchases first. The regular Suffix list keeps its gain order. Use **Find** for a build such as `Frost Mage`, a slot such as `Chest`, a level such as `L50` or a tier such as `T1`.
 3. Select a row. Read the verdict and reason under the item name. Hover over the item to see the full list of builds, sale history, deposit and remaining cash.
 4. Click **Compare** to see every available roll of that item. **Back to list** returns to the guide. **Exit guide** restores your previous search.
@@ -95,7 +101,7 @@ Look below **Bought** and **Spent**. **TSM · Market + sale rate** means TSM sup
 | **Watch** | Wait for stronger evidence or inspect a cheaper substitute. A high estimated return alone can be misleading. |
 | **Pass** | Skip this price. Check your limits, cash, deposit and expired posts. |
 
-**0 deals** can still leave useful guide matches. In the example below, the tunic costs 1g 27s 97c. A 60% return would require a sale of at least **2g 15s 54c** on the first post. Without a supported price, Goldmaker leaves **Buy up to**, **Relist** and **Net gain** blank.
+**0 deals** can still leave useful guide matches. In the example below, the tunic costs 1g 27s 97c. A 60% return would require a sale of at least **2g 15s 54c** on the first post. Without a supported price, dottrader leaves **Buy up to**, **Relist** and **Net gain** blank.
 
 Select **Appraise** on [the unpriced tunic in the guide](uiforever-gear-guide.png) to see how much you would need to sell it for.
 
@@ -105,7 +111,7 @@ Select **Appraise** on [the unpriced tunic in the guide](uiforever-gear-guide.pn
 
 **BiS pick** means a guide chose that exact roll for a slot and build. **Alt** means the guide listed another option. The built-in [634 rolls](GEAR-SOURCES.md) come from level 20, 30, 40, 50, 60 and Tier 1 lists. The guide level can exceed the level required to equip the item.
 
-**Stat fit** means the attributes suit a build. The optional [Forever Leveling BiS add-on](https://github.com/thunder426/ForeverLevelingBiS-API) extends this to supported rolls at equip levels 1–60. It supplies stat weights. Goldmaker uses the actual linked stats and skips unsupported or incomplete results. A fit alone cannot earn **Buy**. Hover for other buyers when you see **+ more**.
+**Stat fit** means the attributes suit a build. The optional [Forever Leveling BiS add-on](https://github.com/thunder426/ForeverLevelingBiS-API) extends this to supported rolls at equip levels 1–60. It supplies stat weights. dottrader uses the actual linked stats and skips unsupported or incomplete results. A fit alone cannot earn **Buy**. Hover for other buyers when you see **+ more**.
 
 ![UIForever showing a simulated level 37 robe with a calculated Frost Mage fit](uiforever-gear-fit.png)
 
@@ -155,14 +161,14 @@ For example, a merchant pays **7c** for each stone. Two at 5c and three at 6c co
 
 ![UIForever confirmation for five stones at two prices with 7c projected gain](uiforever-vendor-depth.png)
 
-Click **Buy** to request one quote. Check the quantity, price range, total, payout and projected gain. Sellers can change even when the total stays the same. Goldmaker rejects a changed total. If the check expires or stock is incomplete, run **All below vendor** again. Only **Confirm Buy** submits the order.
+Click **Buy** to request one quote. Check the quantity, price range, total, payout and projected gain. Sellers can change even when the total stays the same. dottrader rejects a changed total. If the check expires or stock is incomplete, run **All below vendor** again. Only **Confirm Buy** submits the order.
 
 ### Check again after a merchant trip
 
 After buying a material in **Vendor**, collect your mail and sell the items to a merchant.
-Return to the same auction house with the same character and open **Goldmaker → Vendor**.
+Return to the same auction house with the same character and open **dottrader → Vendor**.
 During this session, **Check again** remembers the material even while **Full Scan** is on cooldown.
-You can also use `/goldmaker check again`. A UI reload clears the shortcut.
+You can also use `/dottrader check again`. A UI reload clears the shortcut.
 
 ![UIForever after a merchant trip, before requesting stock](uiforever-vendor-reopen.png)
 
@@ -194,7 +200,7 @@ sold out items, token costs and items that bind on pickup. A reload clears the s
 
 1. Run **Full Scan** at a faction auction house and wait for it to finish.
 2. Visit a neutral auctioneer. Wait for the 15-minute scan cooldown and run **Full Scan** again. You can also visit the markets in reverse order.
-3. Hover over a Goldmaker row. If both scans contain the same item variant, the tooltip shows both unit asks and their ages. Use `/goldmaker markets [link]` for items outside the list.
+3. Hover over a dottrader row. If both scans contain the same item variant, the tooltip shows both unit asks and their ages. Use `/dottrader markets [link]` for items outside the list.
 
 Both scans must be less than an hour old in the same session. A stopped scan leaves the previous result in place.
 Only the newest completed scan at each house counts. Missing or incomplete listings can hide a cheaper offer.
@@ -208,10 +214,10 @@ A buyer might never pay 80c. Check fees, travel time, stock and local demand bef
 From an appraisal, use **Check price → Review buy** and continue at step 3. From **Expert list & tools**, use the steps below.
 
 1. Select a row. Use the mouse wheel over the list to move the selection. **Skip** hides an offer. Neither action spends money.
-2. Click **Buy**. Goldmaker looks up a matching live listing or uses the recent **Check** result. For gear, check the item, auction ID, buyout and remaining gold. For materials, check the quantity, unit price and total. A quote can expire.
+2. Click **Buy**. dottrader looks up a matching live listing or uses the recent **Check** result. For gear, check the item, auction ID, buyout and remaining gold. For materials, check the quantity, unit price and total. A quote can expire.
 3. Click **Back** to leave without buying, or **Confirm Buy** to spend the displayed amount. The panel checks your funds again. A different gear listing at the same price cannot replace the reviewed auction ID.
-4. Wait for the server. If the result is unclear, check the auction house and mailbox before trying again. Goldmaker never retries a purchase automatically.
-5. After a failed gear purchase, Goldmaker can check the original listing again. A complete, matching search that proves the offer is gone removes it. Incomplete results, a timeout or insufficient funds leave the offer unverified. An equivalent listing needs a new review.
+4. Wait for the server. If the result is unclear, check the auction house and mailbox before trying again. dottrader never retries a purchase automatically.
+5. After a failed gear purchase, dottrader can check the original listing again. A complete, matching search that proves the offer is gone removes it. Incomplete results, a timeout or insufficient funds leave the offer unverified. An equivalent listing needs a new review.
 
 On **Suffix** and gear in **Dip Watch**, compare **Gain if sold** with **Vendor gain**.
 In the simulation below, selling the boots to a merchant earns 62s. Selling them at the TSM base estimate earns 76s 40c after the cut.
@@ -228,7 +234,7 @@ The actual deposit depends on the item in your bags. Keep enough cash to post it
 
 1. Click **Full Scan**, then open **Materials** as soon as results appear. You can use this tab without TSM. Type part of a name or the exact item ID to narrow the list. Clear the field to see all materials.
 2. Select an item. **Unit** is the lowest scanned price per unit. **At low** is the number offered at that price across eligible stacks. The top panel shows up to three price levels. Each count applies to that price alone.
-3. Check **Sold 7d**. This is the number of units Goldmaker confirmed sold from your posts on this character in this market during the previous seven complete UTC days. A dash means there is no usable evidence. The list puts your highest tracked volume first.
+3. Check **Sold 7d**. This is the number of units dottrader confirmed sold from your posts on this character in this market during the previous seven complete UTC days. A dash means there is no usable evidence. The list puts your highest tracked volume first.
 4. Click **Check** to request current stock for the selected item. A complete response updates Materials, Vendor and Dip Watch together. Wait for the item name and quantity. If the response is incomplete or the auction house is busy, check again.
 5. Enter a quantity. **Use 1 day** rounds one seventh of tracked sales down. **33%** rounds 33% of the stock at the lowest price up to whole units. Both shortcuts stop at your cash and the first price level. Review the total and the units that would remain. Leave cash for deposits.
 6. Read **If sold there**. This is the gain or loss for your whole order if you match the lowest remaining price and sell every unit. For a quick flip, skip a red result. **Min for profit** is the lowest unit price that would earn at least 1c on the order after the cut.
@@ -250,11 +256,11 @@ The next price depends on the quantity you buy.
 **Provisional** means the scan is still running, prices are missing, or the latest **Check** has yet to return complete results.
 If a check times out, the previous numbers stay visible. Click **Check** again.
 If you stop the scan before the quote arrives, the review can still show the purchase total. Ignore any earlier estimate and check the item again before reselling.
-**At least** means more units could be below your profitable price. Goldmaker keeps only the three cheapest prices.
+**At least** means more units could be below your profitable price. dottrader keeps only the three cheapest prices.
 **No other ask seen** means you have no competing price to match. The minimum profitable price alone tells you nothing about demand.
 
 In a second simulation, you buy five of 20 units and the next check finds only 12 left at 25c.
-Other players can trade while you shop. Goldmaker waits for fresh stock instead of subtracting your order from the scan.
+Other players can trade while you shop. dottrader waits for fresh stock instead of subtracting your order from the scan.
 
 ![Checking stock again after buying Linen Cloth in UIForever](uiforever-restock.png)
 
@@ -263,7 +269,7 @@ Other players can trade while you shop. Goldmaker waits for fresh stock instead 
 ## Watch prices
 
 - **Dip Watch** compares scan lows with TSM’s base market estimate after a 5% cut. For gear, a cheaper copy of the exact roll limits the resale price. When a check changes the competition, read the revised estimate before clicking **Buy** again. **History** switches between the preceding UTC hour and the preceding 24 complete hours. Only matching deals from your scans contribute. A dash means there is no observation.
-- **Disenchant** compares gear with TSM's average material value after the same cut. Verify your skill and the market for those materials. Goldmaker does not disenchant items.
+- **Disenchant** compares gear with TSM's average material value after the same cut. Verify your skill and the market for those materials. dottrader does not disenchant items.
 
 These two lists need their respective TSM sources. A green profit estimate does not guarantee a buyer.
 
@@ -282,7 +288,7 @@ Open **My Flips** below the appraisal or in **My sales**. Click **Last 7 days** 
 
 ![My Flips summary for a simulated sale in UIForever](uiforever-flips.png)
 
-Buy through Goldmaker, collect the whole purchase and use **Post** for the matching bag item. A verified full sale of that tracked auction closes the flip. Its estimated net is the gross sale less the faction auction cut, purchase price, lost deposits and cancellation fees. The final successful deposit returns to you. Check your mail for actual payment.
+Buy through dottrader, collect the whole purchase and use **Post** for the matching bag item. A verified full sale of that tracked auction closes the flip. Its estimated net is the gross sale less the faction auction cut, purchase price, lost deposits and cancellation fees. The final successful deposit returns to you. Check your mail for actual payment.
 
 In this example the wand sold for **3g**. After the cut, **2g 85s** remained. Subtract the purchase of **1g**, the lost **5s** deposit and **50c** cancellation fee. Estimated net was **1g 79s 50c**.
 
@@ -290,13 +296,13 @@ In this example the wand sold for **3g**. After the cut, **2g 85s** remained. Su
 
 - **Open cost** includes purchases of any age with no verified exit. It can include items you used or sold to a merchant. It is not a bag count.
 - **Unresolved** covers partial lots and unknown fees or cuts. These cannot contribute to net. A missing auction or manual sale entry cannot close a flip.
-- **Time to verified sale** ends when Goldmaker sees the completed sale. It can include time offline. **Best suffix** sums known results by the English suffix in the link.
+- **Time to verified sale** ends when dottrader sees the completed sale. It can include time offline. **Best suffix** sums known results by the English suffix in the link.
 - **My sales** is the price history. It can include sales with no known purchase price. **My Flips** tracks only matched purchases on this character in this market. The period filters purchases by purchase time and completed results by observed sale time.
 
 ## Post and cancel
 
 1. Collect the item from your mail and click **Post**. Select eligible gear or a commodity stack from your bags. Use **Refresh** after moving items. **From** cycles through the purchase sources and items without a matched cost.
-2. For a material stack, click **Check**. Goldmaker requests the current supply for that item. This works during the full scan cooldown, including after a trip to the mailbox.
+2. For a material stack, click **Check**. dottrader requests the current supply for that item. This works during the full scan cooldown, including after a trip to the mailbox.
 3. Choose a duration and whether to match the low or undercut it by one or two copper. Changing the duration keeps a typed price. Changing the undercut resets the price fields. For materials you post the selected stack at the entered unit price.
 4. Click **Post** below the list. Verify the quantity, total, deposit and remaining funds. Click **Back** to leave without posting or **Confirm Post** to continue. Blizzard may require another confirmation. You lose the deposit if the listing expires or you cancel it.
 5. To remove a listing, open **Cancel**, select an owned buyout and click **Cancel** below the list. Check the auction ID, fee and deposit risk before clicking **Confirm Cancel**.
@@ -304,7 +310,7 @@ In this example the wand sold for **3g**. After the cut, **2g 85s** remained. Su
 ![Simulated bag listings with the original purchase plan and a minimum profitable price](uiforever-plan.png)
 
 **Buy plan** uses the price you reviewed for this roll. The last line shows its source and age.
-After 24 hours it stays visible for comparison. Goldmaker needs another price source or a price you enter.
+After 24 hours it stays visible for comparison. dottrader needs another price source or a price you enter.
 A recent exact sale median takes priority. A cheaper scanned copy can lower the suggestion.
 
 **Paid** covers the whole lot. **Min for profit each** includes the auction cut, lost deposits and known cancellation fees.
@@ -313,7 +319,7 @@ Edit the unit price on the left. Check the result for your edited price in the c
 
 ![UIForever posting confirmation with deposit, estimated gain and vendor payout](uiforever-post-plan.png)
 
-Goldmaker matches whole lots by character, market, variant and quantity in purchase order.
+dottrader matches whole lots by character, market, variant and quantity in purchase order.
 It excludes matching items already visible in your bags at purchase. Identical new copies can still be ambiguous.
 A dash means a value is unknown. After a partial stack sale, the original cost cannot safely transfer to the rest.
 Check **My sales** for known sales and tracked charges.
@@ -328,7 +334,7 @@ Matching the low would lose **7c** after the cut. At 27c each you would make a p
 
 - **Checked stock** means a complete check supplied the suggested price. Another player can still change the market.
 - **No competing stock seen** means a complete check found no eligible offers. **Check current stock** means supply is unknown.
-- **Provisional stock** or **Unverified stock** means the numbers need another check. **At least** marks a lower bound because Goldmaker only keeps three price levels.
+- **Provisional stock** or **Unverified stock** means the numbers need another check. **At least** marks a lower bound because dottrader only keeps three price levels.
 - The suggestion updates during a scan. A price you type stays in the fields for that stack. If a new price arrives just before you click **Post**, review the update and click **Post** again.
 
 The review uses the price in the fields. Here, click **Back** to avoid listing at a loss.
@@ -338,21 +344,21 @@ The review uses the price in the fields. Here, click **Back** to avoid listing a
 ### Reviewing one item
 
 Select a row and click **View in Buy**, or **Shift-click** the row or the selected item’s name.
-Goldmaker switches to Blizzard’s **Buy** tab and searches for the base item so you can compare its rolls.
+dottrader switches to Blizzard’s **Buy** tab and searches for the base item so you can compare its rolls.
 If the server is busy, the name stays in the search box. Click Blizzard’s **Search** when it is ready.
-If you see no results, check the category, level and quality filters. Goldmaker leaves your Buy filters in place.
+If you see no results, check the category, level and quality filters. dottrader leaves your Buy filters in place.
 
 Close chat and finish editing or reviewing a trade before searching. With chat open, Shift-click inserts a link.
 A Shift-click from your bags can also open Buy when Blizzard forwards the item name. Stack splitting takes priority.
 
-Return to **Goldmaker** to continue the scan. To review an individual search, open the item’s auctions on **Buy**, then choose **Last search** in Goldmaker.
+Return to **dottrader** to continue the scan. To review an individual search, open the item’s auctions on **Buy**, then choose **Last search** in dottrader.
 Leaving the tab closes an unconfirmed review. It does not reverse a purchase you already confirmed.
 
 ![Simulated scan comparing the boots and a wand](uiforever-vendor.png)
 
 Verify the current price and merchant value before committing to a buyout.
 
-Other auction add-ons can change the tab order. If an add-on hides Blizzard’s auction window, look for **goldmaker** at the top center of your screen. The button opens a movable panel. If the window lacks tab support, look for the button in its title bar. You can also use `/goldmaker ui` to toggle the panel.
+Other auction add-ons can change the tab order. If an add-on hides Blizzard’s auction window, look for **Open dottrader** at the top center of your screen. The button opens a movable panel. If the window lacks tab support, look for the button in its title bar. You can also use `/dottrader ui` to toggle the panel.
 
 ## What gets compared?
 
@@ -365,18 +371,18 @@ Other auction add-ons can change the tab order. If an add-on hides Blizzard’s 
 | Prior low | The price comes from daily listing lows on at least three earlier days. |
 | Peer asks | Other items of this gear type show how sellers price the suffix relative to their own ordinary rolls. |
 | Next ask | Another copy limits the estimate. One expensive competing listing can give a misleading result. |
-| No target | Goldmaker lacks a comparison. Use **Compare** or **Shift-click** to investigate. |
+| No target | dottrader lacks a comparison. Use **Compare** or **Shift-click** to investigate. |
 
 A cheaper competing copy caps the proposed resale price. If two copies cost the same, buying one leaves a competitor at your cost.
-A sale at that price loses the auction cut. Goldmaker hides that deal by default.
+A sale at that price loses the auction cut. dottrader hides that deal by default.
 
 **Sales** counts exact recorded sales. **Group sales** includes those exact sales with a recorded gear type.
 Never add those counts together. Hover the item for sample sizes, available prior prices and the TSM base value.
 The [decision model](DEAL-MODEL.md) explains how the video and player reports informed these rules.
 
-A scan requests a snapshot of the whole auction house. Goldmaker evaluates single gear buyouts and eligible commodities with an exact unit price. It skips bids and listings marked as yours. Missing data can leave gaps. A snapshot can go stale. **Refresh** restores skipped rows without requesting new prices. **Last search** switches to the most recent individual search, which can change when you click **Check** or use another add-on. **Scan results** brings back the queue.
+A scan requests a snapshot of the whole auction house. dottrader evaluates single gear buyouts and eligible commodities with an exact unit price. It skips bids and listings marked as yours. Missing data can leave gaps. A snapshot can go stale. **Refresh** restores skipped rows without requesting new prices. **Last search** switches to the most recent individual search, which can change when you click **Check** or use another add-on. **Scan results** brings back the queue.
 
-Goldmaker waits 15 minutes between accepted scan requests. Other add-ons may also use the game's cooldown. Closing the auction house clears the queue but keeps historical observations. You can still review individual gear searches during cooldown.
+dottrader waits 15 minutes between accepted scan requests. Other add-ons may also use the game's cooldown. Closing the auction house clears the queue but keeps historical observations. You can still review individual gear searches during cooldown.
 
 [See the wand comparison in the full list.](uiforever-suffix.png)
 
@@ -389,9 +395,9 @@ In this example, the Eagle wand moves ahead of the Shadow Wrath wand even though
 
 ![Simulated wand deals sorted by sale rate with the Eagle first](uiforever-sale-rate.png)
 
-- **You 4/5** means four sales and one expiry for this exact roll. Goldmaker needs at least five resolved 24-hour posts by this character in this market in the last 30 days.
-- **R 42%** is TSM’s regional rate for the base wand. Every roll of that wand shares it. You can use Goldmaker without TSM.
-- **—** means there is no usable rate. **You 0/5** means five observed expirations. Goldmaker puts that roll after the unknowns.
+- **You 4/5** means four sales and one expiry for this exact roll. dottrader needs at least five resolved 24-hour posts by this character in this market in the last 30 days.
+- **R 42%** is TSM’s regional rate for the base wand. Every roll of that wand shares it. You can use dottrader without TSM.
+- **—** means there is no usable rate. **You 0/5** means five observed expirations. dottrader puts that roll after the unknowns.
 
 Choose **Sort by gain** to return to the original order. Sorting leaves prices, profit and filters unchanged.
 To see why a roll missed a filter, click **All rolls** and read the first failed rule in red under **Why**.
@@ -403,7 +409,7 @@ When a Suffix row shows **24h**, check the observed sales fraction and **Break-e
 
 ![A simulated 24-hour estimate in UIForever](uiforever-exit.png)
 
-You need three sales of the variant and five confirmed sales or expirations from your own 24-hour Goldmaker posts. With fewer resolved posts, the displayed gain assumes a buyer and excludes lost deposits. The add-on cannot recover expired auctions it never observed.
+You need three sales of the variant and five confirmed sales or expirations from your own 24-hour dottrader posts. With fewer resolved posts, the displayed gain assumes a buyer and excludes lost deposits. The add-on cannot recover expired auctions it never observed.
 
 ## Review a suffix deal
 
@@ -415,37 +421,37 @@ You need three sales of the variant and five confirmed sales or expirations from
 
 This is a test build. The live server, controller navigation and placement with other auction add-ons still need in-game testing.
 
-If upgrading from the AHSniper prototype, disable it before enabling goldmaker. The old `/ahsniper` command remains an alias. This package starts a separate `goldmakerDB` and leaves old saved data untouched.
+If upgrading from the AHSniper prototype, disable it before enabling dottrader. The old `/ahsniper` command remains an alias. This package starts a separate `goldmakerDB` and leaves old saved data untouched.
 
 ## Choose your data sources
 
-Start with goldmaker alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor, the built-in guide and Check work without any other add-on.
+Start with dottrader alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor, the built-in guide and Check work without any other add-on.
 
-- [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value, regional sale rate, regional daily volume for materials and Destroy value. Those fields appear only when available.
-- [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. Goldmaker can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.
-- [Forever Leveling BiS](https://github.com/thunder426/ForeverLevelingBiS-API) adds calculated fits. Enable it alongside Goldmaker and run a fresh search or scan. Goldmaker ignores personal weights. See [supported builds and equipment](GEAR-DEMAND.md#coverage-and-sources).
+- [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. dottrader asks TSM for the base item's market value, regional sale rate, regional daily volume for materials and Destroy value. Those fields appear only when available.
+- [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. dottrader can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.
+- [Forever Leveling BiS](https://github.com/thunder426/ForeverLevelingBiS-API) adds calculated fits. Enable it alongside dottrader and run a fresh search or scan. dottrader ignores personal weights. See [supported builds and equipment](GEAR-DEMAND.md#coverage-and-sources).
 
 ### Check which add-ons supplied data
 
-Select a row and hover over **TSM** or **Forever Leveling BiS** at the bottom of the Goldmaker tab. Green text names the data for that row. Hover to see the numbers or matching builds. Changing filters uses the same results. After you update either add-on or its data, run a fresh search or scan.
+Select a row and hover over **TSM** or **Forever Leveling BiS** at the bottom of the dottrader tab. Green text names the data for that row. Hover to see the numbers or matching builds. Changing filters uses the same results. After you update either add-on or its data, run a fresh search or scan.
 
 | What you see | What it means |
 |---|---|
 | **Market price** or **Regional sale rate** | TSM supplied that value for the base item. Every suffix shares it. |
-| **Stat fit** | Goldmaker matched the linked stats to a build using weights from Forever Leveling BiS. |
+| **Stat fit** | dottrader matched the linked stats to a build using weights from Forever Leveling BiS. |
 | **Weights, no fit** | The add-on supplied weights. No eligible build matched this roll. |
 | **Data in scan** or **Data in search** | The source returned data in this set of results. There is no value for the current selection. This can also happen when filters hide all rows. |
-| **Ready to scan** | Goldmaker can reach the add-on. There is no lookup result yet. |
+| **Ready to scan** | dottrader can reach the add-on. There is no lookup result yet. |
 | **No data** | The lookup returned no usable values. Hover for the next step. |
-| **Unavailable** | Goldmaker cannot reach the add-on. If you want its data, check that it is enabled and up to date. |
+| **Unavailable** | dottrader cannot reach the add-on. If you want its data, check that it is enabled and up to date. |
 | **Not used here** | This view does not need that source. |
 
 ## Start collecting history
 
-1. Copy the goldmaker folder into the Forever client's Interface/AddOns folder. Check for `goldmaker/goldmaker.toc`. Start the client and enable goldmaker.
+1. Copy the goldmaker folder into the Forever client's Interface/AddOns folder. Check for `goldmaker/goldmaker.toc`. Start the client and enable dottrader.
 2. Enable whichever optional sources you use. You can skip this step.
-3. Open the auction house and search for individual pieces of gear. goldmaker saves observations automatically. Run `/goldmaker suffix` to review all loaded results from the active view. Another add-on can change that search. Always check the link and current cost.
-4. Open your own auctions to let the client refresh sold rows. Use `/goldmaker value` followed by a shift-clicked item link to check the count before adding a missed sale.
+3. Open the auction house and search for individual pieces of gear. dottrader saves observations automatically. Run `/dottrader suffix` to review all loaded results from the active view. Another add-on can change that search. Always check the link and current cost.
+4. Open your own auctions to let the client refresh sold rows. Use `/dottrader value` followed by a shift-clicked item link to check the count before adding a missed sale.
 
 ## Optional chat commands
 
@@ -453,13 +459,13 @@ Use these when following outside instructions. The images below are simulated ch
 
 ### Check a vendor sale
 
-Enter `/goldmaker` after selecting one gear item. Here the cap costs 18s 50c and vendors for 21s. That leaves 2s 50c. Confirm the vendor will take it and the live price still matches.
+Enter `/dottrader` after selecting one gear item. Here the cap costs 18s 50c and vendors for 21s. That leaves 2s 50c. Confirm the vendor will take it and the live price still matches.
 
 ![Vendor check in chat](vendor.png)
 
 ### Compare suffixes
 
-Enter `/goldmaker suffix`. A suffix is the part of the name that identifies a stat variation, such as “of Shadow Wrath.” This first search found a wand for 7g. There is no matching sales history or other price evidence in this example.
+Enter `/dottrader suffix`. A suffix is the part of the name that identifies a stat variation, such as “of Shadow Wrath.” This first search found a wand for 7g. There is no matching sales history or other price evidence in this example.
 
 ![First search with no sales](early.png)
 
@@ -469,36 +475,36 @@ After three matching sales the same command can show an estimate. The median sal
 
 ### Record a missed sale
 
-Type `/goldmaker value`, add a space, then Shift-click the actual item link. Press Enter. If the count is missing a completed sale, use the sold command below. The brackets stand for the clickable link.
+Type `/dottrader value`, add a space, then Shift-click the actual item link. Press Enter. If the count is missing a completed sale, use the sold command below. The brackets stand for the clickable link.
 
 | Command | What it does |
 |---|---|
-| `/goldmaker materials` or `/goldmaker materials linen` | Show up to five matching materials with quantities at each price, tracked sales, regional daily volume and a one-day quantity. You can also use an item ID. |
-| `/goldmaker resale 2589 4` | Preview four Linen Cloth from the current results. Replace 2589 with the item ID and 4 with the quantity. This command never requests a purchase. |
-| `/goldmaker dip` or `/goldmaker destroy` | Show up to five TSM-based estimates from the current scan. |
-| `/goldmaker markets [link]` | Shift-click the item to compare faction and neutral asks. |
-| `/goldmaker merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
-| `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
-| `/goldmaker check bags 1` | Check the material in the first row of `/goldmaker bags`. Use the current row number. Read `/goldmaker status`, then run `/goldmaker bags` again. |
-| `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
-| `/goldmaker watches` | List saved watches and match counts for current results. |
-| `/goldmaker flips` or `/goldmaker flips 30` | Show seven or 30 days of confirmed sales, estimated net, open cost and unresolved results. |
-| `/goldmaker scan` | Request one full scan at the auction house. |
-| `/goldmaker check materials 1` | Request current supply for the first material in scan order. Run `/goldmaker status` to check the result. |
-| `/goldmaker check again` | Recheck the last material bought on this visit. A Vendor material also works on a return trip in this session. |
-| `/goldmaker check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/goldmaker status`. |
-| `/goldmaker status` or `/goldmaker stop` | Show progress or cancel local work. |
-| `/goldmaker search` or `/goldmaker results` | Switch to the last individual search or the active scan results. |
-| `/goldmaker ui` | Toggle the panel, including away from the auction house. |
-| `/goldmaker` | Show the best affordable Vendor order, including quantity, total spend and projected merchant gain. |
-| `/goldmaker suffix demand` | Show up to five variants in sale-rate order. |
-| `/goldmaker guide` | Show the first five guide matches with verdicts, price limits and buyers. Uses the applied limits and ignores Find and Skip. |
-| `/goldmaker check guide 1` | Check the first match in the unfiltered scan guide. Check the returned link because live positions can change. |
-| `/goldmaker check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
-| `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |
-| `/goldmaker value [link]` | Checks one linked variant without running a search. |
-| `/goldmaker sold 65099 [link]` | Records one sale at a **gross** price of 6g 50s 99c today. Replace the number with the actual price in copper and shift-click the item. |
-| `/goldmaker undo` | Removes the latest manual sale in this market once. |
+| `/dottrader materials` or `/dottrader materials linen` | Show up to five matching materials with quantities at each price, tracked sales, regional daily volume and a one-day quantity. You can also use an item ID. |
+| `/dottrader resale 2589 4` | Preview four Linen Cloth from the current results. Replace 2589 with the item ID and 4 with the quantity. This command never requests a purchase. |
+| `/dottrader dip` or `/dottrader destroy` | Show up to five TSM-based estimates from the current scan. |
+| `/dottrader markets [link]` | Shift-click the item to compare faction and neutral asks. |
+| `/dottrader merchant 1` | Check the first item at an open merchant. Use the position in the full stock list, starting at 1. |
+| `/dottrader bags` or `/dottrader owned` | Review up to five bag items or loaded active buyouts. |
+| `/dottrader check bags 1` | Check the material in the first row of `/dottrader bags`. Use the current row number. Read `/dottrader status`, then run `/dottrader bags` again. |
+| `/dottrader ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
+| `/dottrader watches` | List saved watches and match counts for current results. |
+| `/dottrader flips` or `/dottrader flips 30` | Show seven or 30 days of confirmed sales, estimated net, open cost and unresolved results. |
+| `/dottrader scan` | Request one full scan at the auction house. |
+| `/dottrader check materials 1` | Request current supply for the first material in scan order. Run `/dottrader status` to check the result. |
+| `/dottrader check again` | Recheck the last material bought on this visit. A Vendor material also works on a return trip in this session. |
+| `/dottrader check suffix 1` | Check the first ranked suffix result. Use `vendor` for vendor results. Positions use the unfiltered scan order. Read the returned link, then run `/dottrader status`. |
+| `/dottrader status` or `/dottrader stop` | Show progress or cancel local work. |
+| `/dottrader search` or `/dottrader results` | Switch to the last individual search or the active scan results. |
+| `/dottrader ui` | Toggle the panel, including away from the auction house. |
+| `/dottrader` | Show the best affordable Vendor order, including quantity, total spend and projected merchant gain. |
+| `/dottrader suffix demand` | Show up to five variants in sale-rate order. |
+| `/dottrader guide` | Show the first five guide matches with verdicts, price limits and buyers. Uses the applied limits and ignores Find and Skip. |
+| `/dottrader check guide 1` | Check the first match in the unfiltered scan guide. Check the returned link because live positions can change. |
+| `/dottrader check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
+| `/dottrader suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |
+| `/dottrader value [link]` | Checks one linked variant without running a search. |
+| `/dottrader sold 65099 [link]` | Records one sale at a **gross** price of 6g 50s 99c today. Replace the number with the actual price in copper and shift-click the item. |
+| `/dottrader undo` | Removes the latest manual sale in this market once. |
 
 Only add sales the automatic collector missed. Manual entries have no auction ID for deduplication. Enter neutral sales while at the neutral auction house. Outside the auction house, commands use your faction.
 
@@ -516,7 +522,7 @@ Use the [project skill](../../.agents/skills/goldmaker/SKILL.md) with a screensh
 
 The character ledger stores up to 50 watches per market, the last 500 closed or unresolved returns, and up to 24 posting events per lot. Older records can lack a purchase time. Live checks and stock depth reset when you leave. Keep a backup before changing builds.
 
-Goldmaker adds hourly dip observations and a per-character trading ledger to the existing market data in `goldmakerDB`. The upgrade is additive. To roll back, exit the game and replace the add-on folder with your prior copy. Restore a backup of `WTF/Account/<account>/SavedVariables/goldmaker.lua` only if you want to discard newer history. Rolling back saved data cannot undo a trade.
+dottrader adds hourly dip observations and a per-character trading ledger to the existing market data in `goldmakerDB`. The upgrade is additive. To roll back, exit the game and replace the add-on folder with your prior copy. Restore a backup of `WTF/Account/<account>/SavedVariables/goldmaker.lua` only if you want to discard newer history. Rolling back saved data cannot undo a trade.
 
 ## Development
 

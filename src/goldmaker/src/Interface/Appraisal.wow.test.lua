@@ -9,7 +9,7 @@ end)
 local function openDeals()
     rows = { auction(wolf, 1, 10), auction(bear, 1, 20) }
     addon.lastKey = key
-    ui.click("goldmaker")
+    ui.click("Open dottrader")
 end
 
 local function resultRow(link)
@@ -23,7 +23,7 @@ end
 
 describe("reviewing one roll at a time", function()
     it("opens the first visit with a choice of goals and a way into the full toolset", function()
-        ui.click("goldmaker")
+        ui.click("Open dottrader")
         expect(ui.find("Scan for gear"):IsVisible()).toBeTruthy()
         expect(ui.find("Find vendor bargains"):IsVisible()).toBeTruthy()
         expect(ui.find("Manage sales"):IsVisible()).toBeTruthy()

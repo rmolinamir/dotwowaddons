@@ -48,7 +48,7 @@ local function standalone()
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
     end)
-    W.text(f, 24, 13, 142, "GameFontNormalLarge"):SetText("goldmaker")
+    W.text(f, 24, 13, 142, "GameFontNormalLarge"):SetText("dottrader")
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -6)
     f:SetScript("OnHide", function()
@@ -98,7 +98,7 @@ function addon.togglePanel()
 end
 
 local function fallback(host)
-    launcher = launcher or W.button(UIParent, 0, 0, 116, "goldmaker", addon.togglePanel)
+    launcher = launcher or W.button(UIParent, 0, 0, 128, "Open dottrader", addon.togglePanel)
     launcher:ClearAllPoints()
     if addon.auctionFrameAvailable(host) then
         launcher:SetParent(host)

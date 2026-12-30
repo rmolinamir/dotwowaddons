@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: doteditmode
+## Notes: Set persistent frame and screen points in Edit Mode.
+## OptionalDeps: Blizzard_EditMode
+
+Geometry\Anchor.lua
+Application\Editor.lua
+Integrations\EditMode.lua
+Interface\Panel.lua
+Main.lua

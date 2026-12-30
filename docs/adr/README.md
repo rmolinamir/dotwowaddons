@@ -16,6 +16,7 @@ Read the relevant records before you change a boundary. Each record explains a c
 | Gear buyers, competing rolls and shortlist order | [0011 · Gear recommendations](0011-gear-recommendations.md) and [0010 · Original gear guide](0010-gear-demand.md) |
 | Saved watch rules, alerts and personal trading results | [0012 · Watchlists and flips](0012-watchlists-and-flips.md) |
 | Automatic price checks and multi-price merchant purchases | [0013 · Live checks and vendor depth](0013-live-checks-and-vendor-depth.md) |
+| doteditmode, Edit Mode and persistent screen anchors | [0014 · Native alignment](0014-native-alignment.md) |
 
 ## When a decision changes
 

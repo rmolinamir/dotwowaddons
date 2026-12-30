@@ -41,7 +41,7 @@ describe("checking the last material purchase", function()
         function addon.trading:quote(item)
             quoted = item
         end
-        ui.click("goldmaker")
+        ui.click("Open dottrader")
         ui.click("Expert list & tools")
         ui.click("Materials")
         ui.click("Check again")
@@ -112,7 +112,7 @@ describe("buying a commodity between live scan updates", function()
 
     beforeEach(function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        ui.click("goldmaker")
+        ui.click("Open dottrader")
         ui.click("Expert list & tools")
         addon.opportunities = addon.newOpportunities({
             reference = function()

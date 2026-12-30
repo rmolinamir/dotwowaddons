@@ -15,6 +15,11 @@ Push topic branches and open pull requests into `main`. Never push directly to `
 - Confirm the target client before choosing an API. Check the Forever declarations and the Blizzard template loading path. A passing static check cannot establish in-game availability.
 - Keep sample prices, previews and tooling outside the package. Keep testing builds unversioned.
 
+## doteditmode
+
+- Read [the player guide](docs/doteditmode/README.md) and [ADR 0014](docs/adr/0014-native-alignment.md). Preserve native layout ownership. Only Apply may preview a move. Never replay a draft after combat or save on the player's behalf.
+- Keep point arithmetic in Geometry. Convert offsets to frame units in the Edit Mode adapter. Verify the recorded anchor and displayed position when adding support for another frame.
+
 ## goldmaker
 
 - Keep market records and valuation rules independent of the WoW client and UI. Put client adapters in `Integrations`, workflows in `Application` and rendering in `Interface`. Wire providers in `Main.lua`.

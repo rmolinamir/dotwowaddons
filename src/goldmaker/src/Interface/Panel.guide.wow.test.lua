@@ -12,7 +12,7 @@ beforeEach(function()
     ordinary = link(10057, 12719, "Duskwoven Tunic of the Whale")
     rows = { auction(picked, 1, 10000), auction(ordinary, 1, 10000) }
     addon.lastKey = key
-    ui.click("goldmaker")
+    ui.click("Open dottrader")
     ui.click("Expert list & tools")
 end)
 

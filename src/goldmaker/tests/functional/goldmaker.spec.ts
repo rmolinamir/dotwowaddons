@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { openAuctionHouse, openPanel, scanMarket } from "./fixtures.ts";
 
-describe("opening Goldmaker", () => {
+describe("opening dottrader", () => {
   it("guides a new player to Full Scan when the installed ZIP has no history", async () => {
     const client = await openAuctionHouse("clean");
 

@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: goldmaker
+## Title: dottrader
 ## Notes: Compare ways to earn gold using vendor values, market observations and your sales.
 ## SavedVariables: goldmakerDB
 ## OptionalDeps: TradeSkillMaster, AuctionDB, ForeverLevelingBiS

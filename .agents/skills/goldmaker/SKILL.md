@@ -1,9 +1,11 @@
 ---
 name: goldmaker
-description: Interpret goldmaker chat output, screenshots and player-provided prices from WoW Forever. Use for vendor returns, suffix gear resale decisions and recording missed sales. Excludes live auction scanning and trade execution.
+description: Interpret dottrader (formerly Goldmaker) chat output, screenshots and player-provided prices from WoW Forever. Use for vendor returns, suffix gear resale decisions and recording missed sales. Excludes live auction scanning and trade execution.
 ---
 
-# goldmaker
+# dottrader
+
+The add-on still installs as `goldmaker`. The commands `/goldmaker` and `/dottrader` share one handler.
 
 - Use `/goldmaker watches` for current match counts. For an exact roll choose **Watch roll**. For multiple suffixes use **Watches → New watch** and comma-separated alternatives. A match can have no estimated resale value. A positive sale-rate limit can use TSM's regional base-item rate if personal evidence is short.
 - Use **Live on** to recheck one selected scan result. Explain that the rest of the list is a snapshot. **All below vendor** fills the affordable quantity below merchant payout. **Max affordable** stops at the cheapest price. Ask for the fresh total and quantity before comparing merchant gain.
@@ -18,7 +20,7 @@ Start with the decision the evidence supports. Identify the exact linked variant
 - Use integer copper. One gold is 10,000 copper. For a 24h row, subtract buyout from the displayed break-even value. This already accounts for the cut and estimated lost deposit. Explain the merchant fallback and the number of observations. For the conditional faction estimate, round 95% of gross median down, then subtract buyout. Deduct lost deposits separately if supplied. Never apply the fee twice. Neutral markets have no built-in fee estimate.
 - If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
 
-For a new player, start with **Goldmaker → Scan for gear** or **Full Scan**. Leave **Min sales** at **0**. TSM and Forever Leveling BiS are optional.
+For a new player, start with **dottrader → Scan for gear** or **Full Scan**. Leave **Min sales** at **0**. TSM and Forever Leveling BiS are optional.
 
 On an appraisal, compare **Pay now**, **Resale estimate** and **Possible gain**. Name the source of the estimate and the main risk. **Check price** verifies the offer. **Review buy** opens a review. Tell the player to use **Back** for a test without spending. **Pass** hides a roll until restored or refreshed.
 
@@ -36,7 +38,7 @@ Explain the assumed resale price and the competitor cap. Show the risk of a slow
 
 Use **Suffix → Sort by sale rate** or `/goldmaker suffix demand` to compare turnover within a price tier. **You** counts this character’s resolved 24-hour posts for that roll. **R** applies to every roll of the base item. A dash means unknown. For a scan, use `/goldmaker check suffix demand 1` to check the first unfiltered result in this order. Inspect **All rolls → Why** to diagnose a missing deal.
 
-To discover deals, have the player open the auction house and select **Goldmaker → Full Scan** or enter `/goldmaker scan`. Check progress with `/goldmaker status`. Live results can change. Click **View in Buy** or Shift-click a result to look for other copies. Check active Buy filters if the search returns nothing. A failed bid alone cannot prove that an offer is gone. Use Check on a selected row before considering a purchase. Switch views with `/goldmaker search` or `/goldmaker results`. In the active view, enter `/goldmaker` for vendor profit or `/goldmaker suffix` for up to five variants. Check that another search has not replaced the item. Use `/goldmaker value ` followed by a shift-clicked link to inspect one variant.
+To discover deals, have the player open the auction house and select **dottrader → Full Scan** or enter `/goldmaker scan`. Check progress with `/goldmaker status`. Live results can change. Click **View in Buy** or Shift-click a result to look for other copies. Check active Buy filters if the search returns nothing. A failed bid alone cannot prove that an offer is gone. Use Check on a selected row before considering a purchase. Switch views with `/goldmaker search` or `/goldmaker results`. In the active view, enter `/goldmaker` for vendor profit or `/goldmaker suffix` for up to five variants. Check that another search has not replaced the item. Use `/goldmaker value ` followed by a shift-clicked link to inspect one variant.
 
 For a missing sale, refresh owned auctions and check the count first. Enter `/goldmaker sold 65099 ` followed by the linked item only if its gross price was 6g 50s 99c and it was missed. Substitute the actual gross copper amount. Manual records are dated today and cannot deduplicate against automatic records. `/goldmaker undo` removes the latest manual entry once in the current market.
 

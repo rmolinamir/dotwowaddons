@@ -126,7 +126,7 @@ describe("merchant resale", () => {
 
     const tooltip = await scanned.read();
 
-    expect(tooltip).toContain("goldmaker · ask each");
+    expect(tooltip).toContain("dottrader · ask each");
     expect(tooltip).toContain("If 5 sell after 5% cut");
     expect(tooltip).toContain("Excludes lost deposits");
   });
