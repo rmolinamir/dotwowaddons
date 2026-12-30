@@ -41,6 +41,8 @@ Start with the same proceeds the player sees in the gain column. In copper, let 
 For minimum return `r` percent, the most the player can pay is `min(R − 1, floor(100 × R / (100 + r)))`.
 Limit that amount to a positive user buy cap and the wallet less the last known deposit. Clamp negative results to zero. Reserve the deposit once. The expiry estimate already includes its loss on expiry.
 
+If no target exists on a faction market, reverse the calculation. Take the larger of one copper of gain or the requested percentage gain, rounded up. Add the cost, divide by 0.95 and round up again. Show this as the required sale if the first post sells. Leave the relist estimate and buy limit empty.
+
 | Verdict | Rule |
 |---|---|
 | Pass | Loss, exceeded price or return limit, insufficient funds, or zero sales in at least five resolved 24-hour posts. |
@@ -53,7 +55,7 @@ Show the strongest actionable leads first. Keep the price and full reason availa
 ## Acceptance cases
 
 - At 60% minimum return, a 3g resale after a 5% cut supports **1g 78s 12c** before other limits. At a 1g buyout that would earn 1g 85s if sold. A second identical 1g copy makes it a 5s loss.
-- At 1g 27s 97c with no estimate, show Watch. A guide pick cannot create a resale price. A different suffix at the same price cannot turn into the selected roll.
+- At 1g 27s 97c with no estimate, show Watch. A 60% return would require a sale of at least 2g 15s 54c. A guide pick cannot create a resale price. A different suffix at the same price cannot turn into the selected roll.
 - A cheaper Magic wand is a competing option. Keep the Shadow target intact. When checked supply changes, update the reason in the panel and chat.
 - A model-only match can surface a listing between guide levels. It must never acquire a BiS label, change a sale record or cause an automated purchase.
 - A new balance or filter must change the maximum and verdict together. Changing the selected row must not retain the previous buyer or price.

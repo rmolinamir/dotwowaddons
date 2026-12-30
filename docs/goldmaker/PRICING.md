@@ -67,11 +67,13 @@ The [worked example](README.md#why-this-tunic-appeared) uses sample prices. See 
 
 ## Gear guide
 
-The [gear guide](GEAR-DEMAND.md) uses the same target, margin and sale sample as Suffix.
-It adds a buyer, competing spell options and a suggested action. None changes the copper amounts.
-For example, a 3g Shadow Wrath target remains 3g when a Magic wand appears for 1g 50s.
-The guide warns that a buyer can choose the cheaper wand. An identical competing Shadow Wrath wand at 1g 50s instead caps the target there.
-Only complete search results can support **Strong**. A timed-out check cannot supply a new quote or establish that a listing disappeared.
+The [gear guide](GEAR-DEMAND.md) uses the same target, margin and sale sample as Suffix. Only an identical copy can directly cap the resale price. For example, a 3g Shadow Wrath target stays at 3g when a Magic wand appears for 1g 50s. An identical Shadow Wrath wand at that price caps the target at 1g 50s.
+
+The [buy limit](RECOMMENDATIONS.md#purchase-decision) applies the requested return to net proceeds. A cut, deposit loss or expiry allowance already included in those proceeds must never be deducted twice. Reserve cash for the next deposit. If the fee is unknown, leave the limit blank.
+
+On a faction market with no target, show the gross sale needed on the first post. This is a threshold only. Never use it to calculate profit, rank an offer or suggest a posting price.
+
+Only complete stock can support **Buy**. A partial search can lower a cap or reveal a cheaper substitute. Missing results cannot establish a sale or a withdrawal. A timed-out request supplies no quote.
 
 ## Group premiums and listing suggestions
 

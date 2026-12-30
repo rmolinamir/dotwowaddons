@@ -28,31 +28,40 @@ All screenshots in this guide use simulated data.
 
 ### Find a buyer for a suffix
 
-1. Go to **Goldmaker → Suffix → Full Scan**. Leave **Min sales** at **0** while you build history.
-2. Click **Gear guide**. Start with **Strong** or **Check**. Type a buyer such as `Frost Mage`, a slot such as `Chest`, or a bracket such as `L50` in **Find**.
-3. Read the gold line under the price. **BiS pick** means the gear guide selected this exact roll for that build and level. **Alt** means the guide listed it as another option. **Stat fit** means the stats suit the build. Only the first label means best in slot for that guide.
-4. Use **Compare** to see every available roll of the item, including rolls outside the guide. Check the next identical copy and the competing options. Click **Back to list** to return.
-5. Hover over the row for sales, deposit and cash after purchase. Click **Check** before **Buy**. Read the fresh quote and confirm only if the price and risk still work for you.
+1. Open **Goldmaker → Suffix → Full Scan**. Leave **Min sales** at **0**. The default **Min profit** is **60%**.
+2. Select **Gear guide** to put the best supported purchases first. The regular Suffix list keeps its gain order. Use **Find** for a build such as `Frost Mage`, a slot such as `Chest`, a level such as `L50` or a tier such as `T1`.
+3. Select a row. Read the reason beside the filters. Hover over the item to see the full list of builds, sale history, deposit and remaining cash.
+4. Click **Compare** to see every available roll of that item. **Back to list** returns to the guide. **Exit guide** restores your previous search.
+5. Click **Check**. If the price still works, click **Buy** and read the review. Only **Confirm Buy** places the order. **Back** closes the review.
 
-| Advice | What to do |
+![UIForever guide with a profitable cloak, conditional leads, an unpriced tunic and a loss](uiforever-recommendations.png)
+
+In this simulation, the **Ivycloth Cloak of Frozen Wrath** costs 1g. Three sales support a 3g relist. All five tracked 24-hour posts sold. After the cut, that leaves 2g 85s. At a 60% minimum return, **Buy up to** is **1g 78s 12c**. Paying 1g leaves **1g 85s** of estimated net gain.
+
+**Buy up to** is the most you can pay under those assumptions. Your buy cap and cash after reserving a known deposit can lower it. Change the limits and click **Apply** to recalculate. **Relist** is the estimated sale price. **Net gain** already includes the cut and any modeled cost of an expiry.
+
+| Verdict | What to do |
 |---|---|
-| **Strong** | Check this first. Past sales and your 24-hour results support a positive return. You have enough for the item and the last known deposit. A sale is still uncertain. |
-| **Check** | Inspect the price source and local demand. A scan in progress can still change the estimate. |
-| **Compare** | A cheaper **of Magic** roll competes with your intended relist price. Compare the spell bonus before you buy. |
-| **Watch** | Wait for better evidence. A guide pick alone cannot tell you what someone will pay. |
-| **Pass** | Skip it at this price or balance. Check the warning for a loss, unsuccessful listings or a cash shortfall. |
+| **Buy** | Check this first. A guide buyer, exact sales, your 24-hour results, available cash and current supply support the trade. A sale is still uncertain. |
+| **Check** | Read the reason. Supply can change during a scan. A conditional price or calculated fit needs more evidence. |
+| **Watch** | Wait for stronger evidence or inspect a cheaper substitute. A high estimated return alone can be misleading. |
+| **Pass** | Skip this price. Check your limits, cash, deposit and expired posts. |
 
-The gold marker shows which listings pass your filters. A red filter name tells you which limit the row missed.
-The guide also shows unpriced rolls, so you can see **0 deals** and still have gear to research.
-**Exit guide** restores your usual list and search. The [gear model](GEAR-DEMAND.md#coverage-and-sources) lists the supported builds. Unlisted rolls can still sell.
+**0 deals** can still leave useful guide matches. In the example below, the tunic costs 1g 27s 97c. A 60% return would require a sale of at least **2g 15s 54c** on the first post. Without a supported price, Goldmaker leaves **Buy up to**, **Relist** and **Net gain** blank.
 
-![A level 50 Frost Mage pick with no resale estimate in UIForever](uiforever-gear-guide.png)
+![UIForever showing the sale required for a level 50 Frost Mage tunic with no estimate](uiforever-gear-guide.png)
 
-In this simulated market, the tunic is a leveling pick. There is no selling price to support a flip yet.
-The wand below looks attractive at 435% estimated return. A buyer can get about 85% of its spell bonus for 2g 78s with **of Magic**.
-That alternative costs less than your 6g 50s 99c purchase. Check whether anyone still pays a premium for Shadow Wrath.
+#### Read the buyer evidence
 
-![The cheaper Magic wand beside the Shadow Wrath estimate in UIForever](uiforever-gear-alternative.png)
+**BiS pick** means a guide chose that exact roll for a slot and build. **Alt** means the guide listed another option. The built-in [634 rolls](GEAR-SOURCES.md) come from level 20, 30, 40, 50, 60 and Tier 1 lists. The guide level can exceed the level required to equip the item.
+
+**Stat fit** means the attributes suit a build. The optional [Forever Leveling BiS add-on](https://github.com/thunder426/ForeverLevelingBiS-API) extends this to supported rolls at equip levels 1–60. It supplies stat weights. Goldmaker uses the actual linked stats and skips unsupported or incomplete results. A fit alone cannot earn **Buy**. Hover for other buyers when you see **+ more**.
+
+![UIForever showing a simulated level 37 robe with a calculated Frost Mage fit](uiforever-gear-fit.png)
+
+The wand below shows a 435% estimated return. Yet a buyer could get about 85% of its spell bonus from **of Magic** for 2g 78s. That alternative costs less than your 6g 50s 99c purchase. Check whether players still pay a premium for Shadow Wrath.
+
+![UIForever showing the cheaper Magic wand beside the Shadow Wrath estimate](uiforever-gear-alternative.png)
 
 ### Check the vendor queue during a scan
 
@@ -268,7 +277,7 @@ Other auction add-ons can change the tab order. If an add-on hides Blizzard’s 
 
 ## What gets compared?
 
-**Suffix** compares the lowest single-item buyout for each exact roll. Read **Based on** before you rely on the estimated gain.
+**Suffix** compares the lowest single-item buyout for each exact roll. Select a row and read the price source beside the buyout before you rely on the estimated gain.
 
 | Based on | What you can conclude |
 |---|---|
@@ -331,10 +340,11 @@ If upgrading from the AHSniper prototype, disable it before enabling goldmaker. 
 
 ## Choose your data sources
 
-Start with goldmaker alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor and Check all work without either source.
+Start with goldmaker alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor, the built-in guide and Check work without any other add-on.
 
 - [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value, regional sale rate and Destroy value. Those fields appear only when available.
 - [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. Goldmaker can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.
+- [Forever Leveling BiS](https://github.com/thunder426/ForeverLevelingBiS-API) adds calculated fits. Enable it alongside Goldmaker and run a fresh search or scan. Goldmaker ignores personal weights. See [supported builds and equipment](GEAR-DEMAND.md#coverage-and-sources).
 
 ## Start collecting history
 
@@ -386,7 +396,7 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker ui` | Toggle the panel, including away from the auction house. |
 | `/goldmaker` | Show the best affordable Vendor order, including quantity, total spend and projected merchant gain. |
 | `/goldmaker suffix demand` | Show up to five variants in sale-rate order. |
-| `/goldmaker guide` | Show up to five guide matches for the current search or scan. Include buyer, advice and supporting evidence. |
+| `/goldmaker guide` | Show the first five guide matches with verdicts, price limits and buyers. Uses the applied limits and ignores Find and Skip. |
 | `/goldmaker check guide 1` | Check the first match in the unfiltered scan guide. Check the returned link because live positions can change. |
 | `/goldmaker check suffix demand 1` | Check number 1 in the unfiltered sale-rate order of the scan. Check the link again if the scan is still running. |
 | `/goldmaker suffix` | Shows up to five variants, with the cheapest eligible listing per variant. Profitable sale-backed rows come first, then other estimates. A lone competing ask ranks last among positive margins. |

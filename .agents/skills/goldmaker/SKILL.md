@@ -16,7 +16,8 @@ Start with the decision the evidence supports. Identify the exact linked variant
 
 For a new player, start in **Suffix** with **Min sales** at **0**. TSM is optional.
 For gear, use **Gear guide** or `/goldmaker guide`. Identify the exact roll, level, slot, buyer and whether it is a BiS pick, alternative or stat fit.
-Separate the build recommendation from local sales. A percentage beside **Magic** compares the spell bonus only. It gives no sale probability or price.
+Read **Buy up to**, **Relist**, **Net gain**, verdict and reason together. Apply the current filters. The default minimum return is 60%. A required first sale with no target is a threshold only. Never treat it as an expected price.
+Separate a sourced guide pick or alternative from an optional Forever Leveling BiS stat fit. A fit can identify a buyer between guide levels. It cannot confirm best in slot, set a market price or support **Buy** on its own. A percentage beside **Magic** compares the spell bonus only. It gives no sale probability or price.
 Explain **Watch** or **Pass** before recommending a live check. For a scan, `/goldmaker check guide 1` checks the first unfiltered guide position. Confirm the returned link.
 Use **Compare** to see the other rolls. Use **All rolls** and **Find** to investigate a nonmatch.
 The player can resell the same variant. A cheaper roll cannot turn into a premium one.
