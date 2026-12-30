@@ -50,6 +50,7 @@ Application/Scanner.lua
 Application/Opportunities.lua
 Interface/Presentation.lua
 Interface/GearAdvice.lua
+Interface/SourceStatus.lua
 Interface/PanelState.lua
 Interface/Widgets.lua
 Interface/Merchant.lua

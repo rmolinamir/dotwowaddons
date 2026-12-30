@@ -83,6 +83,7 @@ function addon.results(mode, byDemand)
             count = feed.count,
             missing = feed.missing,
             comparisons = feed.comparisons,
+            coverage = feed.cache and feed.cache.coverage,
             live = true,
         }
     end
@@ -97,6 +98,7 @@ function addon.results(mode, byDemand)
             count = scan.stock and #data.materials or data.count,
             missing = data.missing or 0,
             comparisons = data.comparisons,
+            coverage = data.coverage,
         }
     end
     if mode == "materials" or mode == "dip" or mode == "destroy" then
@@ -120,6 +122,7 @@ function addon.results(mode, byDemand)
         missing = snapshot.missing,
         partial = snapshot.partial,
         comparisons = snapshot.comparisons,
+        coverage = snapshot.coverage,
     }
 end
 

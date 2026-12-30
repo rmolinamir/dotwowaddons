@@ -45,6 +45,8 @@ const controls = {
   post: [705, 25],
   cancel: [762, 25],
   lastSearch: [90, 464],
+  tsmStatus: [230, 490],
+  levelingStatus: [535, 490],
   goldmaker: [295, 532],
   browse: [62, 532],
   close: [787, -6],
@@ -119,8 +121,8 @@ export async function openGoldmaker(page: Page) {
     await page.mouse.click(x + dx * scale, y + dy * scale);
   }
 
-  async function hoverFirstRow() {
-    const [dx, dy] = controls.firstRow;
+  async function hover(control: "firstRow" | "tsmStatus" | "levelingStatus") {
+    const [dx, dy] = controls[control];
     const { x, y, scale } = await measureCanvas();
     await page.mouse.move(x + dx * scale, y + dy * scale);
   }
@@ -208,7 +210,7 @@ export async function openGoldmaker(page: Page) {
       await click("goldmaker");
       await read();
     },
-    hoverFirstRow,
+    hover,
     priorNeutralScan: () => lua("GoldmakerPriorNeutralScan()"),
     visitMerchant: () => lua("GoldmakerVisitMerchant()"),
   };

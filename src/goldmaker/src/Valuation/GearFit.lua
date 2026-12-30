@@ -150,7 +150,8 @@ function addon.newGearFit(ports)
             return
         end
         local labels, scores = {}, {}
-        for _, buyer in ipairs(eligible(ports, item, cache or {})) do
+        local buyers = eligible(ports, item, cache or {})
+        for _, buyer in ipairs(buyers) do
             local points = score(item.stats, buyer.weights)
             if points then
                 labels[#labels + 1] = buyer.label
@@ -164,7 +165,9 @@ function addon.newGearFit(ports)
                 stat = item.stat,
                 fit = table.concat(labels, " / "),
                 scores = scores,
-            }
+            },
+                true
         end
+        return nil, #buyers > 0
     end
 end
