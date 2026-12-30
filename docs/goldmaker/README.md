@@ -12,7 +12,7 @@ Install `goldmaker.zip` over the existing `goldmaker` folder. The AddOns list an
 
 ![dottrader with no market history or optional add-ons in UIForever](uiforever-start.png)
 
-1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable dottrader on the character screen.
+1. Download **tested-addons** from a successful [main build](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable dottrader on the character screen.
 2. Click **dottrader** beside **Auctions**. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
 3. Keep the auction house open. After the server sends the snapshot, the first matching deal appears while the scan continues. More listings can change its estimate.
 4. Read **Pay now**, **Resale estimate** and **Possible gain**. Check the source below the estimate. **Compare rolls** shows other suffixes on the same item. **Pass** hides this offer. **Restore passed** brings it back.

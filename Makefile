@@ -38,7 +38,7 @@ syntax lint test format format-check:
 test-tools:
 	@$(LUA) packages/test-kit/src/spec.test.lua
 	@$(PYTHON) packages/addon-tools/test_addons.py
-	@$(PYTHON) .github/scripts/test_merge.py
+	@$(PYTHON) -m unittest discover -s .github/scripts
 	@$(PYTHON) packages/addon-tools/test_toolchain.py
 
 ARCHIVE = $(PYTHON) packages/addon-tools/addons.py package $(if $(ADDON),"$$ADDON")

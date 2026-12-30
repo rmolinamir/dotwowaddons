@@ -32,7 +32,7 @@ See the [original alignment experiment](docs/research/edit-mode.md) and [other a
 
 ## Publishing
 
-GitHub builds separate test ZIPs. [CurseForge publishing research](docs/research/curseforge.md) covers automatic uploads after merges, channel selection and required setup. No public upload is enabled.
+Each merge builds separate ZIPs in [Build and publish add-ons](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml). Download the `tested-addons` artifact for local installs. The [CurseForge setup guide](docs/research/curseforge.md) explains how to stage the first Beta and enable automatic Alpha updates for each changed add-on. Uploads start disabled.
 
 ## Contribute
 
@@ -42,7 +42,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and [AGENTS.md](AG
 
 ## Develop
 
-Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. Both CI workflows pin the same mise release.
+Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Open the repository root and review [mise.toml](mise.toml) before trusting the project. The workflows pin the same mise release.
 
 ```sh
 mise trust

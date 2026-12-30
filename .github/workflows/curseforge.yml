@@ -1,0 +1,78 @@
+name: Build and publish add-ons
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      product:
+        description: CurseForge listing
+        type: choice
+        options: [doteditmode, dottrader]
+        required: true
+      operation:
+        description: Preview needs no credentials. Preflight checks the token. Stage Beta uploads a file held for manual release.
+        type: choice
+        options: [preview, preflight, stage-beta]
+        required: true
+      confirm_project:
+        description: For stage-beta only, enter the numeric project ID from the author dashboard
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'rmolinamir/dotwowaddons' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        product: >-
+          ${{ github.event_name == 'push'
+              && fromJSON('["doteditmode","dottrader"]')
+              || fromJSON(format('[{0}]', toJSON(inputs.product))) }}
+    concurrency:
+      group: curseforge-${{ matrix.product }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: "2026.12.21"
+          install_args: --locked python gh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-addons
+          path: dist
+      - name: Verify the merged PR, tested ZIP and last upload
+        id: plan
+        run: python3 .github/scripts/publish.py plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ matrix.product }}
+          OPERATION: ${{ inputs.operation }}
+          CONFIRM_PROJECT: ${{ inputs.confirm_project }}
+          CF_PROJECT_DOTEDITMODE: ${{ vars.CF_PROJECT_DOTEDITMODE }}
+          CF_PROJECT_DOTTRADER: ${{ vars.CF_PROJECT_DOTTRADER }}
+          CF_AUTO_DOTEDITMODE: ${{ vars.CF_AUTO_DOTEDITMODE }}
+          CF_AUTO_DOTTRADER: ${{ vars.CF_AUTO_DOTTRADER }}
+      - name: Resolve the Forever version and carry out the plan
+        if: steps.plan.outputs.plan != ''
+        run: python3 .github/scripts/publish.py deliver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ steps.plan.outputs.plan }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

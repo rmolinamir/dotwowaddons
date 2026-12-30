@@ -28,7 +28,7 @@ flowchart TD
   Main --> Rebuild["Repeat fast checks and publish ZIP"]
 ```
 
-The unit job runs `make -j2 functional-check ci`. Each browser job checks the manifest and creates its own ZIP.
+The unit job runs `make -j2 functional-check ci`. [ADR 0015](0015-curseforge-publishing.md) extends this job with a main-branch caller that owns delivery. Each browser job checks the manifest and creates its own ZIP.
 This avoids a dependency on the unit job. Each shard publishes separate results, even if another shard fails.
 Keep the required check names stable when changing the number of runners.
 
