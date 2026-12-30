@@ -71,6 +71,24 @@ describe("acting on a scan in progress", function()
         scan:tick()
     end
 
+    it("lets the panel query a verified buyout repeatedly without consuming the review", function()
+        live = { checkedCopy(7, 10), checkedCopy(9, 40) }
+        local row = checkRoll()
+        expect(scan:canReview(row)).toBeTruthy()
+        expect(scan:canReview(row)).toBeTruthy()
+        expect(scan:takeQuote(row)).toBeTruthy()
+        expect(scan:canReview(row)).toBeFalsy()
+    end)
+
+    it("requires another check when the displayed offer expires", function()
+        live = { checkedCopy(7, 10), checkedCopy(9, 40) }
+        local row = checkRoll()
+        expect(scan:canReview(row)).toBeTruthy()
+        now = now + 15
+        expect(scan:canReview(row)).toBeFalsy()
+        expect(scan:takeQuote(row)).toBeNil()
+    end)
+
     it("does not open a review for a reply at the check deadline before the next frame", function()
         live = { checkedCopy(7, 10), checkedCopy(9, 40) }
         local row = addon.results("suffix").items[1]

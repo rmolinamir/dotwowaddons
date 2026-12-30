@@ -52,6 +52,20 @@ If no target exists on a faction market, reverse the calculation. Take the large
 
 Show the strongest actionable leads first. Keep the price and full reason available in detail. Compare must retain every sibling, including unsupported rolls. A verified cheaper copy can lower an estimate during a partial check. Missing rows cannot prove an auction disappeared. Never open an unchanged purchase review after new material competition. Only **Confirm Buy** submits a transaction.
 
+## Moving between one decision and the full queue
+
+An empty auction window starts with the player's goal. Gear leads to an appraisal, vendor bargains lead to merchant returns and sales lead to the history. With a listing selected, the player first needs the purchase cost, a defensible resale estimate and the gain after costs. Put the most important objection beside the reason to buy. Keep the supporting records in the tooltip.
+
+The list and card share one selection, one set of filters and one price check. A live scan keeps a visible appraisal steady while the list can still reorder. When a player selects a row, follow that exact offer through updates. If it disappears, require a new check for its replacement.
+
+| Player action | Expected result |
+|---|---|
+| Choose **Appraise** or double-click a suffix row | Show the selected offer without a search, a purchase review or a bid. |
+| Choose **Compare rolls** | Include the other suffixes on this item, even outside the deal filters. Scale buyouts and resale marks together on each page. Omit unknown marks. |
+| Choose **Back to list** from the comparison | Restore the original list, filters and selection when the offer still exists. |
+| Choose **Check price** | Request a live quote. Offer **Review buy** while the quote remains valid. Check the quote again on click. |
+| Choose **Pass** | Hide this roll. Allow **Restore passed** even when the last offer is gone. |
+
 ## Acceptance cases
 
 - At 60% minimum return, a 3g resale after a 5% cut supports **1g 78s 12c** before other limits. At a 1g buyout that would earn 1g 85s if sold. A second identical 1g copy makes it a 5s loss.

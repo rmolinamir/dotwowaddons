@@ -6,7 +6,11 @@ Independent World of Warcraft add-ons. Each folder under `src/` is a private pnp
 
 ## Try goldmaker
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker, open the auction house and select the **Goldmaker** tab beside **Auctions**. Choose **Suffix → Full Scan** to find [underpriced rolls](docs/goldmaker/README.md#why-this-tunic-appeared) on day one. Click **Compare** to see the other rolls. Use **Vendor** for merchant profits. You can check listings during the scan. Click **Buy** to get a live quote, then **Back** to leave without spending. Only **Confirm Buy** submits a purchase. No TSM installation is required. Read the [player guide](docs/goldmaker/README.md) for filters, sales history and limitations.
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker and select the **Goldmaker** tab beside **Auctions**.
+
+Choose **Scan for gear** to find [underpriced rolls](docs/goldmaker/README.md#why-this-tunic-appeared) or **Find vendor bargains** for merchant profits. TSM is optional. You can check a listing while the scan runs. **Check price** verifies the offer. **Review buy** opens a review. Click **Back** to leave without spending. Only **Confirm Buy** submits a purchase.
+
+Open **Expert list & tools** to see the full queue and filters. Double-click a suffix row or select it and click **Appraise** beside the item name. **Back to list** returns to your results. See the [player guide](docs/goldmaker/README.md) for screenshots, sale history and limits.
 
 Use the [gear guide](docs/goldmaker/README.md#find-a-buyer-for-a-suffix) to see the buyer, maximum purchase price, relist estimate and verdict. The 634 built-in rolls work on a fresh install. Forever Leveling BiS can add calculated matches between guide levels.
 

@@ -7,12 +7,12 @@
 ![Goldmaker tab beside Auctions in UIForever](uiforever-launcher.png)
 
 1. Download **tested-addons** from a successful [Check add-ons run](https://github.com/rmolinamir/dotwowaddons/actions/workflows/check.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable goldmaker on the character screen.
-2. Open the auction house. Click **Goldmaker** on the bottom tab strip, beside **Auctions**. Select **Suffix**, then **Full Scan**. Leave **Min sales** at **0**. You can use this view on your first day.
-3. Keep the auction house open. The server must send the snapshot first. Once numbers start moving, you can inspect and buy deals while Goldmaker processes more rows. A later listing can change the estimate.
-4. Select a row to keep it in view. **Compare** shows other rolls of that same item. **Back to list** returns to your filters. To see something that did not qualify, click **All rolls** and type part of the name or the exact item ID in **Find**.
-5. Click **Check** for a fresh price. For a quick test, click **Buy**, read the review and click **Back**. Only **Confirm Buy** spends gold.
+2. Click **Goldmaker** beside **Auctions**. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
+3. Keep the auction house open. After the server sends the snapshot, the first matching deal appears while the scan continues. More listings can change its estimate.
+4. Read **Pay now**, **Resale estimate** and **Possible gain**. Check the source below the estimate. **Compare rolls** shows other suffixes on the same item. **Pass** hides this offer. **Restore passed** brings it back.
+5. Click **Check price** to verify the listing. Once the price is confirmed, click **Review buy**. Check the auction ID, item and price. Click **Back** to leave without buying. Only **Confirm Buy** spends gold.
 
-![A first-scan suffix lead in UIForever with no price add-ons](uiforever-first-scan.png)
+![A first-scan appraisal in UIForever using only other sellers’ prices](uiforever-first-scan.png)
 
 ### Why this tunic appeared
 
@@ -20,17 +20,31 @@ All four tunics cost 1g. Three other cloth items list Intellect for three times 
 If this tunic also sells for 3g, the faction cut leaves 2g 85s. Subtract the 1g purchase to get **1g 85s of possible gain**.
 The example has zero sales. The listed prices show what sellers want. A buyer may pay less, or the tunic may expire.
 
-![Compare shows the four rolls of the same tunic](uiforever-comparison.png)
+![Four tunic suffixes in the UIForever comparison. All have a 1g buyout.](uiforever-comparison.png)
+
+The gold bar shows the buyout. The green mark shows estimated resale. A longer gap to the right means more room for profit before costs. Without an estimate, there is no mark. Click a roll to inspect it. **Back to deals** leaves the comparison.
 
 Buy the desirable roll when it costs about the same as ordinary rolls. Resell that same item.
 Buying *of the Whale* does not change it to *of Intellect*. Read [what the panel compares](#what-gets-compared) for the limits.
 All screenshots in this guide use simulated data.
 
+### Move between the list and an appraisal
+
+Choose **Expert list & tools** to see all matches, change filters or use the other auction tools. In **Suffix**, **All rolls** also shows offers that miss your filters. **Find** accepts a name or item ID.
+
+![Full list with Appraise beside the selected item and View in Buy](uiforever-suffix.png)
+
+Double-click a suffix row, or select it and click **Appraise** next to **View in Buy**. **Back to list** returns to your search with its filters and sort order. A live update can move an offer to another page. Shift-click the name to search in Blizzard’s **Buy** tab.
+
+![UIForever appraisal of a cloak with three confirmed sales and no guarantee of resale](uiforever-appraisal.png)
+
+On the card, **Previous deal** and **Next deal** move through the current results. **Start here** shows the three starting choices. If the list is empty, try **Browse all rolls** or **Gear guide** to investigate why.
+
 ### Find a buyer for a suffix
 
-1. Open **Goldmaker → Suffix → Full Scan**. Leave **Min sales** at **0**. The default **Min profit** is **60%**.
+1. Open **Goldmaker → Full Scan**. The defaults are **0** minimum sales and **60%** minimum profit.
 2. Select **Gear guide** to put the best supported purchases first. The regular Suffix list keeps its gain order. Use **Find** for a build such as `Frost Mage`, a slot such as `Chest`, a level such as `L50` or a tier such as `T1`.
-3. Select a row. Read the reason beside the filters. Hover over the item to see the full list of builds, sale history, deposit and remaining cash.
+3. Select a row. Read the verdict and reason under the item name. Hover over the item to see the full list of builds, sale history, deposit and remaining cash.
 4. Click **Compare** to see every available roll of that item. **Back to list** returns to the guide. **Exit guide** restores your previous search.
 5. Click **Check**. If the price still works, click **Buy** and read the review. Only **Confirm Buy** places the order. **Back** closes the review.
 
@@ -51,7 +65,9 @@ Look below **Bought** and **Spent**. **TSM · Market + sale rate** means TSM sup
 
 **0 deals** can still leave useful guide matches. In the example below, the tunic costs 1g 27s 97c. A 60% return would require a sale of at least **2g 15s 54c** on the first post. Without a supported price, Goldmaker leaves **Buy up to**, **Relist** and **Net gain** blank.
 
-![UIForever showing the sale required for a level 50 Frost Mage tunic with no estimate](uiforever-gear-guide.png)
+Select **Appraise** on [the unpriced tunic in the guide](uiforever-gear-guide.png) to see how much you would need to sell it for.
+
+![UIForever showing the sale required for a level 50 Frost Mage tunic with no estimate](uiforever-appraisal-unpriced.png)
 
 #### Read the buyer evidence
 
@@ -67,7 +83,7 @@ The wand below shows a 435% estimated return. Yet a buyer could get about 85% of
 
 ### Check the vendor queue during a scan
 
-**Vendor** lists buyouts below the merchant price. It puts the largest gain you can afford first.
+Choose **Start here → Find vendor bargains** or **Expert list & tools → Vendor**. The list shows buyouts below the merchant price. It puts the largest gain you can afford first.
 The tab counts let you spot a new deal without leaving **Suffix**. In this example, the boots cost 30s and sell to a merchant for 92s.
 That leaves **62s**. The last listing has yet to load.
 
@@ -146,6 +162,8 @@ For example, if cloth costs 25c at home and the lowest neutral ask is 80c, the g
 A buyer might never pay 80c. Check fees, travel time, stock and local demand before moving inventory.
 
 ## Buy a listing
+
+From an appraisal, use **Check price → Review buy** and continue at step 3. From **Expert list & tools**, use the steps below.
 
 1. Select a row. Use the mouse wheel over the list to move the selection. **Skip** hides an offer. Neither action spends money.
 2. Click **Buy**. Goldmaker looks up a matching live listing or uses the recent **Check** result. For gear, check the item, auction ID, buyout and remaining gold. For materials, check the quantity, unit price and total. A quote can expire.
@@ -301,7 +319,7 @@ A scan requests a snapshot of the whole auction house. Goldmaker evaluates singl
 
 Goldmaker waits 15 minutes between accepted scan requests. Other add-ons may also use the game's cooldown. Closing the auction house clears the queue but keeps historical observations. You can still review individual gear searches during cooldown.
 
-![Ranked wands with sale and listing evidence](uiforever-suffix.png)
+[See the wand comparison in the full list.](uiforever-suffix.png)
 
 UIForever screenshot with sample listings and sales. The prices are illustrative.
 
@@ -331,7 +349,7 @@ You need three sales of the variant and five confirmed sales or expirations from
 ## Review a suffix deal
 
 1. Run **Full Scan** or open the individual auctions for a piece of gear in your usual auction window.
-2. Choose **Vendor** for positive merchant returns, or **Suffix** to compare the cheapest eligible listing of each stat variant. Select a row for details. Hover it to inspect the item.
+2. Open **Expert list & tools**. Choose **Vendor** for positive merchant returns, or **Suffix** to compare the cheapest eligible listing of each stat variant. Select a row for details. Hover over it to inspect the item.
 3. In **Suffix**, set buy and resale caps in gold, silver and copper (all zero removes a cap), minimum return and minimum sale count. Choose **Apply**. Gold marks identify matches. The initial 60% return filter applies after the cut. **Min sales** counts exact sales only. Set it to **3** to require an exact sale median. **All rolls** includes nonmatches below the deals. Individual searches show every eligible roll.
 4. **Skip** hides a row until the next refresh. **Refresh** reads the results currently in memory. It does not request new prices. Confirm the item and current price in your auction tool because background searches can change the displayed results.
 5. **My sales** shows gross sales from the last 30 days. If a completed sale is missing, select the exact variant in **Suffix**, click **Record sale**, enter the gross amount and save. Use **Undo manual sale** on the latest manual entry to correct a mistake. Older records without links display a variant key.
@@ -452,9 +470,7 @@ See the [video workflow comparison](TRADER-WORKFLOWS.md), [deal model](DEAL-MODE
 
 ## Design preview
 
-[Open the interactive mockup](preview.html) in a browser or [view the screenshot](preview.png). The panel uses sample data. It has no connection to WoW. Reset clears preview edits. The scenario menu exists only for design review.
-
-The preview illustrates the intended workflow with fixtures. The in-game panel uses real search results.
+The [original design study](preview.html) and [its screenshot](preview.png) preserve the early experiments with thresholds, deposits and bag sales. The current flow is shown in the [UIForever screenshots](#move-between-the-list-and-an-appraisal). Use `pnpm dev` to try the actual panel with simulated listings.
 
 ### Design references for future revisions
 

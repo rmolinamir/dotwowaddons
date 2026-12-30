@@ -15,7 +15,7 @@ export async function openPanel() {
   const panel = await openAuctionHouse("fixture");
 
   await panel.pauseReviewClock();
-  await panel.openPanel();
+  await panel.openExpert();
 
   return panel;
 }

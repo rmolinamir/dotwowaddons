@@ -77,16 +77,23 @@ function widget:Hide()
     end
 end
 local function find(text)
+    local hidden
     for _, obj in ipairs(objects) do
         if obj.text == text then
-            return obj
+            if obj:IsVisible() then
+                return obj
+            end
+            hidden = hidden or obj
         end
+    end
+    if hidden then
+        return hidden
     end
     error("Missing widget " .. text)
 end
 local function click(text)
     local obj = find(text)
-    assert(obj.enabled ~= false and obj.shown, text)
+    assert(obj.enabled ~= false and obj:IsVisible(), text)
     obj.scripts.OnClick(obj)
 end
 UIParent = CreateFrame("Frame")

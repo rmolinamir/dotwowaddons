@@ -10,7 +10,9 @@ describe("opening Goldmaker", () => {
 
     const panel = await client.read();
 
-    expect(panel).toContain("Click Full Scan to find gear");
+    expect(panel).toContain("What would you like to find?");
+    expect(panel).toContain("Scan for gear");
+    expect(panel).toContain("Full Scan");
     expect(panel).toContain("TSM");
     expect(panel).toContain("Forever Leveling BiS");
     expect(panel.match(/Unavailable/g)).toHaveLength(2);
@@ -22,6 +24,7 @@ describe("opening Goldmaker", () => {
     const market = await openAuctionHouse("fixture");
 
     await market.launch();
+    await market.click("expertList");
 
     const deals = await market.read();
 

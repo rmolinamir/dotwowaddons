@@ -7,10 +7,12 @@ describe("researching a suffix buyer", () => {
     const panel = await openAuctionHouse("fixture");
 
     await panel.guideMarket();
-    await panel.openPanel();
+    await panel.openExpert();
     await panel.click("scan");
 
     await expect.poll(panel.read, { timeout: 30_000 }).toContain("Scanned 2 listings");
+
+    expect(await panel.read()).toContain("Gear guide suggests buyers for unpriced rolls");
 
     await panel.click("gearGuide");
 

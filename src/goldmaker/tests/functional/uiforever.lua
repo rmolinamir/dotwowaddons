@@ -496,7 +496,15 @@ function GoldmakerBuyerMarket()
     db.items, gear = {}, {}
     local function add(id, bonus, name, cost, sale)
         local link = ("|cff1eff00|Hitem:%d::::::::60:::2:1:%d|h[%s]|h|r"):format(id, bonus, name)
-        gear[#gear + 1] = { itemLink = link, quantity = 1, buyoutAmount = cost, vendor = 1000 }
+        gear[#gear + 1] = {
+            auctionID = 501 + #gear,
+            containsOwnerItem = false,
+            containsAccountItem = false,
+            itemLink = link,
+            quantity = 1,
+            buyoutAmount = cost,
+            vendor = 1000,
+        }
         if sale then
             local key = addon.observe(db, gear[#gear])
             for i = 1, 3 do

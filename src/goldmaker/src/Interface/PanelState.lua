@@ -4,6 +4,7 @@ local _, addon = ...
 function addon.newPanelState()
     local state = {
         mode = "suffix",
+        appraisal = true,
         window = 1,
         search = "",
         suffixQuery = "",
@@ -101,6 +102,27 @@ function addon.newPanelState()
         return self.mode == "materials" or self.mode == "vendor" or self.mode == "dip"
     end
 
+    function state:appraising()
+        return self.mode == "suffix" and self.appraisal
+    end
+
+    function state:openAppraisal()
+        self.appraisal = true
+        self.pinned = self.selected ~= nil
+        self.listOrigin = { comparison = self.compareID, item = self.selected }
+    end
+
+    function state:openList()
+        local origin = self.listOrigin
+        self.appraisal, self.listOrigin = false, nil
+        -- A comparison opened from the card can include otherwise filtered rolls.
+        -- Return to the original search, including its page and selected listing.
+        if origin and self.compareID and not origin.comparison then
+            self.compareID = nil
+            self:filter(origin.item)
+        end
+    end
+
     function state:inGuide()
         return self.mode == "suffix" and self.guide and not self.compareID
     end
@@ -173,7 +195,7 @@ function addon.newPanelState()
     function state:select(index, automatic)
         self.recheck = nil
         self.pinned = not automatic
-        self.selected = self.items[index]
+        self.selected, self.index = self.items[index], index
         self.page = math.floor((index - 1) / self.pageSize) + 1
     end
 
@@ -228,6 +250,7 @@ function addon.newPanelState()
     function state:refresh(mode, keep)
         if not keep or (mode and mode ~= self.mode) then
             self.skipped, self.compareID, self.recheck = {}, nil, nil
+            self.listOrigin = nil
         end
         self.mode = mode or self.mode
         self.guideContext = nil
@@ -271,7 +294,11 @@ function addon.newPanelState()
         end
 
         -- A filtered or sold-out item must not displace a pinned selection.
-        self:filter(keep and self.pinned and self.selected)
+        -- Keep the active card steady through live updates. An automatically
+        -- displayed card must not pin the top row when the player sorts the list.
+        local pinned = self.pinned
+        self:filter(keep and (pinned or self:appraising()) and self.selected)
+        self.pinned = pinned and self.pinned
         if recheck and self:showsCommodities() then
             for i, item in ipairs(self.items) do
                 if item.commodity == recheck then
@@ -289,9 +316,10 @@ function addon.newPanelState()
     end
 
     function state:clear()
+        self.listOrigin = nil
         self.coverage = nil
         self.source, self.items, self.skipped, self.selected = {}, {}, {}, nil
-        self.page = 1
+        self.page, self.index = 1, nil
         self.pinned, self.compareID, self.recheck = false, nil, nil
     end
     return state
