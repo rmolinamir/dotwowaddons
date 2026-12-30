@@ -55,6 +55,14 @@ describe("watching a scan", function()
         expect(watch.count).toBe(0)
     end)
 
+    it("releases the last set of offers on close without removing saved rules", function()
+        addon.watch:observe(book, { offer }, snapshot)
+        addon.closeAuctionHouse()
+        expect(addon.watch.count).toBe(0)
+        expect(next(addon.watch.matches)).toBeNil()
+        expect(#book.watches).toBe(2)
+    end)
+
     it("rechecks a changing return and invalidates cached matches when rules change", function()
         local rule = book.watches[1]
         rule.roi = 70

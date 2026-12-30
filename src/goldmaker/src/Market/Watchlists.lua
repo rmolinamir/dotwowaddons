@@ -24,19 +24,16 @@ function watch.save(book, rule, index)
         return nil, "Edit or remove a watch before adding more."
     end
     book.watches[index or #book.watches + 1] = rule
-    book.watchRevision = (book.watchRevision or 0) + 1
     return true
 end
 
 function watch.remove(book, index)
     table.remove(book.watches, index)
-    book.watchRevision = (book.watchRevision or 0) + 1
 end
 
 function watch.toggle(book, index)
     local rule = book.watches[index]
     rule.paused = not rule.paused
-    book.watchRevision = (book.watchRevision or 0) + 1
 end
 
 function watch.exact(book, key)

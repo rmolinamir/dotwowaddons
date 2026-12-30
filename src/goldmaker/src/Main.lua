@@ -96,6 +96,7 @@ function addon.closeAuctionHouse()
     addon.trading:close()
     addon.house = nil
     addon.scan:close()
+    addon.watch:clear()
     events:SetScript("OnUpdate", nil)
     addon.lastKey = nil
     addon.auctionWindow(false)

@@ -13,6 +13,7 @@ Market/Turnover.lua
 Market/Settlement.lua
 Market/Flips.lua
 Market/Watchlists.lua
+Market/WatchIndex.lua
 Market/Ledger.lua
 Market/History.lua
 Integrations/Market.lua
