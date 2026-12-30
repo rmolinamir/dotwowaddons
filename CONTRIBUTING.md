@@ -60,7 +60,7 @@ Prefer built-in rules from widely used, maintained tools. Check adoption and mai
 
 ## Update tools
 
-Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm64,macos-x64,macos-arm64` and review the generated checksums and URLs. Commit both files together. For a new tool, add its name to the scoped install in `make setup`. Keep the mise action and runtime versions aligned in both workflows. Use pnpm from the workspace root. Keep pnpm aligned with the root `packageManager` field and commit `pnpm-lock.yaml`. Use `pnpm --filter <name> add -D` for package-specific development dependencies. Keep reusable tooling under `packages/` and use the workspace catalog for shared versions.
+Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm64,macos-x64,macos-arm64` and review the generated checksums and URLs. Commit both files together. For a new tool, add its name to the scoped install in `make setup`. Keep the mise action and runtime versions aligned across workflows. Use pnpm from the workspace root. Keep pnpm aligned with the root `packageManager` field and commit `pnpm-lock.yaml`. Use `pnpm --filter <name> add -D` for package-specific development dependencies. Keep reusable tooling under `packages/` and use the workspace catalog for shared versions.
 
 [Renovate](renovate.json) tracks GitHub Actions, mise tools, pnpm dependencies and the WoW skills release. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for this repository to receive update PRs. Review them with the normal checks. Lua stays on 5.1 for client compatibility. For skill updates, review the upstream changes and run `pnpm skills:install` to refresh local copies.
 
@@ -70,6 +70,10 @@ Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm
 2. Run a focused suite, for example `make test ADDON=goldmaker SUITE=panel`. Run `make format ADDON=goldmaker` and `make ci`. Check the full add-on so references across TOC files are visible.
 3. For UI changes, include a screenshot or recording if available. Identify the renderer, client build, language, UI scale and optional add-ons. Check empty, populated and incomplete data, then close and reopen the window. Say which checks remain.
 4. For changed packager behavior, inspect the archive. It should contain one installable folder with no test fixtures, editor files or credentials.
+
+## Change the publishing workflow
+
+Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) and the [operator guide](docs/research/curseforge.md). Run `make test-tools` without credentials. Keep uploads out of PR checks. Use **preview** on main to verify the actual artifact. A new workspace has no CurseForge destination until a maintainer adds its listing, folder mapping, workflow variables and tests.
 
 ## Document the result
 

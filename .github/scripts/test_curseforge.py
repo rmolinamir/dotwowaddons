@@ -1,0 +1,92 @@
+"""Exercise package integrity, version selection and the public upload contract offline."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import curseforge
+
+
+class TestedPackage(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.zip = self.root / "goldmaker.zip"
+        self.files = {"goldmaker.toc": b"## Interface: 16001\n## Title: dottrader\nMain.lua\n", "Main.lua": b"-- ok"}
+        self.enterContext(patch.object(curseforge, "archive", return_value=self.zip))
+        self.enterContext(patch.object(curseforge, "runtime_files", return_value=(self.root, self.files, [])))
+        for name, data in self.files.items():
+            (self.root / name).write_bytes(data)
+
+    def package(self, files, comment=b""):
+        with ZipFile(self.zip, "w") as archive:
+            archive.comment = comment
+            for name, data in files.items():
+                archive.writestr("goldmaker/" + name, data)
+        return curseforge.verified_package("dottrader")
+
+    def test_repacking_the_same_files_does_not_change_the_runtime_digest(self):
+        first = self.package(self.files)
+        second = self.package(self.files, b"another checkout")
+        self.assertEqual(first["runtime"], second["runtime"])
+        self.assertNotEqual(first["zip"], second["zip"])
+
+    def test_rejects_modified_code_or_extra_test_fixtures(self):
+        for name in ("Main.lua", "Main.test.lua", "../doteditmode/Main.lua"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.package({**self.files, name: b"-- unexpected"})
+
+    def test_does_not_guess_a_patch_for_an_unrecognized_interface(self):
+        self.files["goldmaker.toc"] = self.files["goldmaker.toc"].replace(b"16001", b"120001")
+        (self.root / "goldmaker.toc").write_bytes(self.files["goldmaker.toc"])
+        with self.assertRaisesRegex(ValueError, "Forever"):
+            self.package(self.files)
+
+
+class AuthorAPI(unittest.TestCase):
+    version = dict(id=123, gameVersionTypeID=88568, name="1.60.1")
+
+    @patch("curseforge.request")
+    def test_only_an_exact_forever_version_can_identify_the_game(self, request):
+        other = [dict(self.version, gameVersionTypeID=517), dict(self.version, name="1.60.0")]
+        request.return_value = [*other, self.version]
+        self.assertEqual(curseforge.version_id("test", "1.60.1"), 123)
+        for matches in (other, [self.version, self.version]):
+            request.return_value = matches
+            with self.assertRaises(ValueError):
+                curseforge.version_id("test", "1.60.1")
+
+    @patch("curseforge.subprocess.run")
+    def test_only_a_held_beta_or_an_automatic_alpha_can_leave_the_runner(self, run):
+        run.return_value.returncode = 0
+        run.return_value.stdout = '{"id": 987}\n200'
+        for operation, channel in (("stage-beta", "beta"), ("alpha", "alpha")):
+            with self.subTest(operation=operation):
+                plan = dict(product="dottrader", operation=operation, project="1234", patch="1.60.1", commit="a" * 40)
+                self.assertEqual(curseforge.upload("fake-secret", plan, 123), 987)
+                args = run.call_args.args[0]
+                self.assertNotIn("fake-secret", " ".join(args))
+                self.assertEqual(run.call_args.kwargs["input"], "X-Api-Token: fake-secret\n")
+                self.assertEqual(args[-1], "https://wow.curseforge.com/api/projects/1234/upload-file")
+                self.assertIn("file=@dist/goldmaker.zip;", args[args.index("--form") + 1])
+                metadata = json.loads(args[args.index("--form-string") + 1].removeprefix("metadata="))
+                self.assertEqual(metadata["releaseType"], channel)
+                self.assertEqual(metadata["gameVersions"], [123])
+                self.assertEqual(metadata["isMarkedForManualRelease"], channel == "beta")
+
+    @patch("curseforge.subprocess.run")
+    def test_a_redirect_is_never_followed_with_the_author_token(self, run):
+        run.return_value.returncode = 0
+        run.return_value.stdout = "not a receipt\n302"
+        with self.assertRaisesRegex(ValueError, "302"):
+            curseforge.request("secret", "/game/wow/versions")
+        self.assertNotIn("--location", run.call_args.args[0])
+
+    @patch("curseforge.subprocess.run")
+    def test_an_empty_token_never_starts_a_request(self, run):
+        with self.assertRaisesRegex(ValueError, "CF_API_TOKEN"):
+            curseforge.version_id("", "1.60.1")
+        run.assert_not_called()
