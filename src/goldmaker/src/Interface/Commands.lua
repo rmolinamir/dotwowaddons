@@ -100,20 +100,20 @@ local function review(view, byDemand, guide)
     if guide then
         results = addon.guideRows(results, context)
         if #results == 0 then
-            return print("No guide matches. Try /goldmaker suffix.")
+            return print("No guide matches. Try /dottrader suffix.")
         end
         if addon.scan.show then
-            print("Gear guide. Check a scan position with /goldmaker check guide 1.")
+            print("Gear guide. Check a scan position with /dottrader check guide 1.")
         else
-            print("Gear guide. Latest item search. Use /goldmaker scan to check the wider market.")
+            print("Gear guide. Latest item search. Use /dottrader scan to check the wider market.")
         end
     end
     print(
-        ("goldmaker: %d variant%s recorded, showing up to 5."):format(#results, #results == 1 and "" or "s")
+        ("dottrader: %d variant%s recorded, showing up to 5."):format(#results, #results == 1 and "" or "s")
     )
     if byDemand then
         print(
-            "Sale rate within each price source. Check a scan result with /goldmaker check suffix demand 1."
+            "Sale rate within each price source. Check a scan result with /dottrader check suffix demand 1."
         )
     end
     for i = 1, math.min(5, #results) do
@@ -125,7 +125,7 @@ local function materialOrder(args)
     local id, units = args:match("^(%d+) +(%d+)$")
     local itemID, count = tonumber(id), tonumber(units)
     if not count or count < 1 or count > 999999 then
-        return print("/goldmaker resale ITEM_ID QUANTITY")
+        return print("/dottrader resale ITEM_ID QUANTITY")
     end
     local result, reason = addon.results("materials")
     if not result then
@@ -197,18 +197,19 @@ local function command(msg)
         if cmd == "sold" then
             addon.manualSale(db, key, price, link)
             addon.invalidatePanel()
-            print("Recorded gross sale " .. money(price) .. ". /goldmaker undo to remove.")
+            print("Recorded gross sale " .. money(price) .. ". /dottrader undo to remove.")
         end
         print(describe(addon.present(addon.opportunities.inspect(db, key, id, link))))
         return
     end
     print(
-        "/goldmaker [suffix] or /goldmaker value [item link] or /goldmaker sold COPPER [item link] or /goldmaker undo or /goldmaker resale ITEM_ID QUANTITY"
+        "/dottrader [suffix] or /dottrader value [item link] or /dottrader sold COPPER [item link] or /dottrader undo or /dottrader resale ITEM_ID QUANTITY"
     )
 end
 
 SLASH_GOLDMAKER1 = "/goldmaker"
 SLASH_GOLDMAKER2 = "/ahsniper"
+SLASH_GOLDMAKER3 = "/dottrader"
 SlashCmdList.GOLDMAKER = function(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$") or ""
     local link = msg:match("^markets (.+)$")
@@ -279,7 +280,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         local state = addon.newPanelState()
         state:refresh(msg == "bags" and "post" or msg == "owned" and "cancel" or msg)
         print(
-            "goldmaker: " .. (state.selected and (#state.items .. " rows") or state.message or "No matches.")
+            "dottrader: " .. (state.selected and (#state.items .. " rows") or state.message or "No matches.")
         )
         for i = 1, math.min(#state.items, 5) do
             print(listingLine(msg, i, state))
@@ -290,7 +291,7 @@ SlashCmdList.GOLDMAKER = function(msg)
         local report =
             addon.flips.report(addon.trading:history(), GetServerTime(), msg == "flips" and 7 or 30)
         return print(
-            ("goldmaker: %d days / Sold %d / Estimated net %s / Open cost %s / Unresolved %d"):format(
+            ("dottrader: %d days / Sold %d / Estimated net %s / Open cost %s / Unresolved %d"):format(
                 report.days,
                 report.sold,
                 report.known > 0 and signedMoney(report.gain) or "unknown",
@@ -307,13 +308,13 @@ SlashCmdList.GOLDMAKER = function(msg)
                 rule.name .. " / " .. (rule.paused and "Paused" or (addon.watch.counts[i] or 0) .. " matches")
             )
         end
-        return print("goldmaker: " .. addon.watch.count .. " watched rolls")
+        return print("dottrader: " .. addon.watch.count .. " watched rolls")
     end
     if msg == "ledger" then
         local trade = addon.trading
         local book = trade:history() or {}
         return print(
-            ("goldmaker: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s / Cancel fees %s / Partial returns %d"):format(
+            ("dottrader: Bought %d / Spent %s / Tracked posts %d / Estimated proceeds %s / Lost deposits %s / Cancel fees %s / Partial returns %d"):format(
                 trade.bought,
                 money(trade.spent),
                 book.posted or 0,
@@ -331,10 +332,10 @@ SlashCmdList.GOLDMAKER = function(msg)
         if not item then
             return print("No bag item at that position.")
         end
-        return print("goldmaker: " .. item.link .. " " .. (state:checkBag(item) or "Checking..."))
+        return print("dottrader: " .. item.link .. " " .. (state:checkBag(item) or "Checking..."))
     end
     if msg == "check again" then
-        return print("goldmaker: " .. (addon.scan:check(addon.lastMaterial()) or "Checking..."))
+        return print("dottrader: " .. (addon.scan:check(addon.lastMaterial()) or "Checking..."))
     end
     if
         (
@@ -359,16 +360,16 @@ SlashCmdList.GOLDMAKER = function(msg)
         if not item then
             return print("No scan result at that position.")
         end
-        return print("goldmaker: " .. item.link .. " " .. (addon.scan:check(item) or "Checking..."))
+        return print("dottrader: " .. item.link .. " " .. (addon.scan:check(item) or "Checking..."))
     end
     if msg == "scan" then
-        return print("goldmaker: " .. (addon.scan:start() or "Waiting..."))
+        return print("dottrader: " .. (addon.scan:start() or "Waiting..."))
     end
     if msg == "stop" then
-        return print("goldmaker: " .. addon.scan:stop())
+        return print("dottrader: " .. addon.scan:stop())
     end
     if msg == "status" then
-        return print("goldmaker: " .. addon.scan:status())
+        return print("dottrader: " .. addon.scan:status())
     end
     if msg == "search" or msg == "results" then
         if msg == "results" and not addon.scan:hasResults() then
@@ -388,7 +389,7 @@ SlashCmdList.GOLDMAKER = function(msg)
     end
     local result, reason = addon.results(suffix and "suffix" or "vendor", byDemand or msg == "guide")
     if not result then
-        return print("goldmaker: " .. (reason or "No results."))
+        return print("dottrader: " .. (reason or "No results."))
     end
     if suffix then
         return review(result, byDemand, msg == "guide")
@@ -397,10 +398,10 @@ SlashCmdList.GOLDMAKER = function(msg)
     if best then
         local batch = addon.vendorBatch(best, addon.trading:cash())
         if batch and batch.units == 0 then
-            return print("goldmaker: No vendor offer fits your cash.")
+            return print("dottrader: No vendor offer fits your cash.")
         end
         print(
-            ("goldmaker: %s x%d | Buyout %s | Vendor profit %s"):format(
+            ("dottrader: %s x%d | Buyout %s | Vendor profit %s"):format(
                 best.link,
                 batch and batch.units or best.quantity,
                 money(batch and batch.spend or best.cost),
@@ -408,11 +409,11 @@ SlashCmdList.GOLDMAKER = function(msg)
             )
         )
     elseif count == 0 then
-        print("goldmaker: No item listings loaded.")
+        print("dottrader: No item listings loaded.")
     else
-        print("goldmaker: No vendor profit found in available prices.")
+        print("dottrader: No vendor profit found in available prices.")
     end
     if missing > 0 then
-        print(("goldmaker: %d incomplete listings. Try /goldmaker again shortly."):format(missing))
+        print(("dottrader: %d incomplete listings. Try /dottrader again shortly."):format(missing))
     end
 end

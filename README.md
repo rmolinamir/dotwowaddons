@@ -4,7 +4,7 @@ Independent World of Warcraft add-ons. Each folder under `src/` is a private pnp
 
 [**doteditmode**](docs/doteditmode/README.md) adds two alignment grids to Edit Mode on WoW Forever. Pin any corner, edge midpoint or center of a supported frame to a point on the screen. Keep the relationship when the display size changes.
 
-[**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Use [Materials](docs/goldmaker/README.md#choose-a-quantity-in-materials) to compare stack prices with your weekly sales. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
+[**dottrader**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Use [Materials](docs/goldmaker/README.md#choose-a-quantity-in-materials) to compare stack prices with your weekly sales. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
 
 ## Try doteditmode
 
@@ -12,9 +12,11 @@ Extract `dist/doteditmode.zip` into `Interface/AddOns/`. Open **Edit Mode → Pl
 
 Build with `make build ADDON=doteditmode` or open it in UIForever with `pnpm --filter doteditmode dev`.
 
-## Try goldmaker
+## Try dottrader
 
-Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable goldmaker and select the **Goldmaker** tab beside **Auctions**.
+The former Goldmaker is now **dottrader**. It keeps the `goldmaker` installation folder, `goldmakerDB` and the `/goldmaker` shortcut. The new `/dottrader` command works the same way.
+
+Build from the repository root with `make build ADDON=goldmaker`. Extract `dist/goldmaker.zip` into your Forever client's `Interface/AddOns/`. Enable dottrader and select the **dottrader** tab beside **Auctions**.
 
 Choose **Scan for gear** to find [underpriced rolls](docs/goldmaker/README.md#why-this-tunic-appeared) or **Find vendor bargains** for merchant profits. TSM is optional. You can check a listing while the scan runs. **Check price** verifies the offer. **Review buy** opens a review. Click **Back** to leave without spending. Only **Confirm Buy** submits a purchase.
 
@@ -96,7 +98,7 @@ Put Lua tests next to the module they exercise. For example, `Valuation/Suffix.t
 
 Run `make test ADDON=goldmaker SUITE=history` for the history module or `SUITE=Market/History` to qualify it by directory. Use `make ci` before packaging for others.
 
-### Open Goldmaker in a browser
+### Open dottrader in a browser
 
 From the root, with mise activated and a graphical desktop available, run
 
@@ -105,15 +107,15 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-This builds Goldmaker, installs Chromium if needed, opens [UIForever](https://uiforever.com/app?flavor=forever) and uploads a temporary copy with simulated auctions, sales and trading. It requires internet access. The panel opens automatically. Try selecting the Lunar Wand, then click **Materials** to explore the sample market. No WoW login or TSM installation is required.
+This builds dottrader, installs Chromium if needed, opens [UIForever](https://uiforever.com/app?flavor=forever) and uploads a temporary copy with simulated auctions, sales and trading. It requires internet access. The panel opens automatically. Try selecting the Lunar Wand, then click **Materials** to explore the sample market. No WoW login or TSM installation is required.
 
-Close Chromium to exit. Run the command again after editing Lua to rebuild and reload. Use `pnpm dev --smoke` to check for a sample listing and exit automatically. The root defaults to Goldmaker. Each add-on with a preview can also run via `pnpm --filter <name> dev`.
+Close Chromium to exit. Run the command again after editing Lua to rebuild and reload. Use `pnpm dev --smoke` to check for a sample listing and exit automatically. The root defaults to dottrader. Each add-on with a preview can also run via `pnpm --filter <name> dev`.
 
 ### Browser functional tests
 
 After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. doteditmode uses the game ZIP. The trading suite also uses a test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Vitest runs up to two spec files in parallel per add-on locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Tests use a smaller canvas for faster rendering. Use `UIFOREVER_HD=1 make functional` for player guide screenshots. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Vitest runs up to two spec files in parallel per add-on locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Tests use a smaller canvas for faster rendering. Use `UIFOREVER_HD=1 make functional` for player guide screenshots. Find screenshots and JUnit results under `src/<name>/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 
@@ -142,4 +144,4 @@ Keep each add-on usable alone. Use the private table from `local name, addon = .
 
 Declare runtime Lua and XML files in the manifest in load order. The packager excludes `*.test.lua` and rejects any manifest that lists a test. Keep docs, test data and local captures outside runtime folders. The packager rejects duplicate or missing entries, links, paths outside the add-on and undeclared code.
 
-Run `pnpm skills:install` after installing dependencies to copy the 11 selected [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) into this checkout’s `.claude/skills/`. The root package selects the release and skills. The pnpm lockfile pins the commit and archive integrity. The authored Goldmaker skill stays in `.agents/skills/goldmaker/`. No skills ship in the game ZIP.
+Run `pnpm skills:install` after installing dependencies to copy the 11 selected [WoW development skills](https://github.com/JBurlison/WoWAddonAPIAgents) into this checkout’s `.claude/skills/`. The root package selects the release and skills. The pnpm lockfile pins the commit and archive integrity. The authored dottrader skill stays in `.agents/skills/goldmaker/`. No skills ship in the game ZIP.

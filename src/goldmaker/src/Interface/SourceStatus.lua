@@ -51,18 +51,18 @@ local function levelingData(item)
     elseif item and item.hasWeights then
         return {
             text = "Weights, no fit",
-            tip = "Goldmaker received build weights. No build matched this roll.",
+            tip = "dottrader received build weights. No build matched this roll.",
             active = true,
         }
     end
 end
 
 local marketHelp = {
-    unavailable = "Goldmaker cannot reach TradeSkillMaster. It is optional. Enable it and reload to use its prices.",
+    unavailable = "dottrader cannot reach TradeSkillMaster. It is optional. Enable it and reload to use its prices.",
     empty = "TSM returned no usable values. Check your realm and region data in TSM, then scan again.",
 }
 local levelingHelp = {
-    unavailable = "Goldmaker cannot reach Forever Leveling BiS. Enable or update it for stat fits. Built-in picks still work.",
+    unavailable = "dottrader cannot reach Forever Leveling BiS. Enable or update it for stat fits. Built-in picks still work.",
     empty = "No usable weights for these rolls. Try another armor piece with a single suffix. Built-in picks still work.",
 }
 

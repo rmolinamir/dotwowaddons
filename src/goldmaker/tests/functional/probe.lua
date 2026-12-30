@@ -68,7 +68,7 @@ function GoldmakerTabLayout(tag)
     local custom = "missing"
     for _, parent in ipairs({ host:GetChildren() }) do
         for _, tab in ipairs({ parent:GetChildren() }) do
-            if tab:IsVisible() and tab.GetText and tab:GetText() == "Goldmaker" then
+            if tab:IsVisible() and tab.GetText and tab:GetText() == "dottrader" then
                 custom = measure(tab, host.AuctionsTab)
             end
         end

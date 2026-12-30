@@ -11,7 +11,7 @@ try {
   await panel.load("fixture");
   await panel.openPanel();
 
-  console.log("Goldmaker is open with simulated auctions. Close Chromium to exit.");
+  console.log("dottrader is open with simulated auctions. Close Chromium to exit.");
 
   if (process.argv.includes("--smoke")) {
     if (!(await panel.read()).includes("Lunar Wand")) {

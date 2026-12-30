@@ -168,7 +168,7 @@ function addon.flipSheet(parent)
     end
     local empty = W.text(list, 26, 237, 724, "GameFontHighlight")
     empty:SetJustifyH("CENTER")
-    empty:SetText("Buy through Goldmaker, then use Post to track a resale here.")
+    empty:SetText("Buy through dottrader, then use Post to track a resale here.")
     local rows = {}
     for i = 1, 6 do
         local row = {}

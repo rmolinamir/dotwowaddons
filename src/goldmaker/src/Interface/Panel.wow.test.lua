@@ -8,7 +8,7 @@ end)
 
 it("keeps a sale tied to the original selection during a search update", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    click("goldmaker")
+    click("Open dottrader")
     click("Expert list & tools")
     local panel = find("Refresh").parent
     find("Click Full Scan to find gear across auctions.")
@@ -36,7 +36,7 @@ end)
 
 it("pages results and reuses widgets after closing with a pending update", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    click("goldmaker")
+    click("Open dottrader")
     click("Expert list & tools")
     local panel = find("Refresh").parent
     local allocated = #objects
@@ -57,18 +57,18 @@ it("pages results and reuses widgets after closing with a pending update", funct
     frame:OnEvent("AUCTION_HOUSE_CLOSED")
     expect(panel.shown).toBeFalsy()
     expect(panel.scripts.OnUpdate).toBeFalsy()
-    expect(find("goldmaker").shown).toBeFalsy()
+    expect(find("Open dottrader").shown).toBeFalsy()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    click("goldmaker")
+    click("Open dottrader")
     expect(#objects).toBe(allocated)
-    expect(find("goldmaker").parent).toBe(UIParent)
+    expect(find("Open dottrader").parent).toBe(UIParent)
     frame:OnEvent("AUCTION_HOUSE_CLOSED")
 end)
 
 it("anchors to Blizzard when visible and falls back when hidden", function()
     AuctionHouseFrame = CreateFrame("Frame")
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    local button = find("goldmaker")
+    local button = find("Open dottrader")
     expect(button.parent).toBe(AuctionHouseFrame)
     expect(button.anchor[1]).toBe("TOPRIGHT")
     AuctionHouseFrame:Hide()
@@ -82,7 +82,7 @@ end)
 
 it("clears the old tooltip when a search replaces a hovered item", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    click("goldmaker")
+    click("Open dottrader")
     click("Expert list & tools")
     local panel = find("Refresh").parent
     rows = { auction(wolf, 1, 10) }
@@ -120,13 +120,13 @@ it("attaches on an auctioneer interaction even when Blizzard loads the frame lat
     frame:OnEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 11)
     expect(addon.house).toBeNil()
     frame:OnEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 21)
-    local launcher = find("goldmaker")
+    local launcher = find("Open dottrader")
     expect(launcher.parent).toBe(UIParent)
 
     AuctionHouseFrame = CreateFrame("Frame")
     frame:OnEvent("ADDON_LOADED", "Blizzard_AuctionHouseUI")
     expect(launcher.parent).toBe(AuctionHouseFrame)
-    click("goldmaker")
+    click("Open dottrader")
     expect(find("Refresh").parent.shown).toBeTruthy()
 
     frame:OnEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 11)
@@ -141,7 +141,7 @@ it("opens from the native frame when the auction show event is missing", functio
     AuctionHouseFrame:Hide()
     frame:OnEvent("ADDON_LOADED", "Blizzard_AuctionHouseUI")
     AuctionHouseFrame:Show()
-    expect(find("goldmaker").parent).toBe(AuctionHouseFrame)
+    expect(find("Open dottrader").parent).toBe(AuctionHouseFrame)
     expect(addon.house).toBe("Horde")
 end)
 
@@ -220,7 +220,7 @@ describe("Goldmaker in the auction house", function()
 
     it("uses the rendered Auctions size and the gap after Sell", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        local tab = find("Goldmaker")
+        local tab = find("dottrader")
         expect(tab.width).toBe(84)
         expect(tab.height).toBe(32)
         expect(tab.anchor[2]).toBe(host.AuctionsTab)
@@ -230,7 +230,7 @@ describe("Goldmaker in the auction house", function()
 
     it("measures the row again after the auction house reopens", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        local tab = find("Goldmaker")
+        local tab = find("dottrader")
         frame:OnEvent("AUCTION_HOUSE_CLOSED")
         function host.AuctionsTab:GetWidth()
             return 90
@@ -245,13 +245,13 @@ describe("Goldmaker in the auction house", function()
 
     it("opens inside the native window and yields to Sell without adding a Blizzard mode", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        local tab = find("Goldmaker")
+        local tab = find("dottrader")
         expect(tab.anchor[2]).toBe(host.AuctionsTab)
-        click("Goldmaker")
+        click("dottrader")
         local content = find("Refresh").parent
         expect(content.parent.parent).toBe(host)
         expect(content:IsVisible()).toBeTruthy()
-        expect(host.title).toBe("Goldmaker")
+        expect(host.title).toBe("dottrader")
         expect(tab.selected).toBeTruthy()
         expect(#host.Tabs).toBe(3)
         host:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)
@@ -262,7 +262,7 @@ describe("Goldmaker in the auction house", function()
 
     it("switches to Buy and searches once for a Shift-clicked row", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         function C_Item.GetItemNameByID()
             return "Cap"
         end
@@ -275,7 +275,7 @@ describe("Goldmaker in the auction house", function()
 
     local function openItem()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         rows = { auction(wolf, 1, 10) }
         frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
         local panel = find("Refresh").parent
@@ -366,7 +366,7 @@ describe("Goldmaker in the auction house", function()
 
     it("handles a Shift-click forwarded from Blizzard without taking over other tabs", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         host:SetSearchText("Linen Cloth")
         nextFrame()
         expect(searchText).toBe("Linen Cloth")
@@ -379,7 +379,7 @@ describe("Goldmaker in the auction house", function()
 
     it("leaves a Shift-clicked stack with Blizzard's split dialog", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         host:SetSearchText("Linen Cloth")
         StackSplitFrame = CreateFrame("Frame")
         nextFrame()
@@ -389,17 +389,17 @@ describe("Goldmaker in the auction house", function()
 
     it("discards pending bag searches after leaving Goldmaker", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         host:SetSearchText("Linen Cloth")
         host:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)
-        click("Goldmaker")
+        click("dottrader")
         nextFrame()
         expect(searches).toBe(0)
     end)
 
     it("stops if another add-on prevents the switch to Buy", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         function host:SetDisplayMode() end
         addon.browseLink(wolf)
         expect(nextFrame).toBeNil()
@@ -425,7 +425,7 @@ describe("Goldmaker in the auction house", function()
         end
         addon.togglePanel()
         expect(find("Refresh").parent.parent.parent).toBe(UIParent)
-        expect(find("Goldmaker").selected).toBeFalsy()
+        expect(find("dottrader").selected).toBeFalsy()
     end)
 
     it("moves the launcher when another add-on parks and restores the visible frame", function()
@@ -442,10 +442,10 @@ describe("Goldmaker in the auction house", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         scale = 0.001
         host:SetDisplayMode({})
-        local launcher = find("goldmaker")
+        local launcher = find("Open dottrader")
         expect(launcher:IsVisible()).toBeTruthy()
         expect(launcher.parent).toBe(UIParent)
-        click("goldmaker")
+        click("Open dottrader")
         local standalone = find("Refresh").parent.parent
         expect(standalone:IsVisible()).toBeTruthy()
 
@@ -453,7 +453,7 @@ describe("Goldmaker in the auction house", function()
         host:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
         expect(launcher:IsVisible()).toBeFalsy()
         expect(standalone:IsVisible()).toBeFalsy()
-        click("Goldmaker")
+        click("dottrader")
         expect(find("Refresh").parent.parent.parent).toBe(host)
     end)
 
@@ -464,8 +464,8 @@ describe("Goldmaker in the auction house", function()
             end,
         }
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
-        expect(find("Goldmaker").selected).toBeTruthy()
+        click("dottrader")
+        expect(find("dottrader").selected).toBeTruthy()
     end)
 
     it("joins a shared tab strip provided by another add-on", function()
@@ -504,13 +504,13 @@ describe("Goldmaker in the auction house", function()
 
     it("reuses the tab when the auctioneer opens twice", function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         local count = #objects
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         frame:OnEvent("AUCTION_HOUSE_CLOSED")
         expect(find("Refresh").parent:IsVisible()).toBeFalsy()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("Goldmaker")
+        click("dottrader")
         expect(#objects).toBe(count)
         expect(find("Refresh").parent:IsVisible()).toBeTruthy()
     end)
@@ -518,7 +518,7 @@ end)
 
 it("sends the clicked row to auction search only while Shift is held", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
-    click("goldmaker")
+    click("Open dottrader")
     click("Expert list & tools")
     local panel = find("Refresh").parent
     rows = { auction(bear, 1, 5), auction(wolf, 1, 10) }
@@ -574,7 +574,7 @@ describe("sale rates in an open suffix scan", function()
         feed.count = #offers
         feed:priceBatch(true)
         addon.scan.data, addon.scan.show = feed:complete(), true
-        click("goldmaker")
+        click("Open dottrader")
         click("Expert list & tools")
         click("Sort by sale rate")
         panel = find("Refresh").parent
@@ -668,7 +668,7 @@ describe("a vendor purchase with limited cash", function()
         cash = 24
         requested = nil
         frame:OnEvent("AUCTION_HOUSE_SHOW")
-        click("goldmaker")
+        click("Open dottrader")
         click("Expert list & tools")
         function addon.trading:cash()
             return cash

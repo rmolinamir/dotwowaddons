@@ -1,5 +1,5 @@
 local _, addon = ...
-local label = "Goldmaker"
+local label = "dottrader"
 
 -- Forever can render a different gap from the XML anchor offset.
 -- Read the two native edges after Blizzard has laid out the row.
