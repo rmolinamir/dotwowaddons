@@ -18,23 +18,31 @@ local function verified(row)
         and row.containsAccountItem == false
 end
 
-local function competitor(rows, id, link)
+local function competitor(rows, id, link, rivals, newRival)
     local key = addon.tradeKey(link)
     local lowest
     for _, other in ipairs(rows) do
-        if other.auctionID ~= id and addon.singleBuyout(other) and addon.tradeKey(other.itemLink) == key then
-            lowest = math.min(lowest or other.buyoutAmount, other.buyoutAmount)
+        if other.auctionID ~= id and addon.singleBuyout(other) then
+            local roll = addon.tradeKey(other.itemLink)
+            if roll == key then
+                lowest = math.min(lowest or other.buyoutAmount, other.buyoutAmount)
+            elseif rivals and verified(other) then
+                local threshold = rivals[roll] or (newRival and newRival(roll, other.itemLink))
+                if threshold and other.buyoutAmount < threshold then
+                    return nil, true
+                end
+            end
         end
     end
-    return lowest
+    return lowest, false
 end
 
 -- Keep one count per price. A later replication batch can contain several
 -- copies at that price but cannot establish that they are still for sale.
-local function stockFor(rows, link)
+function addon.gearStock(rows, link, complete)
     local key = addon.tradeKey(link)
     local _, base = addon.variant(link)
-    local stock = { prices = {}, count = 0, siblings = {} }
+    local stock = { complete = complete == true, prices = {}, count = 0, siblings = {}, links = {} }
     for _, row in ipairs(rows) do
         local current = addon.singleBuyout(row) and addon.tradeKey(row.itemLink)
         local price = row.buyoutAmount
@@ -48,8 +56,8 @@ local function stockFor(rows, link)
             end
         elseif current and base and verified(row) then
             local _, other = addon.variant(row.itemLink)
-            if other == base then
-                stock.siblings[current] = math.min(stock.siblings[current] or price, price)
+            if other == base and (not stock.siblings[current] or price < stock.siblings[current]) then
+                stock.siblings[current], stock.links[current] = price, row.itemLink
             end
         end
     end
@@ -70,6 +78,7 @@ local function makeQuote(search, key, rows, row, now)
     -- Capture immutable values. The provider may reuse or mutate its result rows.
     local id, link, price = row.auctionID, row.itemLink, row.buyoutAmount
     local target = search.item.resale and search.item.target
+    local rivals = search.rivals
     local needsCopy = search.item.scenario and search.item.scenario.kind == "Next ask"
     local queryKey = {
         itemID = key.itemID,
@@ -89,8 +98,8 @@ local function makeQuote(search, key, rows, row, now)
         valid = function()
             local latest = search.api.results(key)
             if target then
-                local other = competitor(latest, id, link)
-                if other and other < target then
+                local other, cheaperRival = competitor(latest, id, link, rivals, search.newRival)
+                if cheaperRival or other and other < target then
                     return false
                 end
                 if not other and needsCopy and search.api.complete and search.api.complete(key, latest) then
@@ -134,7 +143,7 @@ function addon.findBuyout(search, key, now)
     end
     -- A partial page, a missing link or an unrelated query cannot retire a deal.
     local complete = readable and search.api.complete and search.api.complete(key, rows) == true
-    local stock = complete and stockFor(rows, search.item.link) or nil
+    local stock = addon.gearStock(rows, search.item.link, complete)
     if listing then
         local quote = makeQuote(search, key, rows, listing, now)
         quote.complete = complete

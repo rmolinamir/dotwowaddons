@@ -1,9 +1,8 @@
 local _, addon = ...
 
 local labels = {
-    strong = "Strong",
+    buy = "Buy",
     check = "Check",
-    compare = "Compare",
     watch = "Watch",
     pass = "Pass",
 }
@@ -21,28 +20,87 @@ local explanations = {
     live = "Provisional estimate",
     sales = "Past sales. Check supply.",
     estimate = "Check demand first",
+    pick = "Cheaper guide pick",
+    fit = "Comparable roll for less",
+    model = "Stat fit only",
+    buyer = "Verify buyer demand",
+    returnLimit = "Below minimum return",
+    buyCap = "Above buy cap",
+    postCap = "Above resale cap",
+    minSales = "Too few exact sales",
 }
 
-function addon.buyerText(profile)
+local function buyerLines(guide, fit)
+    local lines = {}
+    local function add(label, names)
+        if names then
+            lines[#lines + 1] = label .. "  " .. names
+        end
+    end
+    if guide then
+        local level = "L" .. guide.level .. " "
+        add(level .. "BiS pick", guide.pick)
+        add(level .. "Alt", guide.alternate)
+        add("T1 BiS pick", guide.raidPick)
+        add("T1 Alt", guide.raidAlternate)
+        add(level .. "Stat fit", guide.fit)
+    end
+    if fit then
+        add("L" .. fit.level .. " Stat fit", fit.fit)
+    end
+    return lines
+end
+
+local function stats(profile)
+    local level = profile.equipLevel or profile.level
+    return ("Equip L%d %s   %s"):format(level, profile.slot, profile.stat)
+end
+
+local function visibleBuyer(lines, query)
+    local first = lines[1]
+    if query and query ~= "" then
+        for _, line in ipairs(lines) do
+            if line:lower():find(query:lower(), 1, true) then
+                return line
+            end
+        end
+    end
+    return first
+end
+
+-- Show the matching build even when it is near the end of a long list.
+local function shortList(line, query)
+    local label, names = line:match("^(.-)  (.+)$")
+    local first = names:match("^(.-) / ") or names
+    if query and query ~= "" then
+        for name in names:gmatch("[^/]+") do
+            if name:lower():find(query:lower(), 1, true) then
+                first = name:match("^%s*(.-)%s*$")
+                break
+            end
+        end
+    end
+    return label .. "  " .. first .. " + more"
+end
+
+function addon.buyerText(guide, fit, compact, query)
+    local profile = guide or fit
     if not profile then
         return "No guide match"
     end
-    local buyers = {}
-    if profile.pick then
-        buyers[#buyers + 1] = "BiS pick  " .. profile.pick
+    local lines = buyerLines(guide, fit)
+    if compact then
+        local first = visibleBuyer(lines, query)
+        if #first > 48 then
+            return shortList(first, query)
+        end
+        if #lines > 1 then
+            return first .. " + more"
+        end
+        local text = first .. "   •   " .. profile.stat
+        return #text <= 61 and text or first
     end
-    if profile.alternate then
-        buyers[#buyers + 1] = "Alt  " .. profile.alternate
-    end
-    if profile.fit then
-        buyers[#buyers + 1] = "Stat fit  " .. profile.fit
-    end
-    return ("L%d %s   %s   •   %s"):format(
-        profile.level,
-        profile.slot,
-        profile.stat,
-        table.concat(buyers, "   •   ")
-    )
+    return stats(profile) .. "   •   " .. table.concat(lines, "   •   ")
 end
 
 local function magicComparison(item, money)
@@ -75,34 +133,62 @@ end
 function addon.guideContext(view)
     return {
         cash = addon.trading:cash(),
-        provisional = not view or view.live or view.partial or (view.missing or 0) > 0,
+        factionMarket = addon.house == "Horde" or addon.house == "Alliance",
+        provisional = view.live or view.partial or (view.missing or 0) > 0,
+        comparisons = view.comparisons,
+        filters = addon.dealFilters(),
     }
 end
 
-function addon.gearLabel(item, context)
-    local decision = addon.gearDecision(item, context.cash, context.provisional)
-    return labels[decision]
-end
+local colors = { buy = "70ef65", check = "ffd342", watch = "ffbd67", pass = "ff8070" }
 
 function addon.gearAdvice(item, context, money)
-    local decision, reason = addon.gearDecision(item, context.cash, context.provisional)
+    local result = addon.gearRecommendation(item, context)
+    local alternative = magicComparison(item, money)
+    local rival = result.alternative
+    if not alternative and rival then
+        alternative = {
+            ask = "Other roll " .. money(rival.price),
+            summary = rival.spec,
+            details = rival.spec .. "   " .. rival.link,
+        }
+    end
     return {
-        label = labels[decision],
-        reason = explanations[reason],
-        buyers = addon.buyerText(item.gear),
-        alternative = magicComparison(item, money),
+        label = labels[result.decision] or "Watch",
+        color = colors[result.decision] or colors.watch,
+        ceiling = result.ceiling,
+        reason = explanations[result.reason] or explanations.price,
+        buyers = addon.buyerText(item.gear, item.fit, true, context.query),
+        required = result.required and ("Needs a sale of %s for %d%% return on the first post."):format(
+            money(result.required),
+            context.filters.minROI
+        ),
+        alternative = alternative,
     }
 end
 
 function addon.gearLines(item, context, money)
+    local lines = buyerLines(item.gear, item.fit)
+    if item.gear or item.fit then
+        table.insert(lines, 1, stats(item.gear or item.fit))
+    end
     if not context or not item.cost then
-        return { addon.buyerText(item.gear) }
+        return lines
     end
     local guide = addon.gearAdvice(item, context, money)
-    local lines = { guide.buyers, ("%s  •  %s"):format(guide.label, guide.reason) }
+    lines[#lines + 1] = ("%s  •  %s"):format(guide.label, guide.reason)
+    if guide.ceiling then
+        lines[#lines + 1] = ("Buy up to %s at %d%% return   •   Relist %s"):format(
+            money(guide.ceiling),
+            context.filters.minROI,
+            money(item.target)
+        )
+    elseif guide.required then
+        lines[#lines + 1] = guide.required
+    end
     local alternative = guide.alternative
     if alternative then
-        lines[#lines + 1] = alternative.ask .. "  •  Relative spell bonus  " .. alternative.details
+        lines[#lines + 1] = alternative.ask .. "  •  " .. alternative.details
     end
     local cash = context.cash
     if cash and cash >= item.cost then

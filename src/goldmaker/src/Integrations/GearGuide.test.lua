@@ -1,4 +1,5 @@
 local guide = {}
+assert(loadfile("src/goldmaker/src/Integrations/GearCatalog.lua"))("goldmaker", guide)
 assert(loadfile("src/goldmaker/src/Integrations/GearGuide.lua"))("goldmaker", guide)
 assert(loadfile("src/goldmaker/src/Market/Variant.lua"))("goldmaker", guide)
 

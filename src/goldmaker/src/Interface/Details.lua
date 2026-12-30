@@ -88,8 +88,9 @@ function addon.buildDetails(detail, rail)
         end
         local selected = state.selected
         local guide = state:inGuide()
-        local gear = suffix and selected and selected.gear or nil
-        buyer:SetShown(gear ~= nil)
+        local gear = suffix and selected and (selected.gear or selected.fit or state:recommendations())
+        local required
+        buyer:SetShown(gear and true or false)
         guidance:SetShown(guide)
         alternative:SetShown(guide)
         summary:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -31 or -37)
@@ -97,7 +98,11 @@ function addon.buildDetails(detail, rail)
         note:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -69 or -82)
         if gear then
             local advice = addon.gearAdvice(selected, state.guideContext, W.money)
-            buyer:SetText(("%s   •   %s"):format(advice.label, advice.buyers))
+            required = advice.required
+            local reason = guide and "" or advice.reason .. "   •   "
+            buyer:SetText(
+                ("|cff%s%s|r   •   %s%s"):format(advice.color, advice.label, reason, advice.buyers)
+            )
             guidance:SetText(advice.reason)
             if advice.alternative then
                 alternative:SetText(advice.alternative.ask .. "\n" .. advice.alternative.summary)
@@ -144,7 +149,7 @@ function addon.buildDetails(detail, rail)
         order:SetText("")
         if guide and not selected and #(state.source or {}) > 0 then
             title:SetText("No guide matches. Try Exit guide.")
-            summary:SetText("Clear Find or check other rolls. The guide covers selected builds only.")
+            summary:SetText("Clear Find or check other rolls. Try a build, L40 or T1.")
         elseif suffix and not selected and addon.scan.show and addon.scan:hasMarket() then
             if state.suffixQuery ~= "" and not state.compareID then
                 title:SetText("No matches. Clear Find or try All rolls.")
@@ -277,6 +282,12 @@ function addon.buildDetails(detail, rail)
                             .. W.money(target)
                             .. "     Est. gain  "
                             .. W.gain(selected.margin)
+                            .. (
+                                state:recommendations()
+                                    and selected.roi
+                                    and ("    %.0f%%"):format(selected.roi)
+                                or ""
+                            )
                     )
                     local others = selected.peers or 0
                     local comparison = others > 0
@@ -290,7 +301,7 @@ function addon.buildDetails(detail, rail)
                             and "    Group sales: " .. selected.groupSales
                         or ""
                     evidence:SetText("Sales: " .. selected.sales .. group .. comparison .. more)
-                    note:SetText(addon.suffixReason(selected))
+                    note:SetText(required or addon.suffixReason(selected))
                     if selected.exit then
                         local exit = selected.exit
                         local breakEven = selected.scenario and selected.scenario.breakEven or exit.breakEven

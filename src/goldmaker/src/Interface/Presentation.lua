@@ -109,6 +109,7 @@ function addon.results(mode, byDemand)
     local items = {}
     for i, offer in ipairs(snapshot.items) do
         items[i] = addon.present(offer)
+        items[i].searchComparisons = snapshot.comparisons
     end
     if mode == "vendor" then
         table.sort(items, order)
@@ -216,7 +217,7 @@ end
 
 function addon.suffixLines(item, money, context)
     local lines = { "Exact sales in 30 days: " .. item.sales, addon.demandText(item) }
-    if item.gear then
+    if item.gear or item.fit or context then
         for _, line in ipairs(addon.gearLines(item, context, money)) do
             lines[#lines + 1] = line
         end

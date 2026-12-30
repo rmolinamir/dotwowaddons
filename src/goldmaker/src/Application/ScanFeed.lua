@@ -82,16 +82,8 @@ end
 
 -- Each vendor row represents a separate listing. Keep only as many copies
 -- as the latest complete item search found at each price.
-function addon.confirmGearStock(data, key, stock)
+local function confirmGearStock(data, key, stock)
     data.counts[key], data.prices[key] = stock.count, stock.low
-    data.comparisons:observeSiblings(key, stock.siblings)
-    local suffix = data.rankings and data.rankings.suffix.items or data.suffix
-    for _, item in pairs(suffix) do
-        local magic = item.gear and item.gear.magic
-        if magic and (magic.key == key or stock.siblings[magic.key]) then
-            item.magicAsk = data.comparisons:alternativeAsk(magic.key)
-        end
-    end
     local remaining = {}
     for price, count in pairs(stock.prices) do
         remaining[price] = count
@@ -123,6 +115,40 @@ function addon.confirmGearStock(data, key, stock)
             end
         end
     end
+end
+
+-- A partial page must not remove any vendor offers or suppress later
+-- batches. Its observed competitors still affect the resale decision.
+function addon.observeGearStock(data, key, stock)
+    if stock.complete then
+        confirmGearStock(data, key, stock)
+    elseif stock.low and data.prices then
+        data.prices[key] = math.min(data.prices[key] or stock.low, stock.low)
+        if data.asks then
+            data.asks[key] = math.min(data.asks[key] or stock.low, stock.low)
+        end
+    end
+    local revised = data.comparisons:observeStock(key, stock)
+    for sibling, price in pairs(stock.siblings) do
+        local listed = data.comparisons:listedPrice(sibling)
+        if listed and price < listed then
+            addon.refreshCompetition(data, sibling, addon.house)
+        end
+    end
+    if revised then
+        addon.refreshCompetition(data, key, addon.house)
+    end
+    local suffix = data.rankings and data.rankings.suffix.items or data.suffix
+    for _, item in pairs(suffix) do
+        if item.key == key then
+            item.unverified = not stock.complete or nil
+        end
+        local magic = item.gear and item.gear.magic
+        if magic and (magic.key == key or stock.siblings[magic.key]) then
+            item.magicAsk = data.comparisons:alternativeAsk(magic.key)
+        end
+    end
+    return revised
 end
 
 function Feed:collect(index, retrying)

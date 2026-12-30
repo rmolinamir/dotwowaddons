@@ -1,6 +1,6 @@
 # 0010 · Separate gear recommendations from market prices
 
-Accepted. Extends [live deals](0007-live-deals.md), [sale evidence](0008-sale-evidence.md) and [resale plans](0009-resale-plan.md).
+Superseded by [0011 · Gear recommendations](0011-gear-recommendations.md) for coverage, comparisons and verdicts. Extends [live deals](0007-live-deals.md), [sale evidence](0008-sale-evidence.md) and [resale plans](0009-resale-plan.md).
 
 ## Why
 
@@ -27,7 +27,7 @@ flowchart LR
     Advice --> List[Panel, tooltip and chat]
 ~~~
 
-Use a separate list for the [five actions](../goldmaker/GEAR-DEMAND.md#what-to-check-next).
+Use a separate list for the five original actions.
 Show unpriced gear for research. Keep the existing deal filters, exact-copy cap and default Suffix order.
 Compare a cheaper Magic roll with the intended resale price. A buyer can use that option without changing the market value of the original roll.
 Apply the same cash and completeness snapshot to the highlighted item, rows and tooltip.

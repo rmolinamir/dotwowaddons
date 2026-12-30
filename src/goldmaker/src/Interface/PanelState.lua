@@ -87,8 +87,8 @@ function addon.newPanelState()
                 or addon.matchesName(item, self.suffixQuery)
                 or (
                     self.guide
-                    and item.gear
-                    and addon.buyerText(item.gear):lower():find(self.suffixQuery:lower(), 1, true)
+                    and (item.gear or item.fit)
+                    and addon.buyerText(item.gear, item.fit):lower():find(self.suffixQuery:lower(), 1, true)
                 )
         end
         if self.mode == "materials" then
@@ -105,26 +105,44 @@ function addon.newPanelState()
         return self.mode == "suffix" and self.guide and not self.compareID
     end
 
+    function state:recommendations()
+        return self:inGuide()
+            or (self.mode == "suffix" and not self.compareID and not self.allRolls and not self.byDemand)
+    end
+
+    function state:limits()
+        return { minROI = self.minROI, minSales = self.minSales, maxBuy = self.maxBuy, maxPost = self.maxPost }
+    end
+
     function state:filter(keep)
         local matches, others = {}, {}
-        local showAll, total = self:showAll(), 0
+        local showAll, total, count = self:showAll(), 0, 0
         local source = self.source or {}
-        if self:inGuide() then
-            source = addon.guideRows(source, self.guideContext)
+        local guide = self:inGuide()
+        if self.guideContext then
+            self.guideContext.filters = self:limits()
+            self.guideContext.query = guide and self.suffixQuery or nil
         end
         for _, item in ipairs(source) do
-            if self:includes(item) then
+            if (not guide or item.gear or item.fit) and self:includes(item) then
                 total = total + 1
-                if self.mode ~= "suffix" or self:meetsFilters(item) then
+                local eligible = self.mode ~= "suffix" or self:meetsFilters(item)
+                if eligible then
+                    count = count + 1
+                end
+                if eligible or guide then
                     matches[#matches + 1] = item
                 elseif showAll then
                     others[#others + 1] = item
                 end
             end
         end
-        self.matches, self.total = #matches, total
+        self.matches, self.total = count, total
         for _, item in ipairs(others) do
             matches[#matches + 1] = item
+        end
+        if guide then
+            matches = addon.guideRows(matches, self.guideContext)
         end
         self.items = matches
         if keep then
@@ -227,8 +245,8 @@ function addon.newPanelState()
         elseif self.mode == "sales" then
             self.source = addon.saleHistory(addon.market())
         else
-            local result, message = addon.results(self.mode, self.byDemand)
-            if self.mode == "suffix" then
+            local result, message = addon.results(self.mode, self.byDemand or self:inGuide())
+            if self.mode == "suffix" and result then
                 self.guideContext = addon.guideContext(result)
             end
             self.message = message

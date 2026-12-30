@@ -4,6 +4,7 @@ addon.opportunities = addon.newOpportunities({
     samples = addon.samples,
     group = addon.armorGroup,
     gear = addon.gearProfile,
+    fit = addon.newGearFit(addon.levelingBiS),
     destroy = addon.destroyReference,
     reference = addon.baseReference,
     vendor = addon.vendorPrice,

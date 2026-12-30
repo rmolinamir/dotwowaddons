@@ -17,6 +17,8 @@ const controls = {
   allRolls: [90, 302],
   findRoll: [390, 417],
   gearGuide: [630, 417],
+  minProfit: [90, 194],
+  apply: [90, 271],
   next: [735, 417],
   skip: [645, 466],
   refresh: [405, 25],
@@ -141,12 +143,12 @@ export async function openGoldmaker(page: Page) {
     await page.keyboard.press("Enter");
   }
 
-  async function enterQuantity(units: number) {
-    await click("quantity");
+  async function enterNumber(field: "quantity" | "minProfit", value: number) {
+    await click(field);
     await page.keyboard.press("End");
     await page.keyboard.press("Control+a");
     await page.keyboard.press("Backspace");
-    await page.keyboard.type(String(units));
+    await page.keyboard.type(String(value));
     await page.keyboard.press("Enter");
   }
 
@@ -186,12 +188,17 @@ export async function openGoldmaker(page: Page) {
     searchMaterial: (id: string) => search("materialSearch", id),
     findRoll: (query: string) => search("findRoll", query),
     enterGold,
-    enterQuantity,
+    enterQuantity: (units: number) => enterNumber("quantity", units),
+    setMinProfit: async (percent: number) => {
+      await enterNumber("minProfit", percent);
+      await click("apply");
+    },
     loseAuction: () => lua("GoldmakerLoseAuction()"),
     addCheaperBoots: () => lua("GoldmakerAddCheaperBoots()"),
     holdFirstBatch: () => lua("GoldmakerHoldFirstBatch()"),
     firstMarket: () => lua("GoldmakerFirstMarket()"),
     guideMarket: () => lua("GoldmakerGuideMarket()"),
+    buyerMarket: () => lua("GoldmakerBuyerMarket()"),
     linenMarket: () => lua("GoldmakerLinenMarket()"),
     collectClothAndReturn: () => lua("GoldmakerCollectClothAndReturn()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
