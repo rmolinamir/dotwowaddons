@@ -61,6 +61,7 @@ local function build(parent)
     orderPreview:SetWordWrap(true)
     local rollToggle, compare, findRoll, findLabel, order, rateKey, guideToggle
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
+    local showSources = W.sourceStatus(f)
     f.dialog = addon.tradeDialog(f)
     local editor
     local session = 0
@@ -214,6 +215,7 @@ local function build(parent)
         useDay:SetEnabled(limit and limit > 0 or false)
         useDay:SetText(limit and ("Use 1 day: " .. limit) or "No daily data")
         details(state)
+        showSources(state)
         window:SetShown(state.mode == "dip")
         window:SetText("History " .. state.window .. "h")
         origin:SetShown(post)

@@ -18,7 +18,7 @@ function addon.newScanFeed(api, now, house)
         keys = {},
         base = {},
         prices = prices,
-        cache = {},
+        cache = { coverage = {} },
         valued = {},
         rankings = {
             vendor = addon.newRanking(addon.rank),
@@ -342,6 +342,7 @@ function Feed:complete()
         checkedCommodities = self.checkedCommodities,
         unverifiedCommodities = self.unverifiedCommodities,
         comparisons = self.comparisons,
+        coverage = self.cache.coverage,
         counts = self.counts,
         count = self.count,
         missing = self.missing,

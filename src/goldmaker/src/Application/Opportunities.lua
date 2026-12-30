@@ -3,11 +3,19 @@ local _, addon = ...
 -- Providers can independently supply daily asks, base-item statistics and vendor prices.
 ---@param sources GMProviders
 function addon.newOpportunities(sources)
-    local service = { prices = addon.newPricing(sources) }
+    local service = {
+        prices = addon.newPricing(sources),
+        tsmReady = sources.tsmReady,
+        levelingReady = sources.levelingReady,
+    }
     function service.identify(offer, cache)
         offer.gear = sources.gear and sources.gear(offer.key)
         if sources.fit and offer.link and offer.key:match("^%d+:%d+$") then
-            offer.fit = sources.fit(offer.link, cache)
+            offer.fit, offer.hasWeights = sources.fit(offer.link, cache)
+            local coverage = cache and cache.coverage
+            if coverage then
+                coverage.leveling = coverage.leveling or offer.hasWeights or offer.fit ~= nil
+            end
         end
         return offer
     end
@@ -23,7 +31,7 @@ function addon.newOpportunities(sources)
 
     local function suffix(db, rows, order)
         local index = addon.newComparisons()
-        local lowest, cache, results = {}, {}, {}
+        local lowest, cache, results = {}, { coverage = {} }, {}
         for _, row in ipairs(rows) do
             local key, id = addon.observe(db, row)
             if key then
@@ -39,7 +47,7 @@ function addon.newOpportunities(sources)
             results[#results + 1] = offer
         end
         table.sort(results, order or addon.rank)
-        return results, index
+        return results, index, cache.coverage
     end
 
     local function vendor(snapshot)
@@ -75,7 +83,8 @@ function addon.newOpportunities(sources)
         if mode == "vendor" then
             snapshot.items = vendor(snapshot)
         else
-            snapshot.items, snapshot.comparisons = suffix(addon.market(), snapshot.rows, order)
+            snapshot.items, snapshot.comparisons, snapshot.coverage =
+                suffix(addon.market(), snapshot.rows, order)
         end
         return snapshot
     end

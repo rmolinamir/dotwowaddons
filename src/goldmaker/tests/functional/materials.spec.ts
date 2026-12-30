@@ -137,7 +137,7 @@ describe("auction house comparison", () => {
     await scanned.priorNeutralScan();
     await scanned.click("materials");
     await scanned.searchMaterial("2589");
-    await scanned.hoverFirstRow();
+    await scanned.hover("firstRow");
 
     const tooltip = await scanned.read();
 

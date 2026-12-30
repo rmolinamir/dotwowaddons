@@ -1,6 +1,6 @@
 # goldmaker for WoW Forever
 
-**You can use goldmaker with the built-in auction house. TSM and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. Only a separate confirmation click can submit a trade. This is a test build. Start by opening a review and clicking **Back**.
+**You can use goldmaker with the built-in auction house. TSM, Forever Leveling BiS and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. Only a separate confirmation click can submit a trade. This is a test build. Start by opening a review and clicking **Back**.
 
 ## Try it without any price history
 
@@ -37,6 +37,8 @@ All screenshots in this guide use simulated data.
 ![UIForever guide with a profitable cloak, conditional leads, an unpriced tunic and a loss](uiforever-recommendations.png)
 
 In this simulation, the **Ivycloth Cloak of Frozen Wrath** costs 1g. Three sales support a 3g relist. All five tracked 24-hour posts sold. After the cut, that leaves 2g 85s. At a 60% minimum return, **Buy up to** is **1g 78s 12c**. Paying 1g leaves **1g 85s** of estimated net gain.
+
+Look below **Bought** and **Spent**. **TSM · Market + sale rate** means TSM supplied both values for the base cloak. **Forever Leveling BiS · Data in scan** means it supplied weights elsewhere in this scan. The Frost Mage pick for this cloak comes from the built-in guide. [Check the source labels](#check-which-add-ons-supplied-data) for any selected row.
 
 **Buy up to** is the most you can pay under those assumptions. Your buy cap and cash after reserving a known deposit can lower it. Change the limits and click **Apply** to recalculate. **Relist** is the estimated sale price. **Net gain** already includes the cut and any modeled cost of an expiry.
 
@@ -342,9 +344,24 @@ If upgrading from the AHSniper prototype, disable it before enabling goldmaker. 
 
 Start with goldmaker alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor, the built-in guide and Check work without any other add-on.
 
-- [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value, regional sale rate and Destroy value. Those fields appear only when available.
+- [TSM AuctionDB](https://support.tradeskillmaster.com/custom-strings/which-price-sources-can-i-use-and-what-do-they-mean) is TradeSkillMaster’s pricing system. Goldmaker asks TSM for the base item's market value, regional sale rate, regional daily volume for materials and Destroy value. Those fields appear only when available.
 - [Auction House DataBase (AHDB)](https://github.com/mooreatv/AuctionDB) is MooreaTV’s separate add-on. Its folder is named AuctionDB. Goldmaker can read matching suffix listings from its scan history. Installing TSM alone does not supply these scans.
 - [Forever Leveling BiS](https://github.com/thunder426/ForeverLevelingBiS-API) adds calculated fits. Enable it alongside Goldmaker and run a fresh search or scan. Goldmaker ignores personal weights. See [supported builds and equipment](GEAR-DEMAND.md#coverage-and-sources).
+
+### Check which add-ons supplied data
+
+Select a row and hover over **TSM** or **Forever Leveling BiS** at the bottom of the Goldmaker tab. Green text names the data for that row. Hover to see the numbers or matching builds. Changing filters uses the same results. After you update either add-on or its data, run a fresh search or scan.
+
+| What you see | What it means |
+|---|---|
+| **Market price** or **Regional sale rate** | TSM supplied that value for the base item. Every suffix shares it. |
+| **Stat fit** | Goldmaker matched the linked stats to a build using weights from Forever Leveling BiS. |
+| **Weights, no fit** | The add-on supplied weights. No eligible build matched this roll. |
+| **Data in scan** or **Data in search** | The source returned data in this set of results. There is no value for the current selection. This can also happen when filters hide all rows. |
+| **Ready to scan** | Goldmaker can reach the add-on. There is no lookup result yet. |
+| **No data** | The lookup returned no usable values. Hover for the next step. |
+| **Unavailable** | Goldmaker cannot reach the add-on. If you want its data, check that it is enabled and up to date. |
+| **Not used here** | This view does not need that source. |
 
 ## Start collecting history
 

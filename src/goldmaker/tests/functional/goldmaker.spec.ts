@@ -8,7 +8,12 @@ describe("opening Goldmaker", () => {
 
     await client.openPanel();
 
-    expect(await client.read()).toContain("Click Full Scan to find gear");
+    const panel = await client.read();
+
+    expect(panel).toContain("Click Full Scan to find gear");
+    expect(panel).toContain("TSM");
+    expect(panel).toContain("Forever Leveling BiS");
+    expect(panel.match(/Unavailable/g)).toHaveLength(2);
 
     await client.capture("empty");
   });

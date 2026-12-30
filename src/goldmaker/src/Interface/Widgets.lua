@@ -31,6 +31,50 @@ function W.text(parent, x, y, width, font)
     return label
 end
 
+local function sourceLabel(parent, name, x, width)
+    local region = CreateFrame("Frame", nil, parent)
+    region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -481)
+    region:SetSize(width, 18)
+    region:EnableMouse(true)
+    local label = W.text(region, 0, 3, width)
+    local help
+    local function explain()
+        GameTooltip:SetOwner(region, "ANCHOR_TOP")
+        GameTooltip:AddLine(name)
+        GameTooltip:AddLine(help, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    local function hide()
+        if GameTooltip and GameTooltip:IsOwned(region) then
+            GameTooltip:Hide()
+        end
+    end
+    region:SetScript("OnEnter", explain)
+    region:SetScript("OnLeave", hide)
+    region:SetScript("OnHide", hide)
+    return function(status)
+        local color = status.active and "|cff69e66b" or status.muted and "|cffaaaaaa" or "|cffffffff"
+        label:SetText("|cffffd100" .. name .. "|r   " .. color .. status.text .. "|r")
+        if help ~= status.tip then
+            help = status.tip
+            if GameTooltip and GameTooltip:IsOwned(region) then
+                explain()
+            end
+        end
+    end
+end
+
+function W.sourceStatus(parent)
+    local tsm = sourceLabel(parent, "TSM", 184, 255)
+    local leveling = sourceLabel(parent, "Forever Leveling BiS", 444, 344)
+    return function(state)
+        local scope = addon.scan.show and "scan" or "search"
+        local price, fit = addon.sourceStatus(state, addon.opportunities, scope, W.money)
+        tsm(price)
+        leveling(fit)
+    end
+end
+
 function W.button(parent, x, y, width, title, click)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(width, 24)

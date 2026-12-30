@@ -534,6 +534,14 @@ function GoldmakerBuyerMarket()
     addon.opportunities = addon.newOpportunities({
         gear = addon.gearProfile,
         fit = fit,
+        reference = function(id)
+            if id == "9794" then
+                return { price = 14500, rate = 4200 }
+            elseif id == "10001" then
+                return { rate = 1800 }
+            end
+            return {}
+        end,
         lows = function()
             return {}
         end,

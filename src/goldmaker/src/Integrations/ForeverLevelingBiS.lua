@@ -18,6 +18,10 @@ local function provider()
     end
 end
 
+function ports.ready()
+    return provider() ~= nil
+end
+
 function ports.specs(class)
     local api = provider()
     if api then
@@ -46,7 +50,11 @@ function ports.weights(class, spec, level, setup)
     if info.toLevel and not (type(info.toLevel) == "number" and info.toLevel >= level) then
         return
     end
-    return weights
+    for _, weight in pairs(weights) do
+        if type(weight) == "number" and weight > 0 and weight < math.huge then
+            return weights
+        end
+    end
 end
 
 local armorSlots = {

@@ -14,7 +14,8 @@ Start with the decision the evidence supports. Identify the exact linked variant
 - Use integer copper. One gold is 10,000 copper. For a 24h row, subtract buyout from the displayed break-even value. This already accounts for the cut and estimated lost deposit. Explain the merchant fallback and the number of observations. For the conditional faction estimate, round 95% of gross median down, then subtract buyout. Deduct lost deposits separately if supplied. Never apply the fee twice. Neutral markets have no built-in fee estimate.
 - If both exits are available, compare the extra potential return from resale with waiting and relisting. Avoid promising a sale. A discount alone cannot establish profit.
 
-For a new player, start in **Suffix** with **Min sales** at **0**. TSM is optional.
+For a new player, start in **Suffix** with **Min sales** at **0**. TSM and Forever Leveling BiS are optional.
+Use the footer to check what each source supplied for the selected row. Hover for values and builds. **Data in scan** or **Data in search** confirms data elsewhere in the results. **Ready to scan** means the add-on is available. **Weights, no fit** means no buyer matched. Never infer that Forever Leveling BiS is active from a built-in pick.
 For gear, use **Gear guide** or `/goldmaker guide`. Identify the exact roll, level, slot, buyer and whether it is a BiS pick, alternative or stat fit.
 Read **Buy up to**, **Relist**, **Net gain**, verdict and reason together. Apply the current filters. The default minimum return is 60%. A required first sale with no target is a threshold only. Never treat it as an expected price.
 Separate a sourced guide pick or alternative from an optional Forever Leveling BiS stat fit. A fit can identify a buyer between guide levels. It cannot confirm best in slot, set a market price or support **Buy** on its own. A percentage beside **Magic** compares the spell bonus only. It gives no sale probability or price.

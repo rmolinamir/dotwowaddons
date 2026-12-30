@@ -141,7 +141,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             return
         end
         local list = data.suffix
-        local updated, cache = false, {}
+        local updated, cache = false, { coverage = data.coverage }
         for i, item in ipairs(list) do
             local ageHistory = newDay
                 and (item.posts or item.lastDeposit or (item.sales or 0) > 0 or (item.days or 0) >= 2)

@@ -15,6 +15,31 @@ async function openBuyerGuide() {
 }
 
 describe("deciding how much to pay", () => {
+  it("shows which optional sources supplied data for the selected roll", async () => {
+    const panel = await openBuyerGuide();
+
+    await panel.hover("tsmStatus");
+
+    const pick = await panel.read();
+
+    expect(pick).toContain("Market + sale rate");
+    expect(pick).toContain("Regional sale rate 42.00%");
+    expect(pick).toContain("Data in scan");
+
+    await panel.findRoll("L37");
+    await panel.hover("levelingStatus");
+
+    const calculated = await panel.read();
+
+    expect(calculated).toContain("Regional sale rate");
+    expect(calculated).toContain("Forever Leveling BiS");
+    expect(calculated).toContain("A stat fit suggests a buyer");
+    expect(calculated).not.toContain("Data in scan");
+    expect(calculated).not.toContain("Market + sale rate");
+
+    await panel.capture("source-status");
+  });
+
   it("reconsiders a supported purchase when the required return increases", async () => {
     const panel = await openBuyerGuide();
 

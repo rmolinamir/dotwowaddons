@@ -34,6 +34,7 @@ function addon.present(offer)
         resale = offer.resale,
         gear = offer.gear,
         fit = offer.fit,
+        hasWeights = offer.hasWeights,
         magicAsk = offer.magicAsk,
         unverified = offer.unverified,
         exit = offer.exit,

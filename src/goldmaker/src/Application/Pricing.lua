@@ -3,9 +3,22 @@ local _, addon = ...
 -- Asking prices, realized sales and broad market estimates have separate ports.
 function addon.newPricing(ports)
     local prices = {}
+    -- Keep only evidence from this scan or search. An empty lookup must
+    -- never erase a successful one from an earlier batch.
+    local function noteReference(cache, value)
+        local coverage = cache and cache.coverage
+        if coverage then
+            coverage.tsm = coverage.tsm or value ~= nil
+        end
+    end
+
     function prices.reference(id, cache)
         cache = cache or {}
-        cache[id] = cache[id] or (ports.reference and ports.reference(id)) or {}
+        if not cache[id] then
+            local ref = (ports.reference and ports.reference(id)) or {}
+            cache[id] = ref
+            noteReference(cache, ref.price or ref.rate)
+        end
         return cache[id]
     end
     local model
@@ -70,7 +83,10 @@ function addon.newPricing(ports)
     end
     function prices.material(db, row, levels, cache)
         local id = row.commodity
-        local market = prices.reference(tostring(id), cache).price
+        local reference = prices.reference(tostring(id), cache)
+        local market = reference.price
+        local regional = ports.regionalVolume and ports.regionalVolume(tostring(id))
+        noteReference(cache, regional)
         local net = market and db.house ~= "Neutral" and math.floor(market * 95 / 100) or nil
         return {
             net = net,
@@ -82,7 +98,8 @@ function addon.newPricing(ports)
             quantity = 1,
             levels = levels,
             soldUnits = ports.unitsSold and ports.unitsSold(id, db.day),
-            regional = ports.regionalVolume and ports.regionalVolume(tostring(id)),
+            reference = reference,
+            regional = regional,
         }
     end
     function prices.watch(db, row, cache, targets, nextAsk)
@@ -90,6 +107,7 @@ function addon.newPricing(ports)
         local ref = prices.reference(id, cache)
         if not ref.destroyChecked then
             ref.destroy = ports.destroy and ports.destroy(id)
+            noteReference(cache, ref.destroy)
             ref.destroyChecked = true
         end
         local function add(mode)
@@ -119,6 +137,7 @@ function addon.newPricing(ports)
         local key, id = addon.variant(item.link)
         local market = key and prices.estimate(db, key, id, item.link) or nil
         local reference = market and market.reference or prices.reference(item.link:match("item:(%d+)"))
+        item.reference = reference
         local ask, status = competition(item, snapshot)
         item.competingAsk, item.stockStatus = ask, status
         local plan = item.plan

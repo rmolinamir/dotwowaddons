@@ -231,6 +231,7 @@ function addon.newPanelState()
         end
         self.mode = mode or self.mode
         self.guideContext = nil
+        self.coverage = nil
         self.source, self.message, self.missing = {}, nil, 0
         if self.mode == "post" then
             self.source = addon.trading:bags(self.duration)
@@ -252,6 +253,7 @@ function addon.newPanelState()
             self.message = message
             if result then
                 self.source = result.items
+                self.coverage = result.coverage
                 self.missing = result.missing
                 if result.count == 0 then
                     self.message = "No listings loaded."
@@ -287,6 +289,7 @@ function addon.newPanelState()
     end
 
     function state:clear()
+        self.coverage = nil
         self.source, self.items, self.skipped, self.selected = {}, {}, {}, nil
         self.page = 1
         self.pinned, self.compareID, self.recheck = false, nil, nil

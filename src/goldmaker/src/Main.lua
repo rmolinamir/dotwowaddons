@@ -1,5 +1,7 @@
 local _, addon = ...
 addon.opportunities = addon.newOpportunities({
+    tsmReady = addon.tsmReady,
+    levelingReady = addon.levelingBiS.ready,
     lows = addon.externalLows,
     samples = addon.samples,
     group = addon.armorGroup,
