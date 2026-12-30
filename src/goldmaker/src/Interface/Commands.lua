@@ -286,6 +286,29 @@ SlashCmdList.GOLDMAKER = function(msg)
         end
         return
     end
+    if msg == "flips" or msg == "flips 30" then
+        local report =
+            addon.flips.report(addon.trading:history(), GetServerTime(), msg == "flips" and 7 or 30)
+        return print(
+            ("goldmaker: %d days / Sold %d / Estimated net %s / Open cost %s / Unresolved %d"):format(
+                report.days,
+                report.sold,
+                report.known > 0 and signedMoney(report.gain) or "unknown",
+                money(report.invested),
+                report.unknown
+            )
+        )
+    end
+    if msg == "watches" then
+        addon.watch:update()
+        local book = addon.trading:history()
+        for i, rule in ipairs(book and book.watches or {}) do
+            print(
+                rule.name .. " / " .. (rule.paused and "Paused" or (addon.watch.counts[i] or 0) .. " matches")
+            )
+        end
+        return print("goldmaker: " .. addon.watch.count .. " watched rolls")
+    end
     if msg == "ledger" then
         local trade = addon.trading
         local book = trade:history() or {}

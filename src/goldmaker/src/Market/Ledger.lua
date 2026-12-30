@@ -38,10 +38,12 @@ function ledger.existing(link, items)
     return guids
 end
 
-function ledger.purchase(book, trade)
+function ledger.purchase(book, trade, at)
     local quantity = trade.quantity or 1
     local paid = trade.charge
     appendCost(book, trade.link, {
+        link = trade.link,
+        boughtAt = at,
         paid = paid,
         price = paid % quantity == 0 and paid / quantity or nil,
         quantity = quantity,
@@ -87,7 +89,7 @@ function ledger.matchLots(book, items, previous)
     return assignment
 end
 
-function ledger.post(book, id, trade, itemKey)
+function ledger.post(book, id, trade, itemKey, at)
     local listing = addon.postedListing(trade, itemKey)
     book.posted = (book.posted or 0) + 1
     book.listings[id] = listing
@@ -102,6 +104,8 @@ function ledger.post(book, id, trade, itemKey)
     for index, cost in ipairs(costs or {}) do
         if cost == assigned then
             listing.cost = table.remove(costs, index)
+            listing.cost.link = trade.link
+            addon.flips.event(listing.cost, "Listed", at, listing.price * listing.quantity)
             return
         end
     end
@@ -122,7 +126,7 @@ function ledger.observeQuantity(book, row)
     end
 end
 
-function ledger.returnListing(book, id, expiryDay, fee)
+function ledger.returnListing(book, id, expiryDay, fee, at)
     local listing = book.listings[id]
     if not listing then
         return
@@ -134,12 +138,17 @@ function ledger.returnListing(book, id, expiryDay, fee)
         book.cancelFees = (book.cancelFees or 0) + fee
     end
     if listing.partial then
+        addon.flips.finish(book, listing, at)
         book.partialReturns = (book.partialReturns or 0) + 1
         book.listings[id] = nil
         return
     end
     local lot = listing.cost
     if lot then
+        addon.flips.event(lot, expiryDay and "Expired" or "Canceled", at, listing.deposit)
+        if not expiryDay and fee ~= 0 then
+            addon.flips.event(lot, "Cancel fee", at, fee)
+        end
         lot.charges = (lot.charges or 0) + listing.deposit + (fee or 0)
         if not expiryDay and not fee then
             lot.unknownFee = true
@@ -150,7 +159,8 @@ function ledger.returnListing(book, id, expiryDay, fee)
     book.listings[id] = nil
 end
 
-local function settleListing(book, listing, row, house, day)
+local function settleListing(book, listing, row, house, day, at)
+    addon.flips.finish(book, listing, at, row.bidAmount, house)
     addon.recordVolume(book, listing, day)
     addon.resolvePost(book, listing, true, day)
     if house ~= "Neutral" then
@@ -160,7 +170,7 @@ local function settleListing(book, listing, row, house, day)
 end
 
 -- Only verified rows can affect either personal proceeds or market history.
-function ledger.settle(book, rows, soldStatus, house, day, reserved)
+function ledger.settle(book, rows, soldStatus, house, day, reserved, at)
     local sales = {}
     for _, row in ipairs(rows) do
         ledger.observeQuantity(book, row)
@@ -170,7 +180,7 @@ function ledger.settle(book, rows, soldStatus, house, day, reserved)
         local unverified = not listing and reserved and reserved[id]
         if not unverified and addon.confirmedSale(row, soldStatus, listing) then
             if listing then
-                settleListing(book, listing, row, house, day)
+                settleListing(book, listing, row, house, day, at)
             end
             local link = listing and listing.link or row.itemLink
             local key = not (listing and listing.commodity) and addon.variant(link)

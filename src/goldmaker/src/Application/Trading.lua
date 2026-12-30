@@ -146,16 +146,26 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             or not count
             or count < 1
             or count ~= math.floor(count)
-            or count > item.available
+            or count > 999999
         then
             return report("Check quantity.")
         end
-        local total = item.cost * count
+        local sweep
+        if count > item.available then
+            if source == "vendor" then
+                sweep = addon.vendorSweep(item, self:cash(), port.clock(), count)
+            end
+            if not sweep then
+                return report("Check quantity.")
+            end
+        end
+        local total = sweep and sweep.spend or item.cost * count
         if not call(port.ready) or (self:cash() or -1) < total then
             return report("Busy or low funds.")
         end
         local request = {
             kind = "Quote",
+            sweep = sweep,
             id = item.commodity,
             quantity = count,
             charge = total,
@@ -273,6 +283,9 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         end
         if request.kind == "Buy" then
             if request.commodity then
+                if request.sweep and call(port.vendor, request.link) ~= request.quote.item.value then
+                    return false
+                end
                 return (call(port.quoteTime) or 0) > 0
             end
             if port.clock() >= request.quote.expires then
@@ -391,7 +404,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             return
         end
         if book then
-            addon.ledger.post(book, row.auctionID, request, row.itemKey)
+            addon.ledger.post(book, row.auctionID, request, row.itemKey, port.clock())
         end
         clearPending()
         return report("Auction posted.")
@@ -409,7 +422,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         end
         local result = reconcilePost(rows, book, soldStatus)
         if soldStatus then
-            addon.recordOwned(db, rows, soldStatus, book, self.pending == post and post or nil)
+            addon.recordOwned(db, rows, soldStatus, book, self.pending == post and post or nil, port.clock())
         end
         return result
     end
@@ -423,11 +436,20 @@ function addon.newTrading(port, market, changed, purchased, recheck)
             return
         end
         trading.pending = nil
-        if
-            unitPrice ~= request.quote.item.cost
-            or total ~= request.charge
-            or (call(port.quoteTime) or 0) <= 0
-        then
+        local item = request.quote.item
+        local validUnit = unitPrice == item.cost
+        if request.sweep then
+            -- The quote identifies the total, not each seller. The unit
+            -- field can be the rounded average of several price levels.
+            local checked = addon.vendorSweep(item, trading:cash(), port.clock(), request.quantity)
+            validUnit = checked
+                and checked.spend == request.charge
+                and type(unitPrice) == "number"
+                and unitPrice >= item.cost
+                and unitPrice <= request.sweep.highest
+                and call(port.vendor, request.link) == item.value
+        end
+        if not validUnit or total ~= request.charge or (call(port.quoteTime) or 0) <= 0 then
             call(port.cancelQuote)
             return report("Price changed. Retry.")
         end
@@ -440,7 +462,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
         trading.spent = trading.spent + request.charge
         local book = trading:history()
         if book then
-            addon.ledger.purchase(book, request)
+            addon.ledger.purchase(book, request, port.clock())
             if request.source == "vendor" and request.commodity then
                 vendorMaterials[book] = { commodity = request.id, link = request.link }
             end
@@ -479,7 +501,7 @@ function addon.newTrading(port, market, changed, purchased, recheck)
                 then
                     fee = request.charge
                 end
-                addon.ledger.returnListing(book, id, expired and market().day or nil, fee)
+                addon.ledger.returnListing(book, id, expired and market().day or nil, fee, port.clock())
             end
         end
         if not request then

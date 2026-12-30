@@ -48,6 +48,17 @@ end
 
 -- A later, incomplete check leaves the last observed offer in place. Its
 -- checked flag still blocks older scan batches from replacing that offer.
+function addon.invalidateCommodity(snapshot, key)
+    if snapshot then
+        snapshot.unverifiedCommodities = snapshot.unverifiedCommodities or {}
+        snapshot.unverifiedCommodities[key] = true
+        local vendor = (snapshot.vendor or snapshot.rankings) and find(snapshot, "vendor", key)
+        if vendor then
+            vendor.vendorLevels, vendor.checkedAt = nil, nil
+        end
+    end
+end
+
 function addon.commodityStatus(snapshot, key)
     if snapshot.unverifiedCommodities and snapshot.unverifiedCommodities[key] then
         return "unverified"

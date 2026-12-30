@@ -56,6 +56,14 @@ end
 local function reviewNote(q)
     if q.commodity then
         local extra = vendorNote(q)
+        if q.sweep then
+            return ("Quantity %d   •   %d checked prices   •   %s to %s each"):format(
+                q.quantity,
+                q.sweep.tiers,
+                W.money(q.quote.item.cost),
+                W.money(q.sweep.highest)
+            ) .. "\nConfirm spends the quoted total. Sellers can change." .. extra
+        end
         if q.source == "materials" or q.source == "dip" then
             local terms = addon.materialTerms(q.quote.item, q.quantity, W.money, W.gain, "\n", q.source)
                 or "Stock changed. Check again before reselling."

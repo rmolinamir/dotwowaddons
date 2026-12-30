@@ -25,7 +25,7 @@ local function build(parent)
     local status = W.text(f, 184, 448, 275)
     local page = W.text(list, 296, 252, 100)
     page:SetJustifyH("CENTER")
-    local appraisal, appraise
+    local appraisal, appraise, portfolio, allBelow, requestedStock
     local tools = {}
     local rows, tabs = nil, {}
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls
@@ -60,13 +60,32 @@ local function build(parent)
         end
         local chosen = state.selected
         local showOrder = chosen and chosen.commodity and state:showsCommodities()
+        local vendor = showOrder and state.mode == "vendor"
+        allBelow:SetShown(vendor or false)
+        allBelow:SetEnabled(not trade.pending and not blocked and addon.house ~= nil)
+        if requestedStock and not scan.checking then
+            local id = requestedStock
+            requestedStock = nil
+            local batch = vendor
+                and chosen
+                and chosen.commodity == id
+                and addon.vendorSweep(chosen, cash, GetServerTime())
+            if batch then
+                count = batch.units
+                quantity:SetText(tostring(count))
+            end
+        end
+        local sweep
+        if vendor and chosen and count > chosen.available then
+            sweep = addon.vendorSweep(chosen, cash, GetServerTime(), count)
+        end
         orderPreview:SetShown(showOrder or false)
         if showOrder then
             if state.mode ~= "vendor" then
                 showResale(chosen, count)
             end
             orderPreview:SetText(
-                addon.orderText(chosen, count, cash, W.money, state.mode == "vendor" and W.gain)
+                addon.orderText(chosen, count, cash, W.money, state.mode == "vendor" and W.gain, sweep)
             )
         end
         local share = cash
@@ -74,7 +93,7 @@ local function build(parent)
             and state.selected
             and offers
             and state.selected.cost
-            and state.selected.cost * count * 100 / cash
+            and (sweep and sweep.spend or state.selected.cost * count) * 100 / cash
         totals:SetText(
             "Bought "
                 .. trade.bought
@@ -129,6 +148,7 @@ local function build(parent)
         if state:appraising() then
             appraisal:status(progress:GetText(), blocked or trade.pending)
         end
+        portfolio:display()
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
     local function render(keepPrice)
@@ -159,11 +179,11 @@ local function build(parent)
         showFilters()
         local guide = state:inGuide()
         guideToggle:SetShown(suffix and not state.compareID)
-        guideToggle:SetText(guide and "Exit guide" or "Gear guide")
+        guideToggle:SetText(state.watching and "Exit watches" or guide and "Exit guide" or "Gear guide")
         findHint:SetText(guide and "|cffaaaaaaBuild, slot or level|r" or "|cffaaaaaaItem name or ID|r")
         findHint:SetShown(state.suffixQuery == "" and not findRoll.editing)
-        findRoll:SetShown(suffix and not state.compareID)
-        findLabel:SetShown(suffix and not state.compareID)
+        findRoll:SetShown(suffix and not state.compareID and not state.watching)
+        findLabel:SetShown(suffix and not state.compareID and not state.watching)
         postControls:SetShown(post)
         if post then
             postControls:display(state.selected, keepPrice)
@@ -216,6 +236,10 @@ local function build(parent)
             or sales and "My sales"
             or addon.scan.show and (addon.scan.preview and "Live results" or addon.resultsLabel())
             or "Latest item search"
+        if state.watching and not state.compareID then
+            status:SetText(("Watch matches   •   %d rolls"):format(#state.items))
+            return
+        end
         if suffix and addon.scan.show and addon.scan:hasMarket() then
             status:SetText(
                 ("%s  •  %d deal%s  •  %d roll%s"):format(
@@ -399,6 +423,10 @@ local function build(parent)
         findHint:SetShown(self:GetText() == "")
     end)
     local function toggleGuide()
+        if state.watching then
+            state.watching = nil
+            return f:Refresh("suffix")
+        end
         state.guide = not state.guide
         -- A buyer name is meaningful only inside the guide.
         if state.guide then
@@ -441,6 +469,7 @@ local function build(parent)
         expert = expert,
         guide = function()
             state:openList()
+            state.watching = nil
             if state:inGuide() then
                 return render()
             end
@@ -468,6 +497,7 @@ local function build(parent)
     quantity:SetText("1")
     quantity:SetScript("OnTextChanged", function(_, userInput)
         if userInput then
+            requestedStock = nil
             state.recheck = nil
             state.pinned = true
         end
@@ -499,7 +529,23 @@ local function build(parent)
             f:ScanStatus()
         end
     end
+    allBelow = W.button(rail, 10, 119, 144, "All below vendor", function()
+        local item = state.selected
+        if not item then
+            return
+        end
+        local batch = addon.vendorSweep(item, addon.trading:cash(), GetServerTime())
+        if batch then
+            fillQuantity(function()
+                return batch.units
+            end)
+        else
+            requestedStock = item.commodity
+            checkPrice()
+        end
+    end)
     maxAffordable = W.button(rail, 10, 213, 144, "Max affordable", function()
+        requestedStock = nil
         fillQuantity(function(item, cash)
             local batch = addon.vendorBatch(item, cash)
             return batch and batch.units
@@ -511,6 +557,7 @@ local function build(parent)
     useDay = W.button(rail, 10, 213, 144, "Use 1 day", function()
         fillQuantity(addon.dayQuantity)
     end)
+    portfolio = addon.buildPortfolio(f, rail, state, appraisal)
     local nextOrigin = {
         all = "suffix",
         suffix = "dip",
@@ -544,6 +591,7 @@ local function build(parent)
             -- The player may have selected a different row while awaiting the server.
             for _, item in ipairs(state.items) do
                 if item.purchased then
+                    addon.watch:update(state.mode == "suffix" and state.source or nil)
                     state:filter(state.selected)
                     return render()
                 end
@@ -569,6 +617,8 @@ local function build(parent)
     f:SetScript("OnHide", function()
         -- A reply to an earlier Buy click must not reopen a review after changing tabs.
         session = session + 1
+        requestedStock = nil
+        portfolio:close()
         state.recheck = nil
         if addon.trading.review or (addon.trading.pending and addon.trading.pending.kind == "Quote") then
             addon.trading:fail("Review closed.")

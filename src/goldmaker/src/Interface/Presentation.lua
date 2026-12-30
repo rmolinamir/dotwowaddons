@@ -366,7 +366,16 @@ end
 
 ---@param count number
 ---@param cash number?
-function addon.orderText(item, count, cash, money, gain)
+function addon.orderText(item, count, cash, money, gain, sweep)
+    if sweep then
+        return ("Order %d   %s\nGain %s\n%d prices, up to %s"):format(
+            count,
+            money(sweep.spend),
+            gain(sweep.gain),
+            sweep.tiers,
+            money(sweep.highest)
+        )
+    end
     if count < 1 or count > item.available then
         return "Choose 1 to " .. item.available .. " at this price."
     end
