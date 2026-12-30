@@ -14,6 +14,7 @@ describe("posting during a full scan", function()
     beforeEach(function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         ui.click("goldmaker")
+        ui.click("Expert list & tools")
         action, deposit, guid, requested = ui.find("Buy"), 2, "bag-1", nil
         addon.trading.bags = function()
             return {
@@ -120,6 +121,7 @@ describe("checking a stack from Post", function()
     beforeEach(function()
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         ui.click("goldmaker")
+        ui.click("Expert list & tools")
         stack = {
             link = "|Hitem:2589|h[Linen Cloth]|h",
             guid = "linen",

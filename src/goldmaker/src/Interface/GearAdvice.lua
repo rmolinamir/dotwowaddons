@@ -155,6 +155,8 @@ function addon.gearAdvice(item, context, money)
     end
     return {
         label = labels[result.decision] or "Watch",
+        decision = result.decision,
+        reasonKey = result.reason,
         color = colors[result.decision] or colors.watch,
         ceiling = result.ceiling,
         reason = explanations[result.reason] or explanations.price,

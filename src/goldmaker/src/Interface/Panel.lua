@@ -23,43 +23,16 @@ local function build(parent)
     local list = W.box(f, 178, 159, 614, 280)
     local details, showResale = addon.buildDetails(detail, rail)
     local status = W.text(f, 184, 448, 275)
-    local page = W.text(list, 314, 252, 154)
+    local page = W.text(list, 296, 252, 100)
+    page:SetJustifyH("CENTER")
+    local appraisal, appraise
+    local tools = {}
     local rows, tabs = nil, {}
-    local filters = CreateFrame("Frame", nil, rail)
-    filters:SetAllPoints()
-    local fields = {}
-    local function field(key, label, y)
-        W.text(filters, 10, y, 144):SetText(label)
-        local box = W.number(filters, 10, y + 16, 144, 7)
-        box:SetText(tostring(state[key]))
-        fields[key] = box
-    end
-    local function limit(label, y)
-        W.text(filters, 10, y, 144):SetText(label)
-        local g = W.number(filters, 10, y + 15, 60, 5)
-        local s = W.number(filters, 73, y + 15, 39, 2)
-        local c = W.number(filters, 115, y + 15, 39, 2)
-        for _, box in ipairs({ g, s, c }) do
-            box:SetText("0")
-        end
-        return function()
-            g:ClearFocus()
-            s:ClearFocus()
-            c:ClearFocus()
-            return (tonumber(g:GetText()) or 0) * 10000
-                + (tonumber(s:GetText()) or 0) * 100
-                + (tonumber(c:GetText()) or 0)
-        end
-    end
-    local buyCap = limit("Buy cap   g / s / c", 34)
-    local postCap = limit("Resale cap   g / s / c", 78)
-    field("minROI", "Min profit (%)", 122)
-    field("minSales", "Min sales", 166)
     local previous, nextPage, skip, undo, record, scanButton, scope, check, buy, postControls
     local quantity, quantityLabel, shareButton, maxAffordable
     local orderPreview = W.text(rail, 10, 247, 144)
     orderPreview:SetWordWrap(true)
-    local rollToggle, compare, findRoll, findLabel, order, rateKey, guideToggle
+    local showFilters, findRoll, findLabel, findHint, guideToggle
     local totals = W.text(f, 184, 469, 275, "GameFontNormalSmall")
     local showSources = W.sourceStatus(f)
     f.dialog = addon.tradeDialog(f)
@@ -72,7 +45,7 @@ local function build(parent)
         state.recheck = last and last.commodity
         addon.scan:check(last)
     end)
-    local progress = W.text(rail, 10, 351, 144, "GameFontNormalSmall")
+    local progress = W.text(rail, 10, 359, 144, "GameFontNormalSmall")
     progress:SetWordWrap(true)
     function f:ScanStatus()
         local scan = addon.scan
@@ -109,7 +82,7 @@ local function build(parent)
                 .. W.money(trade.spent)
                 .. (share and ("   %.1f%% of cash"):format(share) or "")
         )
-        buy:SetShown(state.mode ~= "sales")
+        buy:SetShown(not state:appraising() and state.mode ~= "sales")
         buy:SetText(state.mode == "post" and "Post" or state.mode == "cancel" and "Cancel" or "Buy")
         buy:SetEnabled(
             not trade.pending
@@ -135,7 +108,7 @@ local function build(parent)
         if state.mode == "post" then
             postControls:showStock(chosen)
         end
-        check:SetShown(offers or bagMaterial)
+        check:SetShown(not state:appraising() and (offers or bagMaterial))
         check:SetEnabled(not trade.pending and not blocked and state.selected ~= nil)
         local feedback = scan.feedback
         local different = scan.checked and not addon.sameOffer(scan.checked, state.selected)
@@ -153,6 +126,9 @@ local function build(parent)
                     or "Full Scan finds gear across auctions."
             )
         end
+        if state:appraising() then
+            appraisal:status(progress:GetText(), blocked or trade.pending)
+        end
     end
     local window, origin, useDay, lastMaterial, search, searchLabel
     local function render(keepPrice)
@@ -161,32 +137,33 @@ local function build(parent)
         local cancel = state.mode == "cancel"
         local sales = state.mode == "sales"
         local suffix = state.mode == "suffix"
+        local focused = state:appraising()
+        appraisal:SetShown(focused)
+        rail:SetShown(not focused)
+        list:SetShown(not focused)
+        detail:SetShown(not focused)
+        for _, button in ipairs(tools) do
+            button:SetShown(not focused or button == scanButton)
+        end
+        scanButton:SetPoint("TOPLEFT", f, "TOPLEFT", focused and 58 or 292, -13)
+        appraise:SetShown(suffix)
+        if focused then
+            appraisal:display()
+        end
         local vendorCount, suffixCount = state:tabCounts()
         tabs.vendor:SetText("Vendor" .. vendorCount)
         tabs.suffix:SetText("Suffix" .. suffixCount)
         for mode, tab in pairs(tabs) do
             tab:SetEnabled(mode ~= state.mode)
         end
-        filters:SetShown(suffix)
+        showFilters()
         local guide = state:inGuide()
         guideToggle:SetShown(suffix and not state.compareID)
         guideToggle:SetText(guide and "Exit guide" or "Gear guide")
+        findHint:SetText(guide and "|cffaaaaaaBuild, slot or level|r" or "|cffaaaaaaItem name or ID|r")
+        findHint:SetShown(state.suffixQuery == "" and not findRoll.editing)
         findRoll:SetShown(suffix and not state.compareID)
         findLabel:SetShown(suffix and not state.compareID)
-        rollToggle:SetShown(
-            suffix
-                and not guide
-                and addon.scan.show == true
-                and addon.scan:hasMarket()
-                and not state.compareID
-        )
-        rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
-        order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
-        order:SetShown(not guide)
-        rateKey:SetShown(state.byDemand and not guide)
-        compare:SetShown(suffix)
-        compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
-        compare:SetText(state.compareID and "Back to list" or "Compare")
         postControls:SetShown(post)
         if post then
             postControls:display(state.selected, keepPrice)
@@ -214,21 +191,23 @@ local function build(parent)
         useDay:SetShown(materials and selected ~= nil)
         useDay:SetEnabled(limit and limit > 0 or false)
         useDay:SetText(limit and ("Use 1 day: " .. limit) or "No daily data")
-        details(state)
+        if not focused then
+            details(state)
+            rows:display()
+        end
         showSources(state)
         window:SetShown(state.mode == "dip")
         window:SetText("History " .. state.window .. "h")
         origin:SetShown(post)
         origin:SetText("From: " .. state.origin)
         f:ScanStatus()
-        rows:display()
         local pages = math.max(1, math.ceil(#state.items / state.pageSize))
         page:SetText(("Page %d / %d"):format(state.page, pages))
         previous:SetEnabled(state.page > 1)
         nextPage:SetEnabled(state.page < pages)
         record:SetShown(suffix)
         record:SetEnabled(selected ~= nil)
-        skip:SetShown(not sales)
+        skip:SetShown(not focused and not sales)
         skip:SetEnabled(selected ~= nil)
         undo:SetShown(sales)
         undo:SetEnabled(selected ~= nil and selected.undoable == true)
@@ -287,6 +266,7 @@ local function build(parent)
     local toolbarX = 58
     local function tool(title, width, click)
         local button = W.button(f, toolbarX, 13, width, title, click)
+        tools[#tools + 1] = button
         toolbarX = toolbarX + width + 2
         return button
     end
@@ -301,27 +281,32 @@ local function build(parent)
     view("vendor", "Vendor", 79)
     view("suffix", "Suffix", 80)
     view("sales", "My sales", 69)
-    scanButton = tool("Full Scan", 77, function()
+    local function scanMarket()
+        appraisal:reset()
         addon.trading.message = nil
         if addon.scan.busy then
             addon.scan:stop()
         else
             addon.scan:start()
         end
-    end)
-    scope = W.button(rail, 10, 408, 144, "Last search", function()
+    end
+    scanButton = tool("Full Scan", 77, scanMarket)
+    local function changeScope()
+        appraisal:reset()
         addon.scan.show = not addon.scan.show
         f:Refresh()
-    end)
-    check = W.button(f, 463, 454, 68, "Check", function()
+    end
+    scope = W.button(rail, 10, 408, 144, "Last search", changeScope)
+    local function checkPrice()
         addon.trading.message = nil
         state.pinned = true
         if state.mode == "post" then
             return state:checkBag(state.selected)
         end
         addon.scan:check(state.selected)
-    end)
-    buy = W.button(f, 535, 454, 73, "Buy", function()
+    end
+    check = W.button(f, 463, 454, 68, "Check", checkPrice)
+    local function requestBuy()
         local item, mode = state.selected, state.mode
         local trade = addon.trading
         if
@@ -368,7 +353,8 @@ local function build(parent)
                 trade:buy(quote, mode)
             end
         end)
-    end)
+    end
+    buy = W.button(f, 535, 454, 73, "Buy", requestBuy)
     tool("Refresh", 67, function()
         if state.mode == "cancel" then
             addon.trading:query()
@@ -380,32 +366,16 @@ local function build(parent)
     view("destroy", "Disenchant", 83)
     view("post", "Post", 52)
     view("cancel", "Cancel", 59)
-    W.button(filters, 10, 215, 144, "Apply", function()
-        for key, box in pairs(fields) do
-            state[key] = tonumber(box:GetText()) or 0
-            box:ClearFocus()
-        end
-        state.maxBuy, state.maxPost = buyCap(), postCap()
-        fields.minSales:SetText(tostring(state.minSales))
-        state:filter()
-        render()
-    end)
-    rollToggle = W.button(filters, 10, 246, 144, "All rolls", function()
-        state.allRolls = not state.allRolls
-        state:filter()
-        render()
-    end)
-    compare = W.button(filters, 10, 276, 144, "Compare", function()
-        state:toggleCompare()
-        render()
-    end)
-    order = W.button(filters, 10, 306, 144, "Sort by sale rate", function()
-        state.byDemand = not state.byDemand
+    showFilters = addon.buildSuffixFilters(rail, state, render, function()
         f:Refresh("suffix", true)
     end)
-    rateKey = W.text(filters, 10, 334, 144, "GameFontNormalSmall")
-    rateKey:SetText("You: 24h    R: TSM base")
-    rows = addon.resultsList(list, state, render)
+    local function inspectRoll()
+        state:openAppraisal()
+        appraisal:reset()
+        render()
+    end
+    appraise = W.button(detail, 382, 6, 102, "Appraise", inspectRoll)
+    rows = addon.resultsList(list, state, render, inspectRoll)
     previous = W.button(list, 10, 246, 92, "Previous", function()
         state:select((state.page - 2) * state.pageSize + 1)
         render()
@@ -416,10 +386,19 @@ local function build(parent)
     end)
     editor, record = addon.saleEditor(f, state)
     f.editor = editor
-    findLabel = W.text(list, 112, 252, 38, "GameFontNormalSmall")
+    findLabel = W.text(list, 112, 252, 34, "GameFontNormalSmall")
     findLabel:SetText("Find")
-    findRoll = W.input(list, 146, 246, 152, 48, false)
-    guideToggle = W.button(list, 399, 246, 106, "Gear guide", function()
+    findRoll = W.input(list, 146, 246, 148, 48, false)
+    findHint = W.text(findRoll, 7, 6, 134)
+    findRoll:SetScript("OnEditFocusGained", function(self)
+        self.editing = true
+        findHint:Hide()
+    end)
+    findRoll:SetScript("OnEditFocusLost", function(self)
+        self.editing = nil
+        findHint:SetShown(self:GetText() == "")
+    end)
+    local function toggleGuide()
         state.guide = not state.guide
         -- A buyer name is meaningful only inside the guide.
         if state.guide then
@@ -429,7 +408,9 @@ local function build(parent)
             findRoll:SetText(state.suffixQuery)
         end
         f:Refresh("suffix")
-    end)
+    end
+    guideToggle = W.button(list, 399, 246, 106, "Gear guide", toggleGuide)
+    W.rule(guideToggle, 6, 1, 94)
     findRoll:SetScript("OnTextChanged", function(self)
         if state.mode == "suffix" and state.suffixQuery ~= self:GetText() then
             state.suffixQuery = self:GetText()
@@ -437,10 +418,44 @@ local function build(parent)
             render()
         end
     end)
-    skip = W.button(f, 612, 454, 65, "Skip", function()
+    local function pass()
         state:skip()
         render()
-    end)
+    end
+    skip = W.button(f, 612, 454, 65, "Skip", pass)
+    local function expert()
+        state:openList()
+        render()
+    end
+    appraisal = addon.buildAppraisal(f, state, {
+        render = render,
+        mode = function(mode)
+            appraisal:reset()
+            f:Refresh(mode)
+        end,
+        scan = scanMarket,
+        scope = changeScope,
+        check = checkPrice,
+        buy = requestBuy,
+        pass = pass,
+        expert = expert,
+        guide = function()
+            state:openList()
+            if state:inGuide() then
+                return render()
+            end
+            state.compareID = nil
+            if state.guide then
+                return f:Refresh("suffix", true)
+            end
+            toggleGuide()
+        end,
+        allRolls = function()
+            state.allRolls = true
+            state:filter()
+            expert()
+        end,
+    })
     undo = W.button(f, 617, 454, 172, "Undo manual sale", function()
         if state.selected and state.selected.undoable then
             addon.undoSale(addon.market())

@@ -9,6 +9,7 @@ end)
 it("keeps a sale tied to the original selection during a search update", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
     click("goldmaker")
+    click("Expert list & tools")
     local panel = find("Refresh").parent
     find("Click Full Scan to find gear across auctions.")
     rows = { auction(wolf, 1, 10), auction(bear, 1, 20) }
@@ -36,6 +37,7 @@ end)
 it("pages results and reuses widgets after closing with a pending update", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
     click("goldmaker")
+    click("Expert list & tools")
     local panel = find("Refresh").parent
     local allocated = #objects
     rows = { auction(wolf, 1, 10), auction(bear, 1, 20) }
@@ -81,6 +83,7 @@ end)
 it("clears the old tooltip when a search replaces a hovered item", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
     click("goldmaker")
+    click("Expert list & tools")
     local panel = find("Refresh").parent
     rows = { auction(wolf, 1, 10) }
     frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
@@ -516,6 +519,7 @@ end)
 it("sends the clicked row to auction search only while Shift is held", function()
     frame:OnEvent("AUCTION_HOUSE_SHOW")
     click("goldmaker")
+    click("Expert list & tools")
     local panel = find("Refresh").parent
     rows = { auction(bear, 1, 5), auction(wolf, 1, 10) }
     frame:OnEvent("ITEM_SEARCH_RESULTS_UPDATED", key)
@@ -571,6 +575,7 @@ describe("sale rates in an open suffix scan", function()
         feed:priceBatch(true)
         addon.scan.data, addon.scan.show = feed:complete(), true
         click("goldmaker")
+        click("Expert list & tools")
         click("Sort by sale rate")
         panel = find("Refresh").parent
     end)
@@ -664,6 +669,7 @@ describe("a vendor purchase with limited cash", function()
         requested = nil
         frame:OnEvent("AUCTION_HOUSE_SHOW")
         click("goldmaker")
+        click("Expert list & tools")
         function addon.trading:cash()
             return cash
         end

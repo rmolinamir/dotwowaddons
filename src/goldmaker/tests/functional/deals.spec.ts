@@ -7,7 +7,7 @@ describe("first visit to the auctioneer", () => {
     const panel = await openAuctionHouse("fixture");
 
     await panel.firstMarket();
-    await panel.openPanel();
+    await panel.openExpert();
     await panel.click("scan");
 
     await expect.poll(panel.read, { timeout: 30_000 }).toContain("Scanned 16 listings");
@@ -36,7 +36,7 @@ describe("first visit to the auctioneer", () => {
     const panel = await openAuctionHouse("fixture");
 
     await panel.firstMarket();
-    await panel.openPanel();
+    await panel.openExpert();
     await panel.click("scan");
 
     await expect.poll(panel.read, { timeout: 30_000 }).toContain("Scanned 16 listings");

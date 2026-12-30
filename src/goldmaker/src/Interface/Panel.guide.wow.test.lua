@@ -13,6 +13,7 @@ beforeEach(function()
     rows = { auction(picked, 1, 10000), auction(ordinary, 1, 10000) }
     addon.lastKey = key
     ui.click("goldmaker")
+    ui.click("Expert list & tools")
 end)
 
 describe("the Suffix gear guide", function()

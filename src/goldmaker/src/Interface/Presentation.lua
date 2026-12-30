@@ -218,6 +218,17 @@ function addon.demandText(item, compact)
     return compact and "—" or "Sale rate unknown. Need 5 resolved 24h posts or a TSM base rate."
 end
 
+local function exitLine(item, money)
+    local exit = item.exit
+    local breakEven = item.scenario and item.scenario.breakEven or exit.breakEven
+    return ("24h: %d/%d sold    Break-even %s    Deposit %s    Vendor if expired"):format(
+        exit.sold,
+        exit.total,
+        money(breakEven),
+        money(exit.deposit)
+    )
+end
+
 function addon.suffixLines(item, money, context)
     local lines = { "Exact sales in 30 days: " .. item.sales, addon.demandText(item) }
     if item.gear or item.fit or context then
@@ -243,10 +254,41 @@ function addon.suffixLines(item, money, context)
             item.multiple
         )
     end
-    if item.scenario and not item.exit then
+    if item.exit then
+        -- A cheaper alternative can take the warning line in the review.
+        lines[#lines + 1] = exitLine(item, money)
+    elseif item.scenario then
         lines[#lines + 1] = "Est. gain assumes a sale after the 5% cut. Deposits can be lost."
     end
     return lines
+end
+
+-- Only format the name shown in the list. Always inspect and search the
+-- original link. Localized names without the English separator wrap normally.
+function addon.rollName(link)
+    local color, base, suffix, reset = link:match("^(.-)|Hitem:.-|h%[(.+) of (.-)%]|h(.-)$")
+    if not base then
+        return link
+    end
+    return color .. base .. "\nof " .. suffix .. reset
+end
+
+function addon.suffixEvidenceLine(item, listed, money)
+    local parts = { addon.suffixEvidence(item), "Sales: " .. item.sales }
+    if item.groupSales and item.groupSales > 0 then
+        parts[#parts + 1] = "Group sales: " .. item.groupSales
+    end
+    if listed then
+        parts[#parts + 1] = "Listed: " .. listed
+    end
+    if item.nextAsk then
+        parts[#parts + 1] = "Next copy  " .. money(item.nextAsk)
+    end
+    if item.peers and item.peers > 0 then
+        local rolls = item.peers == 1 and "roll" or "rolls"
+        parts[#parts + 1] = ("Median of %d other %s  %s"):format(item.peers, rolls, money(item.peerPrice))
+    end
+    return table.concat(parts, "   •   ")
 end
 
 function addon.suffixReason(item)
@@ -275,6 +317,22 @@ function addon.suffixReason(item)
         return "Another copy leaves no gain after the cut. Skip this offer."
     end
     return "Based on the next listing. Check demand before buying."
+end
+
+function addon.suffixNote(item, advice, money)
+    if advice.required then
+        return advice.required
+    end
+    if advice.alternative then
+        return advice.alternative.ask
+            .. "   •   "
+            .. advice.alternative.summary
+            .. "   •   Compare rolls before buying."
+    end
+    if item.exit then
+        return exitLine(item, money)
+    end
+    return addon.suffixReason(item)
 end
 
 function addon.planText(item, money)

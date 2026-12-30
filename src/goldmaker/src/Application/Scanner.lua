@@ -486,11 +486,10 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
-    function scan:takeQuote(item)
+    function scan:canReview(item)
         local quote = self.quote
-        self.quote = nil
-        if
-            quote
+        return quote ~= nil
+            and item ~= nil
             and quote.expires > GetServerTime()
             and addon.sameOffer(quote.item, item)
             and not superseded(item)
@@ -498,7 +497,13 @@ function addon.newScanner(provider, changed, commodityProvider)
             and quote.nextAsk == item.nextAsk
             and not cheaperRival(quote.rivals, rivalLimits(item), item.target)
             and not item.purchased
-        then
+    end
+
+    function scan:takeQuote(item)
+        local valid = self:canReview(item)
+        local quote = self.quote
+        self.quote = nil
+        if quote and valid then
             quote.item = item
             return quote
         end

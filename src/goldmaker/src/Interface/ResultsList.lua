@@ -19,6 +19,12 @@ local function layout(row, recommendations)
     row.name:SetHeight(24)
     row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 30, -1)
     row.name:SetWidth(recommendations and 150 or 205)
+    local align = recommendations and "RIGHT" or "LEFT"
+    row.price:SetJustifyH(align)
+    row.profit:SetJustifyH(align)
+    row.basis:SetJustifyH(align)
+    row.basis:SetWidth(recommendations and 69 or 74)
+    row.profit:SetWidth(recommendations and 96 or 88)
     row.price:SetPoint("TOPLEFT", row, "TOPLEFT", recommendations and 184 or 238, -7)
     row.profit:SetPoint("TOPLEFT", row, "TOPLEFT", recommendations and 436 or 324, -7)
     row.sales:SetShown(not recommendations)
@@ -37,8 +43,39 @@ local function showVendorRow(row, item, cash)
     row.basis:SetText(affordable and W.money(batch.spend) or batch and "|cffff8070Low cash|r" or "—")
 end
 
-function addon.resultsList(list, state, render)
+-- Some clients deliver two OnClick events instead of OnDoubleClick. Only
+-- inspect a repeated selection if the same listing is still under the cursor.
+local function rowSelection(state, render, inspectRoll)
+    local lastItem, lastClick
+    return function(position, doubleClick)
+        local index = (state.page - 1) * state.pageSize + position
+        local item = state.items[index]
+        if not item or state:appraising() then
+            return
+        end
+        local now = GetTime and GetTime()
+        local repeated = item == lastItem and item == state.selected
+        state:select(index)
+        if
+            repeated
+            and state.mode == "suffix"
+            and (doubleClick or (now and lastClick and now - lastClick <= 0.4))
+        then
+            lastItem, lastClick = nil, nil
+            return inspectRoll()
+        end
+        lastItem, lastClick = item, now
+        render()
+    end
+end
+
+function addon.resultsList(list, state, render, inspectRoll)
     local rows = {}
+    local headerBar = list:CreateTexture(nil, "ARTWORK")
+    headerBar:SetPoint("TOPLEFT", 5, -4)
+    headerBar:SetSize(604, 23)
+    headerBar:SetColorTexture(0.47, 0.29, 0.12, 0.29)
+    local underline = W.rule(list, 6, 27, 602)
     local headings = {}
     for i, x in ipairs({ 14, 246, 332, 422 }) do
         headings[i] = W.text(list, x, 10, i == 4 and 63 or 92, "GameFontNormal")
@@ -47,21 +84,33 @@ function addon.resultsList(list, state, render)
     local source = W.text(list, 533, 10, 76, "GameFontNormal")
     local recommendationHeaders = {}
     for i, label in ipairs({ "Buyout", "Buy up to", "Relist", "Net gain" }) do
-        local header = W.text(list, 192 + (i - 1) * 84, 10, 84, "GameFontNormal")
+        local header = W.text(list, 192 + (i - 1) * 84, 10, i == 4 and 96 or 84, "GameFontNormal")
         header:SetText(label)
+        header:SetJustifyH("RIGHT")
         recommendationHeaders[i] = header
     end
+    local selectRow = rowSelection(state, render, inspectRoll)
     for i = 1, state.pageSize do
         local row = W.itemButton(list, function()
-            state:select((state.page - 1) * state.pageSize + i)
-            render()
+            selectRow(i)
         end)
+        row:SetScript("OnDoubleClick", function(_, button)
+            if button == "LeftButton" and not (IsShiftKeyDown and IsShiftKeyDown()) then
+                selectRow(i, true)
+            end
+        end)
+        row.canAppraise = true
         rows[i] = row
         row:SetSize(598, 25)
         row:SetPoint("TOPLEFT", 8, -28 - (i - 1) * 26)
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints()
         row.bg:SetColorTexture(0.13, 0.42, 0.12, 0.55)
+        if i % 2 == 0 then
+            row.stripe = row:CreateTexture(nil, "BACKGROUND")
+            row.stripe:SetAllPoints()
+            row.stripe:SetColorTexture(0.53, 0.37, 0.19, 0.12)
+        end
         row.mark = row:CreateTexture(nil, "ARTWORK")
         row.mark:SetSize(3, 21)
         row.mark:SetPoint("LEFT")
@@ -73,6 +122,8 @@ function addon.resultsList(list, state, render)
         row.price = W.text(row, 238, 7, 84)
         row.ceiling = W.text(row, 268, 7, 84)
         row.relist = W.text(row, 352, 7, 84)
+        row.ceiling:SetJustifyH("RIGHT")
+        row.relist:SetJustifyH("RIGHT")
         row.profit = W.text(row, 324, 7, 88)
         row.sales = W.text(row, 470, 7, 53)
         row.basis = W.text(row, 525, 7, 74)
@@ -97,6 +148,8 @@ function addon.resultsList(list, state, render)
         local selected = state.selected
         local recommendations = state:recommendations()
         local showRate = state.byDemand
+        headerBar:SetShown(recommendations)
+        underline:SetShown(recommendations)
         for _, header in ipairs(recommendationHeaders) do
             header:SetShown(recommendations)
         end
@@ -109,6 +162,8 @@ function addon.resultsList(list, state, render)
                 or "Based on"
         )
         source:SetShown(suffix or vendor or dip)
+        source:SetWidth(recommendations and 69 or 76)
+        source:SetJustifyH(recommendations and "RIGHT" or "LEFT")
         local labels = materials and { "Item", "Unit", "At low", "Sold 7d" }
             or post and { "Item", "Paid", "Ask each", "ROI" }
             or cancel and { "Item", "Buyout", "Cancel fee", "Bid" }
@@ -131,10 +186,11 @@ function addon.resultsList(list, state, render)
             row:SetShown(item ~= nil)
             if item then
                 layout(row, recommendations)
-                local id = tonumber(item.link:match("item:(%d+)"))
-                local icon = id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
-                row.icon:SetTexture(icon)
-                row.name:SetText(item.link)
+                row.icon:SetTexture(W.itemIcon(item))
+                row.name:SetText(recommendations and addon.rollName(item.link) or item.link)
+                if row.stripe then
+                    row.stripe:SetShown(recommendations and item ~= selected)
+                end
                 if vendor then
                     showVendorRow(row, item, cash)
                 elseif recommendations then

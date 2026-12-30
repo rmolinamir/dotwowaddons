@@ -31,11 +31,7 @@ function addon.buildDetails(detail, rail)
     local summary = W.text(detail, 12, 37, 590, "GameFontHighlight")
     local evidence = W.text(detail, 12, 60, 590)
     local note = W.text(detail, 12, 82, 590)
-    local buyer = W.text(detail, 12, 87, 590, "GameFontNormalSmall")
-    local guidance = W.text(rail, 10, 248, 144, "GameFontNormalSmall")
-    local alternative = W.text(rail, 10, 305, 144)
-    guidance:SetWordWrap(true)
-    alternative:SetWordWrap(true)
+    local showSuffix = addon.buildSuffixReview(detail)
     local order = W.text(detail, 12, 77, 590)
     order:SetWordWrap(true)
     local action = W.text(rail, 10, 12, 144, "GameFontNormal")
@@ -60,7 +56,8 @@ function addon.buildDetails(detail, rail)
             sales and "Last 30 days in this market. Gross sale prices before fees."
                 or "Verify that a merchant accepts the item before buying."
         )
-        action:SetText(suffix and "Deal filters" or sales and "Sales history" or "Vendor returns")
+        action:SetShown(not suffix)
+        action:SetText(sales and "Sales history" or "Vendor returns")
         footer:SetShown(not suffix and not vendor)
         footer:ClearAllPoints()
         footer:SetPoint("TOPLEFT", rail, "TOPLEFT", 10, state.mode == "dip" and -214 or -248)
@@ -88,39 +85,18 @@ function addon.buildDetails(detail, rail)
         end
         local selected = state.selected
         local guide = state:inGuide()
-        local gear = suffix and selected and (selected.gear or selected.fit or state:recommendations())
-        local required
-        buyer:SetShown(gear and true or false)
-        guidance:SetShown(guide)
-        alternative:SetShown(guide)
-        summary:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -31 or -37)
-        evidence:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -51 or -60)
-        note:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, gear and -69 or -82)
-        if gear then
-            local advice = addon.gearAdvice(selected, state.guideContext, W.money)
-            required = advice.required
-            local reason = guide and "" or advice.reason .. "   •   "
-            buyer:SetText(
-                ("|cff%s%s|r   •   %s%s"):format(advice.color, advice.label, reason, advice.buyers)
-            )
-            guidance:SetText(advice.reason)
-            if advice.alternative then
-                alternative:SetText(advice.alternative.ask .. "\n" .. advice.alternative.summary)
-            else
-                local deposit = selected.lastDeposit and W.money(selected.lastDeposit) or "unknown"
-                alternative:SetText(("Last 24h deposit\n%s"):format(deposit))
-            end
-        else
-            guidance:SetText("")
-            alternative:SetText("")
-        end
+        local roll = suffix and selected or nil
+        showSuffix(roll, state.guideContext)
+        title:SetPoint("TOPLEFT", heading, "TOPLEFT", roll and 28 or 0, -4)
         heading:ShowItem(selected, state.mode, state.guideContext)
         local selectedLink = selected and selected.link
         local canBrowse = selectedLink
             and selectedLink:find("item:", 1, true)
             and addon.auctionFrameAvailable(addon.auctionFrame())
         browse:SetShown(canBrowse or false)
-        title:SetWidth(canBrowse and 470 or 590)
+        local width = suffix and 365 or canBrowse and 470 or 590
+        heading:SetWidth(width)
+        title:SetWidth(width - (roll and 28 or 0))
         local empty = state.message
             or (
                 next(state.skipped) and "Refresh to restore skipped rows."
@@ -147,6 +123,9 @@ function addon.buildDetails(detail, rail)
         evidence:SetText("")
         note:SetText("")
         order:SetText("")
+        if roll then
+            return
+        end
         if guide and not selected and #(state.source or {}) > 0 then
             title:SetText("No guide matches. Try Exit guide.")
             summary:SetText("Clear Find or check other rolls. Try a build, L40 or T1.")
@@ -157,8 +136,10 @@ function addon.buildDetails(detail, rail)
                 title:SetText(
                     addon.scan.preview and "Looking for suffix deals..." or "No rolls meet your filters."
                 )
-                summary:SetText("Click All rolls to compare prices. Set Min sales to 0 to include estimates.")
-                evidence:SetText("Check verifies availability. A listing alone cannot prove demand.")
+                summary:SetText(
+                    "Gear guide suggests buyers for unpriced rolls. All rolls includes filtered items."
+                )
+                evidence:SetText("Set Min sales to 0 to include estimates. Check verifies availability.")
             end
         end
         if state.mode == "materials" then
@@ -271,60 +252,10 @@ function addon.buildDetails(detail, rail)
                         evidence:SetText("TSM Destroy" .. rateLabel)
                         note:SetText("Base item estimate. Confirm the current price before spending.")
                     end
-                elseif suffix then
-                    local target = selected.target
-                    summary:SetText(
-                        "Buy  "
-                            .. W.money(selected.cost)
-                            .. "     "
-                            .. addon.suffixEvidence(selected)
-                            .. "  "
-                            .. W.money(target)
-                            .. "     Est. gain  "
-                            .. W.gain(selected.margin)
-                            .. (
-                                state:recommendations()
-                                    and selected.roi
-                                    and ("    %.0f%%"):format(selected.roi)
-                                or ""
-                            )
-                    )
-                    local others = selected.peers or 0
-                    local comparison = others > 0
-                            and ("    Median of %d other roll%s  "):format(others, others == 1 and "" or "s") .. W.money(
-                                selected.peerPrice
-                            )
-                        or ""
-                    local more = selected.nextAsk and "    Next copy  " .. W.money(selected.nextAsk) or ""
-                    local group = selected.groupSales
-                            and selected.groupSales > 0
-                            and "    Group sales: " .. selected.groupSales
-                        or ""
-                    evidence:SetText("Sales: " .. selected.sales .. group .. comparison .. more)
-                    note:SetText(required or addon.suffixReason(selected))
-                    if selected.exit then
-                        local exit = selected.exit
-                        local breakEven = selected.scenario and selected.scenario.breakEven or exit.breakEven
-                        note:SetText(
-                            ("24h: %d/%d sold    Break-even %s    Deposit %s    Vendor if expired"):format(
-                                exit.sold,
-                                exit.total,
-                                W.money(breakEven),
-                                W.money(exit.deposit)
-                            )
-                        )
-                    end
                 elseif vendor then
                     evidence:SetText(affordableText(selected))
                     note:SetText("Prices cover the whole listing. Sell to a merchant to collect the gain.")
                 end
-            end
-        end
-        local scan = addon.scan.preview or addon.scan.data
-        if selected and suffix and addon.scan.show and scan then
-            local listed = scan.counts[selected.key]
-            if listed then
-                evidence:SetText(evidence:GetText() .. "    Listed: " .. listed)
             end
         end
         if selected and selected.commodity and vendor then

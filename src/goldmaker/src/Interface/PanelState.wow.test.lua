@@ -58,13 +58,24 @@ describe("finding a first suffix deal", function()
         expect(state.selected).toBe(lead)
     end)
 
-    it("follows new leads until the player selects a row", function()
+    it("follows new leads in the list until the player selects a row", function()
+        state:openList()
         addon.scan.data = { suffix = { better, lead, ordinary }, count = 3 }
         state:refresh("suffix", true)
         expect(state.selected).toBe(better)
         state:select(2)
         state:refresh("suffix", true)
         expect(state.selected).toBe(lead)
+    end)
+
+    it("keeps a live appraisal stable without pinning the next automatic list sort", function()
+        addon.scan.data = { suffix = { better, lead, ordinary }, count = 3 }
+        state:refresh("suffix", true)
+        expect(state.selected).toBe(lead)
+        expect(state.index).toBe(2)
+        state:openList()
+        state:refresh("suffix", true)
+        expect(state.selected).toBe(better)
     end)
 
     it("keeps Skip across batches and clears it on an explicit refresh", function()

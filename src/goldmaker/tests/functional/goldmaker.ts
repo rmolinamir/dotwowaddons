@@ -9,16 +9,25 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
+  appraisalScan: [95, 25],
+  expertList: [716, 25],
+  openGuide: [592, 25],
+  appraise: [610, 62],
+  backToList: [716, 25],
+  compareRolls: [689, 86],
+  secondRoll: [210, 183],
+  priceAction: [685, 370],
+  backToDeals: [380, 422],
   firstRow: [299, 198],
   secondRow: [299, 224],
   thirdRow: [299, 250],
-  compare: [90, 332],
-  suffixOrder: [90, 362],
-  allRolls: [90, 302],
+  compare: [90, 328],
+  suffixOrder: [90, 358],
+  allRolls: [90, 298],
   findRoll: [390, 417],
   gearGuide: [630, 417],
-  minProfit: [90, 194],
-  apply: [90, 271],
+  minProfit: [129, 178],
+  apply: [90, 236],
   next: [735, 417],
   skip: [645, 466],
   refresh: [405, 25],
@@ -115,10 +124,10 @@ export async function openGoldmaker(page: Page) {
   }
 
   // The host can resize the game surface after it opens the console.
-  async function click(control: keyof typeof controls) {
+  async function click(control: keyof typeof controls, clickCount = 1) {
     const [dx, dy] = controls[control];
     const { x, y, scale } = await measureCanvas();
-    await page.mouse.click(x + dx * scale, y + dy * scale);
+    await page.mouse.click(x + dx * scale, y + dy * scale, { clickCount });
   }
 
   async function hover(control: "firstRow" | "tsmStatus" | "levelingStatus") {
@@ -210,6 +219,12 @@ export async function openGoldmaker(page: Page) {
       await click("goldmaker");
       await read();
     },
+    openExpert: async () => {
+      await click("goldmaker");
+      await click("expertList");
+      await read();
+    },
+    appraiseSecondRow: () => click("secondRow", 2),
     hover,
     priorNeutralScan: () => lua("GoldmakerPriorNeutralScan()"),
     visitMerchant: () => lua("GoldmakerVisitMerchant()"),

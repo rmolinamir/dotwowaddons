@@ -22,6 +22,19 @@ function W.box(parent, x, y, width, height, outer)
     return f
 end
 
+function W.rule(parent, x, y, width)
+    local line = parent:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+    line:SetSize(width, 1)
+    line:SetColorTexture(0.78, 0.56, 0.26, 0.48)
+    return line
+end
+
+function W.itemIcon(item)
+    local id = tonumber(item.link:match("item:(%d+)"))
+    return id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
+end
+
 function W.text(parent, x, y, width, font)
     local label = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
     label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
@@ -65,6 +78,7 @@ local function sourceLabel(parent, name, x, width)
 end
 
 function W.sourceStatus(parent)
+    W.rule(parent, 184, 481, 604)
     local tsm = sourceLabel(parent, "TSM", 184, 255)
     local leveling = sourceLabel(parent, "Forever Leveling BiS", 444, 344)
     return function(state)
@@ -112,19 +126,19 @@ function W.number(parent, x, y, width, digits)
     return W.input(parent, x, y, width, digits, true)
 end
 
-function W.money(value)
+function W.money(value, size)
     if not value then
         return "—"
     end
     local prefix = value < 0 and "-" or ""
-    return prefix .. C_CurrencyInfo.GetCoinTextureString(math.abs(value), 11)
+    return prefix .. C_CurrencyInfo.GetCoinTextureString(math.abs(value), size or 11)
 end
 
-function W.gain(value)
+function W.gain(value, size)
     if not value then
         return "—"
     end
-    return (value < 0 and "|cffff8070" or "|cff70ef65+") .. W.money(value) .. "|r"
+    return (value < 0 and "|cffff8070" or "|cff70ef65+") .. W.money(value, size) .. "|r"
 end
 
 -- Rows and the selected item heading use the same link and tooltip behavior.
@@ -150,6 +164,9 @@ function W.itemButton(parent, selectItem)
         if self.mode == "suffix" then
             for _, line in ipairs(addon.suffixLines(item, W.money, self.guideContext)) do
                 GameTooltip:AddLine(line, 1, 0.82, 0, true)
+            end
+            if self.canAppraise then
+                GameTooltip:AddLine("Double-click to appraise this roll.", 1, 0.82, 0)
             end
         end
         GameTooltip:AddLine("Shift-click to search the auction house.", 1, 0.82, 0)

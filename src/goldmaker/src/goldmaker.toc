@@ -55,6 +55,12 @@ Interface/PanelState.lua
 Interface/Widgets.lua
 Interface/Merchant.lua
 Interface/TradeReview.lua
+Interface/SuffixReview.lua
+Interface/SuffixFilters.lua
+Interface/AppraisalText.lua
+Interface/AppraisalCard.lua
+Interface/RollComparison.lua
+Interface/Appraisal.lua
 Interface/Details.lua
 Interface/SaleEditor.lua
 Interface/ResultsList.lua
