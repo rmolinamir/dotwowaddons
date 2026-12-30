@@ -26,7 +26,10 @@ type FrameName =
   | "PartyFrame";
 
 export async function openAlignment(page: Page, custom = false) {
-  const { body, canvas, healthy, lua, load, visible, gone } = await openForever(page, "doteditmode");
+  const { body, canvas, healthy, lua, load, visible, gone } = await openForever(
+    page,
+    "doteditmode",
+  );
   await load("clean");
   await lua(probe);
   await lua("ShowUIPanel(EditModeManagerFrame)");
