@@ -105,7 +105,7 @@ function W.itemButton(parent, selectItem)
         end
         if self.mode == "suffix" then
             for _, line in ipairs(addon.suffixLines(item, W.money, self.guideContext)) do
-                GameTooltip:AddLine(line)
+                GameTooltip:AddLine(line, 1, 0.82, 0, true)
             end
         end
         GameTooltip:AddLine("Shift-click to search the auction house.", 1, 0.82, 0)

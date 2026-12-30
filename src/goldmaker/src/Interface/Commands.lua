@@ -16,7 +16,7 @@ end
 local function describe(e, byDemand, context)
     local cost, link = e.cost, e.link
     local parts = { link, e.sales .. (e.sales == 1 and " sale" or " sales"), e.days .. " prior ask days" }
-    if e.gear then
+    if e.gear or e.fit or context then
         for _, line in ipairs(addon.gearLines(e, context, money)) do
             parts[#parts + 1] = line
         end
@@ -326,7 +326,8 @@ SlashCmdList.GOLDMAKER = function(msg)
         if not addon.scan.show then
             return print("Select scan results first.")
         end
-        local view = addon.results(mode == "guide" and "suffix" or mode, demandIndex ~= nil)
+        local view =
+            addon.results(mode == "guide" and "suffix" or mode, demandIndex ~= nil or mode == "guide")
         local items = view and view.items
         if items and mode == "guide" then
             items = addon.guideRows(items, addon.guideContext(view))
@@ -362,7 +363,7 @@ SlashCmdList.GOLDMAKER = function(msg)
     if msg ~= "" and not suffix then
         return command(msg)
     end
-    local result, reason = addon.results(suffix and "suffix" or "vendor", byDemand)
+    local result, reason = addon.results(suffix and "suffix" or "vendor", byDemand or msg == "guide")
     if not result then
         return print("goldmaker: " .. (reason or "No results."))
     end

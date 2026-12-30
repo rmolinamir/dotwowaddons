@@ -26,8 +26,29 @@ function addon.newScanner(provider, changed, commodityProvider)
         return self:hasMarket() or self.stock ~= nil
     end
 
+    local function unfinishedCheck(request)
+        if not request or request.commodity or not request.item.resale then
+            return
+        end
+        local item = request.item
+        item.unverified = true
+        if scan.show then
+            local empty = addon.gearStock({}, item.link, false)
+            if scan.data and scan.data.comparisons then
+                addon.observeGearStock(scan.data, item.key, empty)
+            end
+            if job then
+                addon.observeGearStock(job, item.key, empty)
+            end
+        end
+        return "repriced"
+    end
+
     function scan:stop()
-        local refresh = self.preview and "stopped"
+        local refresh = unfinishedCheck(pending)
+        if self.preview then
+            refresh = "stopped"
+        end
         if job and not self.stock then
             self.show = job.previousView
         end
@@ -229,7 +250,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             return false
         end
         pending = nil
-        checked("Check timed out. Retry.")
+        checked("Check timed out. Retry.", unfinishedCheck(request))
         return true
     end
 
@@ -370,6 +391,51 @@ function addon.newScanner(provider, changed, commodityProvider)
         return true
     end
 
+    local function rivalLimits(item)
+        local data = scan.show and (job or scan.data)
+        return addon.rivalLimits(item, data and data.comparisons or item.searchComparisons)
+    end
+
+    -- The auction query may return a roll that was absent from the scan.
+    -- Reuse weights for this check only. Never add a buyable row here.
+    local function identifyRival(item)
+        local id, target = item.key:match("^(%d+):"), item.target
+        local cache = {}
+        return function(key, link)
+            if id and key and key:match("^(%d+):") == id then
+                local profile = addon.opportunities.identify({ key = key, link = link }, cache)
+                return addon.competingBuild(item, profile) and target, profile
+            end
+        end
+    end
+
+    local function identifyStock(search, stock)
+        if not search.newRival then
+            return
+        end
+        stock.profiles = {}
+        for key, link in pairs(stock.links) do
+            local limit, profile = search.newRival(key, link)
+            stock.profiles[key] = profile
+            if limit and search.rivals and not search.rivals[key] then
+                search.rivals[key] = limit
+            end
+        end
+    end
+
+    local function cheaperRival(limits, prices, newLimit)
+        if not limits or not prices then
+            return false
+        end
+        for key, price in pairs(prices) do
+            local limit = limits[key] or newLimit
+            if limit and price < limit then
+                return true
+            end
+        end
+        return false
+    end
+
     function scan:check(item, onQuote, previousQuote)
         if pending or (job and not job.count) then
             return self.message
@@ -396,6 +462,8 @@ function addon.newScanner(provider, changed, commodityProvider)
         pending = {
             api = api,
             item = item,
+            rivals = rivalLimits(item),
+            newRival = item.resale == "suffix" and identifyRival(item) or nil,
             id = id,
             start = now,
             house = addon.house,
@@ -405,8 +473,9 @@ function addon.newScanner(provider, changed, commodityProvider)
         nextCheck = now + 1
         notify("Checking listing...")
         if not pcall(api.check, id, item.link, previousQuote and previousQuote.key, item.cost) then
+            local refresh = unfinishedCheck(pending)
             pending = nil
-            return notify("Check unavailable.")
+            return notify("Check unavailable.", refresh)
         end
         return self.message
     end
@@ -427,6 +496,7 @@ function addon.newScanner(provider, changed, commodityProvider)
             and not superseded(item)
             and quote.target == item.target
             and quote.nextAsk == item.nextAsk
+            and not cheaperRival(quote.rivals, rivalLimits(item), item.target)
             and not item.purchased
         then
             quote.item = item
@@ -478,63 +548,49 @@ function addon.newScanner(provider, changed, commodityProvider)
         withdrawStored(key, cost, replacement)
     end
 
-    local function reviseCompetition(data, key, cost, competitor, complete)
-        local previous = data.comparisons:nextAsk(key)
-        data.comparisons:confirm(key, cost, competitor, complete)
-        if previous == data.comparisons:nextAsk(key) then
-            return false
-        end
-        addon.refreshCompetition(data, key, addon.house)
-        return true
-    end
-
     -- Stop may restore a different low. Retire it only if the complete
     -- result proves it gone, otherwise compare it with the other copies.
     local function retainStock(key, stock)
         local data = scan.data
-        if data then
-            local old = data.prices[key]
-            if job and old and data.comparisons then
-                if not stock.prices[old] then
-                    withdrawStored(key, old, stock.low)
-                else
-                    local competitor = stock.low
-                    if old == stock.low then
-                        competitor = stock.nextAsk
-                    end
-                    reviseCompetition(data, key, old, competitor, true)
-                end
+        local revised = false
+        if data and data.comparisons then
+            local old = data.comparisons:listedPrice(key)
+            if job and stock.complete and old and not stock.prices[old] then
+                withdrawStored(key, old, stock.low)
             end
-            addon.confirmGearStock(data, key, stock)
-            if scan.latest then
-                scan.latest.asks[key] = stock.low
+            revised = addon.observeGearStock(data, key, stock)
+            if scan.latest and (stock.complete or stock.low) then
+                scan.latest.asks[key] = data.prices[key]
             end
         end
         if job then
-            addon.confirmGearStock(job, key, stock)
+            revised = addon.observeGearStock(job, key, stock)
         end
+        return revised
     end
 
-    local function updateCompetition(item, quote, stock)
+    local function updateCompetition(search, stock)
+        local item = search.item
         if not item.resale then
             return false
         end
         if superseded(item) then
             return true
         end
+        local alternative = cheaperRival(search.rivals, stock.siblings)
+        item.unverified = not stock.complete or nil
         local data = scan.show and (job or scan.data)
         if not data or not data.comparisons then
             -- Individual searches rebuild their comparison from live rows.
-            return quote.competitor and item.target and quote.competitor < item.target
+            local competitor = stock.low
+            if competitor == item.cost then
+                competitor = stock.nextAsk
+            end
+            return alternative or item.target and competitor and competitor < item.target
         end
         local previousMagic = item.magicAsk
-        if stock then
-            retainStock(item.key, stock)
-        elseif job and scan.data and scan.data.comparisons then
-            reviseCompetition(scan.data, item.key, item.cost, quote.competitor, false)
-        end
-        local revised = reviseCompetition(data, item.key, item.cost, quote.competitor, quote.complete)
-        return revised or item.magicAsk ~= previousMagic
+        local revised = retainStock(item.key, stock)
+        return revised or alternative or item.magicAsk ~= previousMagic
     end
 
     function scan:searched(key)
@@ -542,14 +598,24 @@ function addon.newScanner(provider, changed, commodityProvider)
         if not search or search.commodity or not key or key.itemID ~= search.id or expireCheck(search) then
             return
         end
-        if search.api.accepts and not search.api.accepts(key) then
-            return
+        if search.api.accepts then
+            local ready, state = search.api.accepts(key)
+            if not ready then
+                if state == "partial" and search.item.resale then
+                    local page = addon.gearStock(search.api.results(key), search.item.link, false)
+                    identifyStock(search, page)
+                    search.revised = updateCompetition(search, page) or search.revised
+                    notify("Checking more listings...", "repriced")
+                end
+                return
+            end
         end
         local quote, matched, gone, stock = addon.findBuyout(search, key, GetServerTime())
+        identifyStock(search, stock)
         pending = nil
         if gone then
-            withdraw(search.item, stock and stock.low)
-            if stock and search.item.resale and self.show then
+            withdraw(search.item, stock.low)
+            if search.item.resale and self.show then
                 retainStock(search.item.key, stock)
             end
             return checked("Listing gone. Removed.", "removed")
@@ -559,23 +625,35 @@ function addon.newScanner(provider, changed, commodityProvider)
         if search.onQuote and not quote then
             result = "No verified buyout. Retry."
         end
-        local revised = quote and updateCompetition(search.item, quote, stock)
+        local wasUnverified = search.item.unverified
+        local revised = updateCompetition(search, stock) or search.revised
         if search.recheck then
             quote = nil
             result = matched and "Still listed. Check again." or "Purchase unverified."
         end
-        if revised then
-            result = "New competition. Check the estimate."
+        if
+            revised
+            or (
+                not stock.complete
+                and search.item.resale
+                and search.item.nextAsk
+                and search.item.nextAsk < search.item.cost
+            )
+        then
+            result = matched and "New competition. Check the estimate."
+                or "Price not confirmed. New competition."
             quote = nil
         end
         if quote then
             quote.target, quote.nextAsk = search.item.target, search.item.nextAsk
+            quote.rivals = search.rivals
         end
         self.quote = quote
         if not revised then
             self.checked = search.item
         end
-        checked(result, revised and "repriced")
+        local refresh = revised or wasUnverified ~= search.item.unverified or next(stock.siblings) ~= nil
+        checked(result, refresh and "repriced")
         if quote and search.onQuote then
             search.onQuote(quote)
         end

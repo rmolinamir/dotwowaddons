@@ -489,3 +489,64 @@ function GoldmakerGuideMarket()
         }
     end
 end
+
+-- Mixed gear with an exact local exit, an unpriced pick and one calculated
+-- match between guide brackets. All prices and weights are simulator data.
+function GoldmakerBuyerMarket()
+    db.items, gear = {}, {}
+    local function add(id, bonus, name, cost, sale)
+        local link = ("|cff1eff00|Hitem:%d::::::::60:::2:1:%d|h[%s]|h|r"):format(id, bonus, name)
+        gear[#gear + 1] = { itemLink = link, quantity = 1, buyoutAmount = cost, vendor = 1000 }
+        if sale then
+            local key = addon.observe(db, gear[#gear])
+            for i = 1, 3 do
+                addon.sale(db, key, sale, id * 10 + i, link)
+            end
+        end
+    end
+    add(9794, 12758, "Ivycloth Cloak of Frozen Wrath", 10000, 30000)
+    add(7413, 12728, "Infiltrator Cap of Agility", 8500, 25000)
+    add(10249, 12761, "Master's Cloak of Shadow Wrath", 28000, 68000)
+    add(10057, 12758, "Duskwoven Tunic of Frozen Wrath", 12797)
+    add(7524, 12727, "Gossamer Cape of the Tiger", 17800, 14100)
+    add(10001, 12758, "Stargazer Robe of Frozen Wrath", 7500, 13500)
+    local fit = addon.newGearFit({
+        item = function(link)
+            if addon.variant(link) == "10001:12758" then
+                return {
+                    level = 37,
+                    slot = "Chest",
+                    armor = 1,
+                    stat = "+22 Frost",
+                    stats = { frosplpwr = 22 },
+                }
+            end
+        end,
+        specs = function(class)
+            if class == "MAGE" then
+                return { "frost" }
+            end
+        end,
+        weights = function()
+            return { frosplpwr = 1 }
+        end,
+    })
+    addon.opportunities = addon.newOpportunities({
+        gear = addon.gearProfile,
+        fit = fit,
+        lows = function()
+            return {}
+        end,
+        outcomes = function(key)
+            if key == "9794:12758" then
+                return { total = 5, sold = 5, deposit = 500 }
+            end
+        end,
+        vendor = function()
+            return 1000
+        end,
+        search = function()
+            return nil, "no_search"
+        end,
+    })
+end

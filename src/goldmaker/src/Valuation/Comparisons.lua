@@ -98,10 +98,7 @@ local function scenario(offer, ratio)
     if offer.exit and offer.value then
         -- A cheaper copy reduces the successful sale path only. Keep the
         -- observed fallback on expiry and round the new break-even down.
-        local exit = offer.exit
-        local drop = math.floor(offer.value * 95 / 100) - proceeds
-        local revised = exit.breakEven - math.ceil(drop * exit.sold / exit.total)
-        proceeds = math.min(proceeds, revised)
+        proceeds = math.min(proceeds, addon.exitReturn(offer.exit, proceeds))
         breakEven = proceeds
     end
     return {
@@ -118,12 +115,20 @@ function addon.newComparisons(prices)
     local variants, bases, groups, dirty = {}, {}, {}, {}
     local observed = {}
 
-    -- A search for one roll can reveal a cheaper alternative. Only an
-    -- exact check can replace that alternative's low or prove it gone.
-    function comparisons:observeSiblings(key, siblings)
-        observed[key] = nil
-        for sibling, price in pairs(siblings) do
-            observed[sibling] = math.min(observed[sibling] or price, price)
+    -- A checked replacement can compete for a buyer after the exact
+    -- listing is gone. It never becomes a row or a peer price observation.
+    local profiles = {}
+    function comparisons:buyers(id)
+        return profiles[id] or {}
+    end
+
+    local function remember(roll)
+        if roll.gear or roll.fit then
+            local id = roll.key:match("^(%d+):")
+            if id then
+                profiles[id] = profiles[id] or {}
+                profiles[id][roll.key] = roll
+            end
         end
     end
 
@@ -157,7 +162,9 @@ function addon.newComparisons(prices)
             dirty[id] = bases[id]
         end
         if cost < roll.cost then
-            roll.nextAsk = roll.cost
+            -- A partial check can already have revealed a lower copy
+            -- than either of these older replication rows.
+            roll.nextAsk = math.min(roll.cost, roll.nextAsk or roll.cost)
             roll.live = nil
             roll.cost, roll.link = cost, link
             if id then
@@ -168,23 +175,52 @@ function addon.newComparisons(prices)
         end
     end
 
+    function comparisons:listedPrice(key)
+        local roll = variants[key]
+        return roll and roll.cost
+    end
+
     function comparisons:nextAsk(key)
         local roll = variants[key]
+        -- A verified lower copy can turn up in a search for a different
+        -- suffix. An equal price might be the candidate itself.
+        local low = observed[key]
+        if roll and low and low < roll.cost then
+            return math.min(low, roll.nextAsk or low)
+        end
         return roll and roll.nextAsk
     end
 
-    -- A complete lookup is newer than every row in this replication
-    -- response. A partial lookup can only lower the price ceiling.
-    function comparisons:confirm(key, cost, nextAsk, complete)
-        local roll = variants[key]
-        if not roll or roll.cost ~= cost then
-            return
+    -- A page can reveal a cheaper copy or a cheaper alternative. Only a
+    -- complete check can retire earlier evidence for the requested roll.
+    function comparisons:observeStock(key, stock)
+        local previous = self:nextAsk(key)
+        for _, profile in pairs(stock.profiles or {}) do
+            remember(profile)
         end
-        if complete then
+        if stock.complete then
+            observed[key] = nil
+        elseif stock.low then
+            observed[key] = math.min(observed[key] or stock.low, stock.low)
+        end
+        for sibling, price in pairs(stock.siblings) do
+            observed[sibling] = math.min(observed[sibling] or price, price)
+        end
+        local roll = variants[key]
+        if not roll then
+            return false
+        end
+        local nextAsk = stock.low
+        if nextAsk == roll.cost then
+            nextAsk = stock.nextAsk
+        end
+        roll.unverified = not stock.complete or nil
+        if stock.complete then
             roll.nextAsk, roll.live = nextAsk, true
         elseif nextAsk and (not roll.nextAsk or nextAsk < roll.nextAsk) then
             roll.nextAsk = nextAsk
         end
+        return previous ~= self:nextAsk(key)
     end
 
     -- Retire a proven miss without promoting a replacement from an old scan.
@@ -250,16 +286,21 @@ function addon.newComparisons(prices)
 
     function comparisons:apply(offer, house, competitor)
         local roll = variants[offer.key]
+        if roll then
+            roll.gear, roll.fit = offer.gear, offer.fit
+            remember(roll)
+        end
         if roll and not roll.group and offer.group then
             roll.group = offer.group
             dirty[roll.id] = bases[roll.id]
         end
         self:prepare()
-        local nextAsk = roll and roll.nextAsk
+        local nextAsk = self:nextAsk(offer.key)
         if competitor and (not nextAsk or competitor < nextAsk) then
             nextAsk = competitor
         end
         offer.nextAsk = nextAsk
+        offer.unverified = roll and roll.unverified
         -- A roll that another player might prefer is context only.
         local magic = offer.gear and offer.gear.magic
         offer.magicAsk = magic and self:alternativeAsk(magic.key)
@@ -275,4 +316,27 @@ function addon.newComparisons(prices)
         return offer
     end
     return comparisons
+end
+
+-- Snapshot only the same buyer's alternatives for this one purchase.
+-- An unrelated roll must never invalidate a purchase or cap its price.
+function addon.rivalLimits(item, comparisons)
+    if not item.target or not (item.gear or item.fit) then
+        return
+    end
+    local limits = {}
+    local magic = item.gear and item.gear.magic
+    if magic then
+        limits[magic.key] = math.min(item.target, item.magicAsk or item.target)
+    end
+    if comparisons then
+        local id = item.key:match("^(%d+):")
+        for _, other in pairs(comparisons:buyers(id)) do
+            if item.key ~= other.key and addon.competingBuild(item, other) then
+                local current = comparisons:alternativeAsk(other.key)
+                limits[other.key] = math.min(item.target, current or item.target)
+            end
+        end
+    end
+    return limits
 end

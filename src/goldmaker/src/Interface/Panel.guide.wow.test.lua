@@ -35,6 +35,23 @@ describe("the Suffix gear guide", function()
         ui.find("Latest item search  •  2 rows  •  0 match filters")
     end)
 
+    it("reports the required first sale in chat without quoting a buy limit", function()
+        rows[1] = auction(picked, 1, 12797)
+        local text = run("guide", "Needs a sale of 2g 15s 54c for 60% return on the first post.")
+        expect(text).not_.toContain("Buy up to")
+        expect(text).toContain("Watch  •  No resale estimate")
+    end)
+
+    it("shows the matched buyer even when the full build list wraps", function()
+        local band = addon.gearProfile("11994:12729")
+        local buyer = addon.buyerText(band, nil, true, "balance druid")
+        expect(buyer).toContain("Balance Druid")
+        expect(buyer).toContain("Alt")
+        local cloak = addon.gearProfile("10249:12761")
+        expect(addon.buyerText(cloak, nil, true, "t1")).toContain("T1 BiS pick")
+        expect(addon.buyerText(cloak)).toContain("Equip L56")
+    end)
+
     it("explains an empty shortlist without inventing a substitute", function()
         rows = { auction(ordinary, 1, 5000) }
         ui.click("Refresh")
@@ -130,14 +147,23 @@ describe("a guide pick with a profitable 24-hour history", function()
         end
     end)
 
-    it("waits for all pages before showing Strong in chat", function()
-        run("guide", "Strong")
+    it("waits for all pages before recommending a purchase in chat", function()
+        run("guide", "Buy  •  Positive 24h return")
         C_AuctionHouse.HasFullItemSearchResults = function()
             return false
         end
-        expect(run("guide", "Provisional estimate")).not_.toContain("Strong")
+        expect(run("guide", "Provisional estimate")).not_.toContain("Buy  •")
         C_AuctionHouse.HasFullItemSearchResults = nil
-        expect(run("guide", "Provisional estimate")).not_.toContain("Strong")
+        expect(run("guide", "Provisional estimate")).not_.toContain("Buy  •")
+    end)
+
+    it("uses the same deposit reserve for the panel tooltip and command", function()
+        ui.click("Refresh")
+        ui.click("Gear guide")
+        local heading = ui.find(picked).parent
+        local lines = addon.suffixLines(heading.item, tostring, heading.guideContext)
+        expect(table.concat(lines, "\n")).toContain("Buy up to 10500 at 60% return")
+        run("guide", "Buy up to 1g 5s 0c at 60% return")
     end)
 
     it("uses the same caution for a missing row on the panel and in the tooltip", function()
@@ -149,6 +175,6 @@ describe("a guide pick with a profitable 24-hour history", function()
         local lines = addon.suffixLines(heading.item, tostring, heading.guideContext)
         local text = table.concat(lines, "\n")
         expect(text).toContain("Provisional estimate")
-        expect(text).not_.toContain("Strong")
+        expect(text).not_.toContain("Buy  •")
     end)
 end)

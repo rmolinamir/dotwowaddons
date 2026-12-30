@@ -1,4 +1,5 @@
 local addon = {}
+assert(loadfile("src/goldmaker/src/Valuation/Exit.lua"))("goldmaker", addon)
 assert(loadfile("src/goldmaker/src/Valuation/Comparisons.lua"))("goldmaker", addon)
 
 local cloth = "1/of Intellect"
@@ -192,13 +193,23 @@ describe("sale evidence and competition", function()
 
     it("caps the sale projection with a live competitor and preserves the expiry loss", function()
         offer.value, offer.sales, offer.margin = 1000, 3, 502
-        offer.exit = { sold = 3, total = 5, breakEven = 602 }
+        offer.exit = addon.exitEstimate(1000, 100, { sold = 3, total = 5, deposit = 20 })
         comparisons:apply(offer, "Horde", 500)
 
         expect(offer.value).toBe(1000)
         expect(offer.scenario.price).toBe(500)
         expect(offer.scenario.margin).toBe(217)
         expect(offer.scenario.breakEven).toBe(217 + offer.cost)
+    end)
+
+    it("rounds the weighted exit once at the competing price", function()
+        local sample = { sold = 3, total = 5, deposit = 20 }
+        offer.cost, offer.value = 601, 1000
+        offer.exit = addon.exitEstimate(1000, 102, sample)
+        comparisons:apply(offer, "Horde", 999)
+
+        expect(offer.scenario.breakEven).toBe(602)
+        expect(offer.scenario.margin).toBe(1)
     end)
 
     it("does not estimate a margin in the neutral market", function()

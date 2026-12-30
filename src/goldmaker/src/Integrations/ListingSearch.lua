@@ -160,7 +160,9 @@ function addon.newListingSearch(ah)
             queued = function()
                 ah.RequestMoreItemSearchResults(key)
             end
-            return false
+            -- This page belongs to the active key. Its positive evidence
+            -- can be used while the scanner waits for the rest.
+            return false, "partial"
         end
         if not exact and #choices > 0 and not containsTarget(api.results(key), link) then
             active, queued = nil, nextChoice

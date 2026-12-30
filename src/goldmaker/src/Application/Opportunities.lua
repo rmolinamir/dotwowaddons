@@ -4,10 +4,17 @@ local _, addon = ...
 ---@param sources GMProviders
 function addon.newOpportunities(sources)
     local service = { prices = addon.newPricing(sources) }
+    function service.identify(offer, cache)
+        offer.gear = sources.gear and sources.gear(offer.key)
+        if sources.fit and offer.link and offer.key:match("^%d+:%d+$") then
+            offer.fit = sources.fit(offer.link, cache)
+        end
+        return offer
+    end
+
     function service.inspect(db, key, id, link, cost, cache)
         local offer = service.prices.estimate(db, key, id, link, cost, cache)
-        offer.gear = sources.gear and sources.gear(key)
-        return offer
+        return service.identify(offer, cache)
     end
 
     function service.compare(index, key, id, link, cost)

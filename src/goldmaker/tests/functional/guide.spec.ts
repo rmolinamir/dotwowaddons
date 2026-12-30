@@ -19,6 +19,7 @@ describe("researching a suffix buyer", () => {
     expect(guide).toContain("Duskwoven Tunic of Frozen Wrath");
     expect(guide).toContain("Frost Mage");
     expect(guide).toContain("No resale estimate");
+    expect(guide).toContain("for 60% return on the first post");
     expect(guide).toContain("0 deals");
     expect(guide).not.toContain("of the Whale");
 

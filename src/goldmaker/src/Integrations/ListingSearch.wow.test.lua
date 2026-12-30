@@ -128,7 +128,11 @@ describe("the selected gear lookup", function()
         ah.RequestMoreItemSearchResults = function(k)
             requested = k
         end
-        expect(api.accepts(key)).toBeFalsy()
+        local _, unrelated = api.accepts(other)
+        expect(unrelated).toBeNil()
+        local ready, state = api.accepts(key)
+        expect(ready).toBeFalsy()
+        expect(state).toBe("partial")
         now = now + 1
         api.tick()
         expect(requested).toBe(key)

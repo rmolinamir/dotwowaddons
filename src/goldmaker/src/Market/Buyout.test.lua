@@ -77,7 +77,19 @@ describe("live evidence that a scanned offer is gone", function()
         end
         local _, _, gone, stock = addon.findBuyout(search, key, 100)
         expect(gone).toBeFalsy()
-        expect(stock).toBeNil()
+        expect(stock.complete).toBeFalsy()
+    end)
+
+    it("reports a cheaper exact roll on an incomplete page without retiring the scanned price", function()
+        search.api.complete = function()
+            return false
+        end
+        rows[1] = { itemLink = wolf, quantity = 1, buyoutAmount = 250 }
+        local quote, _, gone, stock = addon.findBuyout(search, key, 100)
+        expect(quote).toBeNil()
+        expect(gone).toBeFalsy()
+        expect(stock.complete).toBeFalsy()
+        expect(stock.low).toBe(250)
     end)
 
     it("only reports verified competing rolls for the same base item", function()
@@ -166,6 +178,23 @@ describe("rechecking competition at confirmation", function()
     it("declines a suffix purchase when a cheaper competitor appears during review", function()
         local quote = addon.findBuyout(search, {}, 100)
         live[2] = { auctionID = 234, itemLink = wolf, quantity = 1, buyoutAmount = 100 }
+        expect(quote.valid()).toBeFalsy()
+    end)
+
+    it("rejects a new cheaper substitute during review without blocking an already reviewed one", function()
+        local sibling = wolf:gsub("12721", "12722")
+        search.rivals = { [addon.variant(sibling)] = 300 }
+        local quote = addon.findBuyout(search, {}, 100)
+        live[2] = {
+            auctionID = 234,
+            itemLink = sibling,
+            quantity = 1,
+            buyoutAmount = 300,
+            containsAccountItem = false,
+            containsOwnerItem = false,
+        }
+        expect(quote.valid()).toBeTruthy()
+        live[2].buyoutAmount = 200
         expect(quote.valid()).toBeFalsy()
     end)
 

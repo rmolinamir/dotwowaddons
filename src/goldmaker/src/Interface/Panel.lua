@@ -3,6 +3,10 @@ local W = addon.widgets
 local panel, activeScan, budgetChanged
 local state = addon.newPanelState()
 
+function addon.dealFilters()
+    return state:limits()
+end
+
 local function suffixHistoryChanged()
     return state.mode == "suffix"
         and addon.scan.show
@@ -178,7 +182,7 @@ local function build(parent)
         rollToggle:SetText(state.allRolls and "Deals only" or "All rolls")
         order:SetText(state.byDemand and "Sort by gain" or "Sort by sale rate")
         order:SetShown(not guide)
-        rateKey:SetShown(state.byDemand or guide)
+        rateKey:SetShown(state.byDemand and not guide)
         compare:SetShown(suffix)
         compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
         compare:SetText(state.compareID and "Back to list" or "Compare")
@@ -422,8 +426,7 @@ local function build(parent)
             state.suffixQuery = state.previousQuery or ""
             findRoll:SetText(state.suffixQuery)
         end
-        state:filter()
-        render()
+        f:Refresh("suffix")
     end)
     findRoll:SetScript("OnTextChanged", function(self)
         if state.mode == "suffix" and state.suffixQuery ~= self:GetText() then

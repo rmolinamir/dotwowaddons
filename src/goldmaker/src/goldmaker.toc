@@ -2,7 +2,7 @@
 ## Title: goldmaker
 ## Notes: Compare ways to earn gold using vendor values, market observations and your sales.
 ## SavedVariables: goldmakerDB
-## OptionalDeps: TradeSkillMaster, AuctionDB
+## OptionalDeps: TradeSkillMaster, AuctionDB, ForeverLevelingBiS
 
 Types.lua
 Market/Variant.lua
@@ -16,6 +16,8 @@ Market/History.lua
 Integrations/Market.lua
 Integrations/AuctionDB.lua
 Integrations/Armor.lua
+Integrations/ForeverLevelingBiS.lua
+Integrations/GearCatalog.lua
 Integrations/GearGuide.lua
 Integrations/TradeSkillMaster.lua
 Integrations/Trading.lua
@@ -32,6 +34,8 @@ Valuation/Resale.lua
 Integrations/Merchant.lua
 Application/Resale.lua
 Valuation/Suffix.lua
+Valuation/GearFit.lua
+Valuation/GearAlternatives.lua
 Valuation/GearDemand.lua
 Valuation/Comparisons.lua
 Integrations/Search.lua
