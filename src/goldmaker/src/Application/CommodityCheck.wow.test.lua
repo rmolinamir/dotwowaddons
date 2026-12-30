@@ -129,6 +129,43 @@ local function unverified(snapshot)
     return snapshot.unverifiedCommodities and snapshot.unverifiedCommodities["2835"]
 end
 
+describe("all below vendor", function()
+    beforeEach(function()
+        completeFirstScan()
+        stock = { live(6, 12), live(4, 2), live(2, 2), live(1, 1), live(5, 1), live(2, 1), live(8, 20) }
+        scan:check(old)
+        update()
+    end)
+
+    it("sums repeated prices across all profitable tiers without the break-even units", function()
+        local item = addon.results("vendor").items[1]
+        local batch = addon.vendorSweep(item, 100, clock)
+        expect(batch.tiers).toBe(4)
+        expect(batch.units).toBe(7)
+        expect(batch.spend).toBe(20)
+        expect(batch.gain).toBe(22)
+        expect(batch.highest).toBe(5)
+        expect(addon.vendorBatch(item, 100).units).toBe(1)
+    end)
+
+    it("takes only whole units up to the available cash", function()
+        local item = addon.results("vendor").items[1]
+        local batch = addon.vendorSweep(item, 13, clock)
+        expect(batch.units).toBe(5)
+        expect(batch.spend).toBe(11)
+        expect(addon.vendorSweep(item, 13, clock, 6)).toBeNil()
+        expect(addon.vendorSweep(item, 99, clock + 15)).toBeNil()
+    end)
+
+    it("invalidates the previous depth while waiting for complete data", function()
+        local item = addon.results("vendor").items[1]
+        clock, full = clock + 2, false
+        scan:check(addon.results("materials").items[1])
+        update()
+        expect(addon.vendorSweep(item, 100, clock)).toBeNil()
+    end)
+end)
+
 describe("comparing markets across auction house visits", function()
     it("keeps a later item check out of a prior visit's completed scan", function()
         addon.house = "Neutral"

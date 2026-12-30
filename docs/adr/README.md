@@ -14,6 +14,8 @@ Read the relevant records before you change a boundary. Each record explains a c
 | Matching sold auctions or using sale rates to rank suffixes | [0008 · Sale evidence](0008-sale-evidence.md) |
 | Purchase plans, bag matching, deposits or relisting costs | [0009 · Resale plans](0009-resale-plan.md) |
 | Gear buyers, competing rolls and shortlist order | [0011 · Gear recommendations](0011-gear-recommendations.md) and [0010 · Original gear guide](0010-gear-demand.md) |
+| Saved watch rules, alerts and personal trading results | [0012 · Watchlists and flips](0012-watchlists-and-flips.md) |
+| Automatic price checks and multi-price merchant purchases | [0013 · Live checks and vendor depth](0013-live-checks-and-vendor-depth.md) |
 
 ## When a decision changes
 

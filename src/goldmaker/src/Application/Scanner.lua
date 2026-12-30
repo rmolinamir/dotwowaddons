@@ -286,7 +286,11 @@ function addon.newScanner(provider, changed, commodityProvider)
             buyoutAmount = low.price,
             vendor = hasVendor and vendor or nil,
         }
-        replaceStock(item, addon.commodityOffers(addon.market(), row, levels, {}))
+        local offers = addon.commodityOffers(addon.market(), row, levels, {})
+        if offers.vendor then
+            addon.vendorDepth(offers.vendor, request.depth, GetServerTime())
+        end
+        replaceStock(item, offers)
         local prefix = item.cost and item.cost ~= low.price and "Price changed. " or ""
         return checked(item.link .. " " .. prefix .. low.units .. " at " .. low.price .. "c.", "stock")
     end
@@ -297,21 +301,15 @@ function addon.newScanner(provider, changed, commodityProvider)
         end
     end
 
-    local function markUnverified(snapshot, key)
-        if snapshot then
-            snapshot.unverifiedCommodities = snapshot.unverifiedCommodities or {}
-            snapshot.unverifiedCommodities[key] = true
-        end
-    end
-
     -- Stop can restore the previous snapshot. Both copies need fresh evidence.
     local function invalidateStock(id)
         local key = tostring(id)
-        markUnverified(job, key)
-        markUnverified(scan.data or scan.stock, key)
+        addon.invalidateCommodity(job, key)
+        addon.invalidateCommodity(scan.data or scan.stock, key)
     end
 
     local function checkStock(item)
+        item.vendorLevels, item.checkedAt = nil, nil
         local trade = addon.trading
         if trade and (trade.pending or trade.review) then
             return notify("Finish the current review.")

@@ -365,6 +365,38 @@ function GoldmakerVendorBudget()
     end
 end
 
+function GoldmakerVendorDepth()
+    GoldmakerVendorBudget()
+    local stone = gear[3]
+    stone.available = 2
+    function addon.commoditySearch(id)
+        assert(id == stone.commodity)
+        return commoditySearch(id, {
+            { units = 2, price = 5 },
+            { units = 3, price = 6 },
+            { units = 20, price = 7 },
+        }, stone.vendor)
+    end
+    function fake.requestQuote(id, units)
+        assert(id == stone.commodity and units == 5)
+        addon.trading:event("COMMODITY_PRICE_UPDATED", 6, 28)
+    end
+end
+
+function GoldmakerSettledFlip()
+    local book = addon.trading:history()
+    local link = rows[1].itemLink
+    local now = GetServerTime()
+    addon.ledger.purchase(book, { link = link, charge = 10000, source = "suffix" }, now - 10800)
+    local lot = book.costs[addon.tradeKey(link)][1]
+    local post = { item = { costRecord = lot }, link = link, price = 30000, charge = 500, duration = 3 }
+    addon.ledger.post(book, 999, post, nil, now - 10500)
+    addon.ledger.returnListing(book, 999, nil, 50, now - 9600)
+    addon.ledger.post(book, 1000, post, nil, now - 9450)
+    local sold = { auctionID = 1000, status = 1, quantity = 1, itemLink = link, bidAmount = 30000 }
+    addon.ledger.settle(book, { sold }, 1, db.house, db.day, nil, now - 3600)
+end
+
 function GoldmakerAddCheaperBoots()
     gear[#gear + 1] = {
         auctionID = 799,

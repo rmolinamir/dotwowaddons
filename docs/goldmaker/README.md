@@ -40,6 +40,38 @@ Double-click a suffix row, or select it and click **Appraise** next to **View in
 
 On the card, **Previous deal** and **Next deal** move through the current results. **Start here** shows the three starting choices. If the list is empty, try **Browse all rolls** or **Gear guide** to investigate why.
 
+### Save a smart watch
+
+1. Open an appraisal and click **Watch roll → Save watch**. This follows the exact base item and suffix. To change the price limit later, click **Edit watch**.
+2. For a broader search, choose **Watches → New watch**. Give it a name. Try `Casters` with the text `Frozen Wrath, Shadow Wrath` and **Max gold** set to **2**. Leave the other limits at zero. This finds either suffix at up to 2g, even with no sales history.
+3. Click **Save watch**. Click **Show matches** to see the combined queue. A roll that matches two rules appears once. Ordinary deal filters do not hide watch matches. The left column names the first matching rule.
+4. Select a row, click **Appraise** and compare it with the other rolls. Use **Check price** before you buy. **Back to list → Exit watches** returns to ordinary results.
+
+![UIForever editor for an exact wand with optional price, profit, sales and rate limits](uiforever-watch-rule.png)
+
+Click the red button under **Match by** to cycle through the choices.
+
+| Match by | What qualifies |
+| --- | --- |
+| Name / suffix | Any of the comma-separated parts of an item name, in the language of the item links. |
+| Any gear | Suffix gear. Use this for rules that only need numeric limits. |
+| Gear guide | Built-in picks, alternatives and calculated fits. Try `Frost Mage`, `Wand` or `L40`. |
+| BiS picks | Named leveling or raid picks from the built-in guide. A calculated fit alone does not qualify. |
+| Past wins | Exact rolls with at least one known profitable flip on this character in this market in the last 30 days. |
+| Exact roll | The variant you saved from the appraisal. |
+
+**Min profit** means estimated gain as a percentage of the buyout. **Min exact sales** counts recorded sales for the roll. **Min sale rate** uses your outcomes for this roll from 24-hour posts over the last 30 days. With fewer than five outcomes, it can use the optional TSM regional rate for the **base item**. A missing value cannot meet a positive limit. A match is a reason to look, even when a resale price is unknown.
+
+![Watch manager in UIForever with one matching roll and sound off](uiforever-watches.png)
+
+The number beside **Watches** updates as scan results appear. Turn **Sound on** for a short alert. A roll alerts at most once per scan, and simultaneous matches share a sound. **Pause**, **Resume**, **Edit** and **Remove → Confirm** take effect on the current results. These watches use the visible scan or last search. They cannot see listings that have never appeared in the results.
+
+### Follow the selected result
+
+After **Full Scan** starts returning results, click **Live off** to switch to **Live on**. Stop on one offer for about a second. Goldmaker checks just that selection in the appraisal, Suffix, Vendor, Materials or Dip Watch. It waits at least two seconds between automatic requests and about 15 seconds before checking an unchanged selection again. A valid gear quote, a pending transaction or a dialog pauses checks. Leaving the tab turns them off.
+
+Use **Check** or **Check price** for an immediate request. The auction house can throttle or delay either kind of request. A complete search can remove a missing offer. A timeout cannot. The rest of the scan is still a snapshot. No live check opens a purchase review or buys anything.
+
 ### Find a buyer for a suffix
 
 1. Open **Goldmaker → Full Scan**. The defaults are **0** minimum sales and **60%** minimum profit.
@@ -114,6 +146,16 @@ The blade would earn 10c. The axe costs 1s 1c and stays below both because you h
 
 A changed price or quantity resets your entry. A cash change updates the ranking and keeps a quantity you chose.
 If the balance is unavailable, **Max affordable** is disabled. No shortcut submits a trade.
+
+### Buy across several prices
+
+In **Vendor**, select a stackable commodity. **Max affordable** uses just the cheapest price. **All below vendor** requests current stock for the item, or uses a complete check less than 15 seconds old. It fills in the affordable quantity across all prices strictly below what the merchant pays. It stops at your cash balance or 999,999 units. Reduce the quantity if you want to keep gold for other deals.
+
+For example, a merchant pays **7c** for each stone. Two at 5c and three at 6c cost **28c** in total. Five sell for **35c**, leaving **7c**. The order skips the stones priced at 7c.
+
+![UIForever confirmation for five stones at two prices with 7c projected gain](uiforever-vendor-depth.png)
+
+Click **Buy** to request one quote. Check the quantity, price range, total, payout and projected gain. Sellers can change even when the total stays the same. Goldmaker rejects a changed total. If the check expires or stock is incomplete, run **All below vendor** again. Only **Confirm Buy** submits the order.
 
 ### Check again after a merchant trip
 
@@ -233,6 +275,23 @@ For materials, **Gain at TSM price** applies to one unit. **If sold there** appl
 Here the TSM estimate is 45c each. Matching the 31c competition after buying 20 would earn 89c on the order. Change **Quantity** to compare before requesting a quote.
 
 ![Dip Watch in UIForever showing 20 units left at 31c and 89c of potential gain](uiforever-dip-resale.png)
+
+## Review My Flips
+
+Open **My Flips** below the appraisal or in **My sales**. Click **Last 7 days** to switch to 30 days. Click a row to see the paid amount, posting attempts and charges. **Update history** rereads the ledger. Refresh owned auctions to obtain new sale evidence.
+
+![My Flips summary for a simulated sale in UIForever](uiforever-flips.png)
+
+Buy through Goldmaker, collect the whole purchase and use **Post** for the matching bag item. A verified full sale of that tracked auction closes the flip. Its estimated net is the gross sale less the faction auction cut, purchase price, lost deposits and cancellation fees. The final successful deposit returns to you. Check your mail for actual payment.
+
+In this example the wand sold for **3g**. After the cut, **2g 85s** remained. Subtract the purchase of **1g**, the lost **5s** deposit and **50c** cancellation fee. Estimated net was **1g 79s 50c**.
+
+![My Flips detail with the original purchase, cancellation and repost in UIForever](uiforever-flip-detail.png)
+
+- **Open cost** includes purchases of any age with no verified exit. It can include items you used or sold to a merchant. It is not a bag count.
+- **Unresolved** covers partial lots and unknown fees or cuts. These cannot contribute to net. A missing auction or manual sale entry cannot close a flip.
+- **Time to verified sale** ends when Goldmaker sees the completed sale. It can include time offline. **Best suffix** sums known results by the English suffix in the link.
+- **My sales** is the price history. It can include sales with no known purchase price. **My Flips** tracks only matched purchases on this character in this market. The period filters purchases by purchase time and completed results by observed sale time.
 
 ## Post and cancel
 
@@ -422,6 +481,8 @@ Type `/goldmaker value`, add a space, then Shift-click the actual item link. Pre
 | `/goldmaker bags` or `/goldmaker owned` | Review up to five bag items or loaded active buyouts. |
 | `/goldmaker check bags 1` | Check the material in the first row of `/goldmaker bags`. Use the current row number. Read `/goldmaker status`, then run `/goldmaker bags` again. |
 | `/goldmaker ledger` | Show session spending, tracked posting totals, lost deposits, confirmed cancellation fees and partial returns. |
+| `/goldmaker watches` | List saved watches and match counts for current results. |
+| `/goldmaker flips` or `/goldmaker flips 30` | Show seven or 30 days of confirmed sales, estimated net, open cost and unresolved results. |
 | `/goldmaker scan` | Request one full scan at the auction house. |
 | `/goldmaker check materials 1` | Request current supply for the first material in scan order. Run `/goldmaker status` to check the result. |
 | `/goldmaker check again` | Recheck the last material bought on this visit. A Vendor material also works on a return trip in this session. |
@@ -452,6 +513,8 @@ The [pricing notes](PRICING.md) cover data sources and limits. Chat commands nev
 Use the [project skill](../../.agents/skills/goldmaker/SKILL.md) with a screenshot or pasted chat output. For example, “Use $goldmaker to compare the vendor return with resale. I already lost 30s in deposits.” The skill cannot see your game directly.
 
 ## Saved data
+
+The character ledger stores up to 50 watches per market, the last 500 closed or unresolved returns, and up to 24 posting events per lot. Older records can lack a purchase time. Live checks and stock depth reset when you leave. Keep a backup before changing builds.
 
 Goldmaker adds hourly dip observations and a per-character trading ledger to the existing market data in `goldmakerDB`. The upgrade is additive. To roll back, exit the game and replace the add-on folder with your prior copy. Restore a backup of `WTF/Account/<account>/SavedVariables/goldmaker.lua` only if you want to discard newer history. Rolling back saved data cannot undo a trade.
 

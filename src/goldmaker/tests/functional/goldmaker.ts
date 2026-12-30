@@ -10,6 +10,18 @@ const probe = readFileSync(new URL("./probe.lua", import.meta.url), "utf8").repl
 // Centers in panel coordinates. Only this driver depends on the canvas layout.
 const controls = {
   appraisalScan: [95, 25],
+  watchRoll: [622, 466],
+  watches: [55, 466],
+  newWatch: [510, 451],
+  watchName: [132, 123],
+  watchQuery: [132, 194],
+  saveWatch: [686, 451],
+  watchMatches: [673, 451],
+  pauseWatch: [623, 131],
+  myFlips: [141, 466],
+  firstFlip: [141, 206],
+  live: [512, 466],
+  belowVendor: [90, 175],
   expertList: [716, 25],
   openGuide: [592, 25],
   appraise: [610, 62],
@@ -194,6 +206,15 @@ export async function openGoldmaker(page: Page) {
     load,
     click,
     capture,
+    createWatch: async (name: string, query: string) => {
+      await click("watches");
+      await click("newWatch");
+      await click("watchName");
+      await page.keyboard.type(name);
+      await click("watchQuery");
+      await page.keyboard.type(query);
+      await click("saveWatch");
+    },
     searchFirstRow,
     launch,
     searchMaterial: (id: string) => search("materialSearch", id),
@@ -213,6 +234,8 @@ export async function openGoldmaker(page: Page) {
     linenMarket: () => lua("GoldmakerLinenMarket()"),
     collectClothAndReturn: () => lua("GoldmakerCollectClothAndReturn()"),
     vendorBudget: () => lua("GoldmakerVendorBudget()"),
+    vendorDepth: () => lua("GoldmakerVendorDepth()"),
+    settledFlip: () => lua("GoldmakerSettledFlip()"),
     sellStoneAndReturn: () => lua("GoldmakerSellStoneAndReturn()"),
     pauseReviewClock: () => lua("GoldmakerReviewTime = GetServerTime()"),
     openPanel: async () => {

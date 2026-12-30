@@ -44,6 +44,65 @@ function addon.vendorBatch(item, cash)
     end
 end
 
+function addon.vendorDepth(offer, depth, now)
+    local levels = {}
+    for price, units in pairs(depth) do
+        if price > 0 and price < offer.value and units > 0 then
+            levels[#levels + 1] = { price = price, units = units }
+        end
+    end
+    table.sort(levels, function(a, b)
+        return a.price < b.price
+    end)
+    offer.vendorLevels, offer.checkedAt = levels, now
+end
+
+-- The auction house fills the lowest prices first. Never use an average
+-- to justify crossing a price at which one more unit loses money.
+function addon.vendorSweep(item, cash, now, requested)
+    if
+        not item
+        or not item.commodity
+        or item.purchased
+        or not cash
+        or cash < 0
+        or not item.vendorLevels
+        or not item.checkedAt
+        or now < item.checkedAt
+        or now - item.checkedAt >= 15
+    then
+        return
+    end
+    local limit = math.min(requested or 999999, 999999)
+    local units, spend, tiers, highest = 0, 0, 0, nil
+    for _, level in ipairs(item.vendorLevels) do
+        if level.price >= item.value then
+            break
+        end
+        local take = math.min(limit - units, level.units, math.floor((cash - spend) / level.price))
+        if take <= 0 then
+            break
+        end
+        tiers, highest = tiers + 1, level.price
+        units = units + take
+        spend = spend + level.price * take
+        if units == limit or take < level.units then
+            break
+        end
+    end
+    if units > 0 and (not requested or requested == units) then
+        local payout = units * item.value
+        return {
+            units = units,
+            tiers = tiers,
+            highest = highest,
+            spend = spend,
+            payout = payout,
+            gain = payout - spend,
+        }
+    end
+end
+
 function addon.vendorOrder(cash)
     return function(a, b)
         local left = affordableGain(a, cash) or 0

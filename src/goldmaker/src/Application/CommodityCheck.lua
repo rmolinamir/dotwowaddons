@@ -64,6 +64,9 @@ function addon.newCommodityCheck(api, item, now)
             end
         end
         self.more, self.levels, self.index, self.total = nil, {}, 1, total
+        -- Keep the complete depth only for this targeted check. Ordinary
+        -- resale estimates use the three cheapest prices.
+        self.depth = {}
         return self:tick()
     end
 
@@ -87,6 +90,7 @@ function addon.newCommodityCheck(api, item, now)
             end
             if units > 0 then
                 addon.addLevel(self.levels, row.unitPrice, units)
+                self.depth[row.unitPrice] = (self.depth[row.unitPrice] or 0) + units
             end
         end
         self.index = limit + 1

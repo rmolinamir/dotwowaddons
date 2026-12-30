@@ -67,7 +67,9 @@ function addon.buildDetails(detail, rail)
                 or "Only profitable buyouts appear here."
         )
         if vendor then
-            help:SetText("Ranked by the gain you can afford. Check the merchant price before buying.")
+            help:SetText(
+                "Ranked by gain at the lowest price. All below vendor checks more prices up to your cash limit."
+            )
         elseif post then
             action:SetText("Post buyout")
             footer:SetText("")
@@ -262,8 +264,19 @@ function addon.buildDetails(detail, rail)
             note:SetText(
                 "Per unit   •   "
                     .. selected.available
-                    .. " scanned at this price. Buy requests a fresh quote."
+                    .. " at the lowest price. Buy requests a fresh quote for your order."
             )
+            local batch = addon.vendorSweep(selected, addon.trading:cash(), GetServerTime())
+            if batch and batch.tiers > 1 then
+                evidence:SetText(
+                    ("All below vendor   %d units     Spend %s     Vendor payout %s     Gain %s"):format(
+                        batch.units,
+                        W.money(batch.spend),
+                        W.money(batch.payout),
+                        W.gain(batch.gain)
+                    )
+                )
+            end
         end
         if selected and state.mode == "dip" then
             local prev = selected.previousDay

@@ -126,6 +126,47 @@ function W.number(parent, x, y, width, digits)
     return W.input(parent, x, y, width, digits, true)
 end
 
+function W.sheet(parent)
+    local sheet = W.box(parent, 8, 10, 784, 473)
+    sheet:SetFrameLevel(parent:GetFrameLevel() + 12)
+    local surface = sheet:CreateTexture(nil, "BORDER")
+    surface:SetPoint("TOPLEFT", 5, -5)
+    surface:SetPoint("BOTTOMRIGHT", -5, 5)
+    surface:SetColorTexture(0.055, 0.045, 0.04, 1)
+    sheet:EnableMouse(true)
+    sheet:Hide()
+    return sheet
+end
+
+function W.page(parent)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    page:Hide()
+    return page
+end
+
+function W.pager(parent, rows, display)
+    local page = 1
+    local back = W.button(parent, 26, 429, 92, "Previous", function()
+        page = page - 1
+        display()
+    end)
+    local label = W.text(parent, 120, 435, 98)
+    label:SetJustifyH("CENTER")
+    local forward = W.button(parent, 220, 429, 92, "Next", function()
+        page = page + 1
+        display()
+    end)
+    return function(count, reset)
+        local pages = math.max(1, math.ceil(count / rows))
+        page = reset and 1 or math.max(1, math.min(page, pages))
+        label:SetText(("Page %d / %d"):format(page, pages))
+        back:SetEnabled(page > 1)
+        forward:SetEnabled(page < pages)
+        return (page - 1) * rows
+    end
+end
+
 function W.money(value, size)
     if not value then
         return "—"

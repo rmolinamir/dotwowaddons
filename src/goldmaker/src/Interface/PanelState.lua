@@ -58,7 +58,7 @@ function addon.newPanelState()
         local vendor = scan.preview and scan.preview:rows("vendor") or scan.data.vendor
         local suffix = scan.preview and scan.preview:rows("suffix") or scan.data.suffix
         local count = 0
-        if self.mode == "suffix" and not self.compareID then
+        if self.mode == "suffix" and not self.compareID and not self.watching then
             count = self.matches
         else
             for _, item in ipairs(suffix) do
@@ -83,6 +83,9 @@ function addon.newPanelState()
         if self.mode == "suffix" then
             if self.compareID then
                 return item.link:match("item:(%d+)") == self.compareID
+            end
+            if self.watching then
+                return addon.watch.matches[item.key] ~= nil
             end
             return self.suffixQuery == ""
                 or addon.matchesName(item, self.suffixQuery)
@@ -124,7 +127,7 @@ function addon.newPanelState()
     end
 
     function state:inGuide()
-        return self.mode == "suffix" and self.guide and not self.compareID
+        return self.mode == "suffix" and self.guide and not self.watching and not self.compareID
     end
 
     function state:recommendations()
@@ -152,7 +155,7 @@ function addon.newPanelState()
                 if eligible then
                     count = count + 1
                 end
-                if eligible or guide then
+                if eligible or guide or (self.watching and self.mode == "suffix" and not self.compareID) then
                     matches[#matches + 1] = item
                 elseif showAll then
                     others[#others + 1] = item
@@ -180,7 +183,12 @@ function addon.newPanelState()
     end
 
     function state:showAll()
-        return self.mode ~= "suffix" or self.compareID or self.guide or self.allRolls or not addon.scan.show
+        return self.mode ~= "suffix"
+            or self.compareID
+            or self.guide
+            or self.watching
+            or self.allRolls
+            or not addon.scan.show
     end
 
     function state:toggleCompare()
@@ -253,6 +261,9 @@ function addon.newPanelState()
             self.listOrigin = nil
         end
         self.mode = mode or self.mode
+        if self.mode ~= "suffix" then
+            self.watching = nil
+        end
         self.guideContext = nil
         self.coverage = nil
         self.source, self.message, self.missing = {}, nil, 0
@@ -282,6 +293,9 @@ function addon.newPanelState()
                     self.message = "No listings loaded."
                 end
             end
+        end
+        if addon.watch then
+            addon.watch:update(self.mode == "suffix" and self.source or nil)
         end
         -- A balance update can reorder cached offers before Check again returns.
         -- Keep the current row without treating the refresh as a player click.
@@ -316,6 +330,7 @@ function addon.newPanelState()
     end
 
     function state:clear()
+        self.watching = nil
         self.listOrigin = nil
         self.coverage = nil
         self.source, self.items, self.skipped, self.selected = {}, {}, {}, nil

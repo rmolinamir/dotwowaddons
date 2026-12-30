@@ -1,4 +1,9 @@
 local _, addon = ...
+addon.watch = addon.newWatch(GetServerTime, function()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+    end
+end)
 addon.opportunities = addon.newOpportunities({
     tsmReady = addon.tsmReady,
     levelingReady = addon.levelingBiS.ready,
@@ -91,6 +96,7 @@ function addon.closeAuctionHouse()
     addon.trading:close()
     addon.house = nil
     addon.scan:close()
+    addon.watch:clear()
     events:SetScript("OnUpdate", nil)
     addon.lastKey = nil
     addon.auctionWindow(false)

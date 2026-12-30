@@ -14,6 +14,12 @@ Open **Expert list & tools** to see the full queue and filters. Double-click a s
 
 Use the [gear guide](docs/goldmaker/README.md#find-a-buyer-for-a-suffix) to see the buyer, maximum purchase price, relist estimate and verdict. The 634 built-in rolls work on a fresh install. Forever Leveling BiS can add calculated matches between guide levels.
 
+Use [Smart Watchlists](docs/goldmaker/README.md#save-a-smart-watch) to save a roll or a search. [My Flips](docs/goldmaker/README.md#review-my-flips) shows the estimated net from confirmed resales. [Live checks](docs/goldmaker/README.md#follow-the-selected-result) follow one offer at a time. [All below vendor](docs/goldmaker/README.md#buy-across-several-prices) checks how many profitable units you can afford.
+
+## Other Forever projects
+
+See the [Edit Mode alignment experiment](docs/research/edit-mode.md) and [other add-on ideas](docs/research/forever-ideas.md). Both are research notes. The Goldmaker ZIP only contains Goldmaker.
+
 ## Contribute
 
 Read the [architecture decisions](docs/adr/README.md) before you change packaging, runtime boundaries, pricing, trading, testing or CI.

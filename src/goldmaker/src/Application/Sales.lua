@@ -11,8 +11,8 @@ end
 
 -- Owned auctions may arrive before the creation ID. Hold untracked sales
 -- until we can exclude every ID claimed by the outstanding post.
-function addon.recordOwned(db, rows, soldStatus, book, post)
-    local sales = addon.ledger.settle(book, rows, soldStatus, db.house, db.day, db.postedIDs)
+function addon.recordOwned(db, rows, soldStatus, book, post, at)
+    local sales = addon.ledger.settle(book, rows, soldStatus, db.house, db.day, db.postedIDs, at)
     for _, sale in ipairs(sales) do
         if post and not sale.tracked then
             post.deferred = post.deferred or {}

@@ -1,14 +1,7 @@
 local _, addon = ...
 local W = addon.widgets
 function addon.saleEditor(f, state)
-    local editor = W.box(f, 8, 10, 784, 478, false)
-    editor:SetFrameLevel(f:GetFrameLevel() + 12)
-    local surface = editor:CreateTexture(nil, "BORDER")
-    surface:SetPoint("TOPLEFT", 5, -5)
-    surface:SetPoint("BOTTOMRIGHT", -5, 5)
-    surface:SetColorTexture(0.055, 0.045, 0.04, 1)
-    editor:EnableMouse(true)
-    editor:Hide()
+    local editor = W.sheet(f)
     W.text(editor, 48, 70, 620, "GameFontNormalLarge"):SetText("Record a missing sale")
     local target = W.text(editor, 48, 113, 620, "GameFontHighlightLarge")
     W.text(editor, 48, 157, 620)

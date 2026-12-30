@@ -5,6 +5,10 @@ description: Interpret goldmaker chat output, screenshots and player-provided pr
 
 # goldmaker
 
+- Use `/goldmaker watches` for current match counts. For an exact roll choose **Watch roll**. For multiple suffixes use **Watches → New watch** and comma-separated alternatives. A match can have no estimated resale value. A positive sale-rate limit can use TSM's regional base-item rate if personal evidence is short.
+- Use **Live on** to recheck one selected scan result. Explain that the rest of the list is a snapshot. **All below vendor** fills the affordable quantity below merchant payout. **Max affordable** stops at the cheapest price. Ask for the fresh total and quantity before comparing merchant gain.
+- Use `/goldmaker flips` or `/goldmaker flips 30` for a seven-day or 30-day summary. Open a row in **My Flips** for the purchase, charges and verified resale. Treat unverified merchant exits as open cost. Unknown fees, manual observations and missing auctions cannot establish realized profit.
+
 Start with the decision the evidence supports. Identify the exact linked variant, total buyout, observed sale count and market if supplied. Do not claim access to the player's game. If a screenshot omits a price, say which command can supply it.
 
 - Use `/goldmaker markets [link]` for two recent unit asks. Report both scan ages. Check neutral fees, demand, travel and deposits before inferring any gain from the spread.

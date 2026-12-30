@@ -11,6 +11,9 @@ Market/Buyout.lua
 Market/Outcomes.lua
 Market/Turnover.lua
 Market/Settlement.lua
+Market/Flips.lua
+Market/Watchlists.lua
+Market/WatchIndex.lua
 Market/Ledger.lua
 Market/History.lua
 Integrations/Market.lua
@@ -22,6 +25,8 @@ Integrations/GearGuide.lua
 Integrations/TradeSkillMaster.lua
 Integrations/Trading.lua
 Application/Trading.lua
+Application/Watch.lua
+Application/LiveCheck.lua
 Application/Offer.lua
 Application/Competition.lua
 Application/Pricing.lua
@@ -64,6 +69,9 @@ Interface/Appraisal.lua
 Interface/Details.lua
 Interface/SaleEditor.lua
 Interface/ResultsList.lua
+Interface/Watchlists.lua
+Interface/Flips.lua
+Interface/Portfolio.lua
 Interface/Panel.lua
 Interface/AuctionTab.lua
 Interface/AuctionWindow.lua

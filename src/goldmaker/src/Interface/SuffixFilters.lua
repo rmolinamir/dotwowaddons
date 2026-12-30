@@ -51,7 +51,10 @@ end
 function addon.buildSuffixFilters(rail, state, render, refresh)
     local filters = CreateFrame("Frame", nil, rail)
     filters:SetAllPoints()
-    limits(filters, state, render)
+    local criteria = W.page(filters)
+    limits(criteria, state, render)
+    local watched = W.text(filters, 10, 14, 144, "GameFontNormal")
+    watched:SetWordWrap(true)
     W.rule(filters, 10, 222, 29)
     W.text(filters, 44, 216, 81, "GameFontNormal"):SetText("Suffix tools")
     W.rule(filters, 123, 222, 31)
@@ -72,8 +75,6 @@ function addon.buildSuffixFilters(rail, state, render, refresh)
     end)
     local deposit = W.text(filters, 10, 302, 144)
     deposit:SetWordWrap(true)
-    local help = W.text(filters, 10, 330, 144, "GameFontNormalSmall")
-    help:SetWordWrap(true)
 
     return function()
         filters:SetShown(state.mode == "suffix")
@@ -81,13 +82,28 @@ function addon.buildSuffixFilters(rail, state, render, refresh)
             return
         end
         local guide = state:inGuide()
-        local canToggle = not guide and not state.compareID and addon.scan.show and addon.scan:hasMarket()
+        criteria:SetShown(not state.watching)
+        watched:SetShown(state.watching or false)
+        if state.watching then
+            local name = state.selected and addon.watch.matches[state.selected.key]
+            watched:SetText(
+                "Watch matches\n\n"
+                    .. (name or "No matching roll")
+                    .. "\n\nWatches use their own limits. Check the price before buying."
+            )
+        end
+        local canToggle = not guide
+            and not state.watching
+            and not state.compareID
+            and addon.scan.show
+            and addon.scan:hasMarket()
         rolls:SetShown(canToggle or false)
         rolls:SetText(state.allRolls and "Deals only" or "All rolls")
         hint:SetShown(not canToggle)
         hint:SetText(
             guide and "Find a build, slot or level.\nTry Frost Mage or L40."
                 or state.compareID and "Compare all rolls of this item."
+                or state.watching and "Exit watches to see all deals."
                 or "Gear guide shows buyers by build and level."
         )
         compare:SetEnabled(state.compareID ~= nil or state.selected ~= nil)
@@ -99,9 +115,5 @@ function addon.buildSuffixFilters(rail, state, render, refresh)
             local last = state.selected.lastDeposit
             deposit:SetText("Last 24h deposit\n" .. (last and W.money(last) or "unknown"))
         end
-        help:SetText(
-            state.byDemand and not guide and "You: 24h    R: TSM base"
-                or "Check verifies price.\nBuy opens a review."
-        )
     end
 end

@@ -147,6 +147,7 @@ function addon.buildAppraisal(parent, state, actions)
         list:SetText(state.listOrigin and "Back to list" or "Expert list & tools")
         local inspecting = not home and state.selected ~= nil
         comparing = inspecting and comparing and state.compareID ~= nil
+        self.inspecting = inspecting and not comparing
         navigate(inspecting, comparing)
         start:SetShown(not inspecting)
         chart:SetShown(comparing)
