@@ -240,6 +240,18 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
 
+  src/doteditmode:
+    devDependencies:
+      '@dotwowaddons/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+
   src/goldmaker:
     devDependencies:
       '@dotwowaddons/test-kit':

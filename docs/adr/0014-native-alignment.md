@@ -44,7 +44,7 @@ flowchart TD
 
 ## Ownership
 
-Ship FrameAlign in its own workspace. Use the [native anchor structure](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/EditModeManagerDocumentation.lua#L160-L212).
+Ship doteditmode in its own workspace. Use the [native anchor structure](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_APIDocumentationGenerated/EditModeManagerDocumentation.lua#L160-L212).
 The client already stores screen alignment per layout. A second database or an update loop could undo a player's drag, revert or layout switch.
 
 | Module | Owns |
@@ -72,4 +72,4 @@ Use a clean ZIP in independent UIForever stories. Measure actual positions after
 Repeat with a different display size. Verify the live client's protected actions, combat, relog and saved layouts separately.
 
 To roll back, use native Revert before saving or restore a previous layout after saving.
-Disabling FrameAlign removes the controls. Saved relationships remain part of the layout.
+Disabling doteditmode removes the controls. Saved relationships remain part of the layout.

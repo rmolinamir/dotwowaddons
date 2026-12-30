@@ -1,0 +1,6 @@
+{
+  "addonRoot": true,
+  "ignore": ["*.test.lua", "**/*.test.lua"],
+  "flavors": ["forever"],
+  "diagnostics": { "enable": ["need-check-nil", "nil-index", "invalid-op"] }
+}

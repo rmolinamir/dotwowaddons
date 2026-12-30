@@ -2,7 +2,15 @@
 
 Independent World of Warcraft add-ons. Each folder under `src/` is a private pnpm workspace package with its own manifest, saved data, tests and release archive.
 
+[**doteditmode**](docs/doteditmode/README.md) adds two alignment grids to Edit Mode on WoW Forever. Pin any corner, edge midpoint or center of a supported frame to a point on the screen. Keep the relationship when the display size changes.
+
 [**goldmaker**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Use [Materials](docs/goldmaker/README.md#choose-a-quantity-in-materials) to compare stack prices with your weekly sales. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
+
+## Try doteditmode
+
+Extract `dist/doteditmode.zip` into `Interface/AddOns/`. Open **Edit Mode → Player Frame** and use **Alignment**. Choose the top-left square in the first grid and the center in the second. Click **Zero → Apply** to preview the corner at screen center. Use Blizzard’s **Save** or **Revert Changes**. See the [illustrated guide](docs/doteditmode/README.md) for supported frames, offsets and limits.
+
+Build with `make build ADDON=doteditmode` or open it in UIForever with `pnpm --filter doteditmode dev`.
 
 ## Try goldmaker
 
@@ -18,7 +26,7 @@ Use [Smart Watchlists](docs/goldmaker/README.md#save-a-smart-watch) to save a ro
 
 ## Other Forever projects
 
-See the [Edit Mode alignment experiment](docs/research/edit-mode.md) and [other add-on ideas](docs/research/forever-ideas.md). Both are research notes. The Goldmaker ZIP only contains Goldmaker.
+See the [original alignment experiment](docs/research/edit-mode.md) and [other add-on ideas](docs/research/forever-ideas.md). Each add-on has its own ZIP.
 
 ## Contribute
 
@@ -53,7 +61,7 @@ Mise pins GNU Make, Python, Node, pnpm, Lua and its compiler, StyLua, wowlua-ls 
 | `make test` | Run Lua unit tests, including mocked game APIs |
 | `make unit` | Run Lua and tooling unit tests |
 | `make functional-check` | Install locked dependencies, type-check TypeScript and run Oxlint and Oxfmt with Node 26 |
-| `make functional` | Build goldmaker and test the panel in UIForever with Chromium |
+| `make functional` | Build the add-ons and test their panels in UIForever with Chromium |
 | `make build ADDON=goldmaker` | Run checks and tests, then create `dist/goldmaker.zip` |
 | `make ci` | Run tooling regression tests and build all add-ons |
 | `make clean` | Remove generated ZIPs for current add-ons |
@@ -103,9 +111,9 @@ Close Chromium to exit. Run the command again after editing Lua to rebuild and r
 
 ### Browser functional tests
 
-After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. It imports the normal ZIP first, then a separate test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
+After setup, run `make functional`. This installs the locked Playwright dependencies and Chromium headless shell. The test opens [UIForever](https://uiforever.com/app?flavor=forever) in a fresh browser profile. doteditmode uses the game ZIP. The trading suite also uses a test ZIP with sample auctions and sales. Only install the ZIP from `dist/` in WoW.
 
-Vitest runs up to two spec files in parallel locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Tests use a smaller canvas for faster rendering. Use `UIFOREVER_HD=1 make functional` for player guide screenshots. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
+Vitest runs up to two spec files in parallel per add-on locally. Each player story gets a fresh browser context and ZIP import. Run one story after building and installing Chromium with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"`. Playwright clicks the rendered controls and reads widget text through the simulator console. Tests use a smaller canvas for faster rendering. Use `UIFOREVER_HD=1 make functional` for player guide screenshots. Find screenshots and JUnit results under `src/goldmaker/test-results/`. To run it on GitHub, choose **Actions → Functional tests (UIForever) → Run workflow**. Every pull request starts the unit job and five Vitest shards in parallel. The unit job also checks types and formatting. The browser jobs package directly from the validated manifest and skip the unit suite. Each shard uploads its own results. The required `functional` check passes only when every shard succeeds. Use `make functional SHARD=1/5` to reproduce one shard. A newer push cancels the previous browser run for that PR. Manual runs remain available for diagnostics. Pushes to main only repeat the fast checks. Check real auction events, saved data across reloads and companion add-ons in the game.
 
 ## Start another add-on
 

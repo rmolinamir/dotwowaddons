@@ -90,5 +90,5 @@ export async function openForever(page: Page, addon: string) {
   await page.goto("https://uiforever.com/app?flavor=forever", { waitUntil: "domcontentloaded" });
   await visible(/loaded in [\d.]+ s/, 120_000);
 
-  return { body, canvas, healthy, lua, load, visible };
+  return { body, canvas, gone, healthy, lua, load, visible };
 }
