@@ -30,6 +30,10 @@ Use [Smart Watchlists](docs/goldmaker/README.md#save-a-smart-watch) to save a ro
 
 See the [original alignment experiment](docs/research/edit-mode.md) and [other add-on ideas](docs/research/forever-ideas.md). Each add-on has its own ZIP.
 
+## Publishing
+
+GitHub builds separate test ZIPs. [CurseForge publishing research](docs/research/curseforge.md) covers automatic uploads after merges, channel selection and required setup. No public upload is enabled.
+
 ## Contribute
 
 Read the [architecture decisions](docs/adr/README.md) before you change packaging, runtime boundaries, pricing, trading, testing or CI.
