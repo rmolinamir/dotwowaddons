@@ -135,6 +135,8 @@ def deliver(plan, token):
     deployment = github("deployments", {
         "ref": plan["commit"],
         "auto_merge": False,
+        # GitHub's default includes both running publish jobs. Only the build precedes them on main.
+        "required_contexts": ["build / unit"],
         "environment": f"curseforge-{product}",
         "description": f"{product} {plan['operation']}",
         "payload": dict(plan, version=version),

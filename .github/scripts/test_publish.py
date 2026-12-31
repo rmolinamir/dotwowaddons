@@ -154,6 +154,12 @@ class Delivery(unittest.TestCase):
         self.version.assert_not_called()
         self.upload.assert_not_called()
 
+    def test_deployment_requires_the_completed_build_without_waiting_for_its_own_job(self):
+        publish.deliver(PLAN, "test")
+        _, reservation, _ = self.api.call_args_list
+        self.assertEqual(reservation.args[0], "deployments")
+        self.assertEqual(reservation.args[1].get("required_contexts"), ["build / unit"])
+
     def test_reserves_the_product_and_saves_the_returned_file_id(self):
         publish.deliver(PLAN, "test")
         self.upload.assert_called_once_with("test", PLAN, 88)
