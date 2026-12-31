@@ -11,9 +11,12 @@ manager = json.loads((root / "package.json").read_text())["packageManager"]
 assert manager == "pnpm@" + config["tools"]["pnpm"], "Align packageManager and mise.toml"
 
 for name, request in config["tools"].items():
-    version = request if isinstance(request, str) else request["version"]
+    requested = request if isinstance(request, str) else request["version"]
     tool, = lock["tools"][name]
-    assert version == tool["version"], f"{name} needs a lockfile update"
+    assert requested in tool["specifiers"], f"{name} is missing the requested pin {requested} in mise.lock"
+    # Mise keeps the GitHub tag in specifiers but resolves v1.2.3 to 1.2.3.
+    version = requested.removeprefix("v") if name.startswith("github:") else requested
+    assert version == tool["version"], f"{name} requested {requested} but mise.lock resolves to {tool['version']}"
     for platform in ("linux-x64", "linux-arm64", "macos-x64", "macos-arm64"):
         target = tool[f"platforms.{platform}"]
         assert target["url"] and target["checksum"], (name, platform)
