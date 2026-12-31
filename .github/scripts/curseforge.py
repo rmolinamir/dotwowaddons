@@ -4,19 +4,30 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from typing import NamedTuple
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/addon-tools"))
 from addons import runtime_files
 
-FOLDERS = {"doteditmode": "doteditmode", "dottrader": "goldmaker"}
+
+class Listing(NamedTuple):
+    folder: str
+    project_id: str
+
+
+# Check the configured destinations before the first upload has a receipt.
+LISTINGS = {
+    "doteditmode": Listing("doteditmode", "1921699"),
+    "dottrader": Listing("goldmaker", "1921693"),
+}
 FOREVER_TYPE = 88568
 FOREVER_PATCHES = {"16001": "1.60.1"}
 API = "https://wow.curseforge.com/api"
 
 
 def archive(product):
-    return Path("dist") / (FOLDERS[product] + ".zip")
+    return Path("dist") / (LISTINGS[product].folder + ".zip")
 
 
 def zip_digest(product):
@@ -24,7 +35,7 @@ def zip_digest(product):
 
 
 def verified_package(product):
-    folder = FOLDERS[product]
+    folder = LISTINGS[product].folder
     root, files, _ = runtime_files(folder)
     paths = {f"{folder}/{name}": root / name for name in files}
     # ZIP timestamps vary between checkouts. Only paths and file bytes identify a release.
@@ -77,18 +88,18 @@ def version_id(token, patch):
 
 def upload(token, plan, version):
     product = plan["product"]
-    beta = plan["operation"] == "stage-beta"
-    channel = "beta" if beta else "alpha"
+    if plan["operation"] != "beta" or plan["project"] != LISTINGS[product].project_id:
+        raise ValueError("Only a Beta for the configured project can be uploaded.")
     build = plan["commit"][:12]
     metadata = {
-        "displayName": f"{product} {channel} {build}",
-        "releaseType": channel,
-        "isMarkedForManualRelease": beta,
+        "displayName": f"{product} Beta {build}",
+        "releaseType": "beta",
+        "isMarkedForManualRelease": False,
         "gameVersions": [version],
-        "changelog": f"{product} for WoW Forever {plan['patch']}. Tested {channel} build {build}.",
+        "changelog": f"{product} for WoW Forever {plan['patch']}. Beta build {build}.",
         "changelogType": "text",
     }
-    file = f"file=@{archive(product)};filename={product}-{channel}-{build}.zip;type=application/zip"
+    file = f"file=@{archive(product)};filename={product}-beta-{build}.zip;type=application/zip"
     result = request(
         token, f"/projects/{plan['project']}/upload-file",
         "--form-string", "metadata=" + json.dumps(metadata),

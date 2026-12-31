@@ -1,7 +1,6 @@
 """Plan a release on main. Only the separate delivery step receives CF_API_TOKEN."""
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -82,21 +81,19 @@ def operation_for(env, product):
         switch = env.get("CF_AUTO_" + product.upper(), "").lower()
         if switch not in ("", "false", "true"):
             raise ValueError("Use true or false for the product's automatic upload switch.")
-        return "alpha" if switch == "true" else "disabled"
-    manual = ("preview", "preflight", "stage-beta")
+        return "beta" if switch == "true" else "disabled"
+    manual = ("preview", "preflight")
     if env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["OPERATION"] in manual:
         return env["OPERATION"]
     raise ValueError("Unexpected event or publishing operation.")
 
 
-def project_id(env, product, operation):
-    ids = [env.get("CF_PROJECT_" + key.upper(), "") for key in curseforge.FOLDERS]
-    project = env.get("CF_PROJECT_" + product.upper(), "")
-    if not re.fullmatch("[1-9][0-9]*", project) or ids.count(project) != 1:
-        raise ValueError(f"Set a unique numeric CF_PROJECT_{product.upper()} variable.")
-    if operation == "stage-beta" and project != env["CONFIRM_PROJECT"]:
-        raise ValueError("Confirm the selected project's numeric ID to stage a Beta.")
-    return project
+def project_id(env, product):
+    expected = curseforge.LISTINGS[product].project_id
+    configured = {key: env.get("CF_PROJECT_" + key.upper()) for key in curseforge.LISTINGS}
+    if configured[product] != expected or list(configured.values()).count(expected) != 1:
+        raise ValueError(f"Set CF_PROJECT_{product.upper()} to {expected} and use that ID only for {product}.")
+    return expected
 
 
 def plan_release(env):
@@ -110,13 +107,11 @@ def plan_release(env):
         report(f"{reason}. No contact with CurseForge.")
         return None
 
-    project = project_id(env, product, operation)
+    project = project_id(env, product)
     previous = last_upload(product)
     if previous and previous.get("project") != project:
         raise ValueError("The project ID differs from the previous upload. Check the listing.")
-    if operation == "alpha" and previous is None:
-        raise ValueError("Stage the first Beta before switching on automatic Alpha uploads.")
-    if operation != "preflight" and previous and previous["runtime"] == package["runtime"]:
+    if operation == "beta" and previous and previous["runtime"] == package["runtime"]:
         report("This project already received the same runtime files. No upload.")
         return None
     return dict(package, project=project, product=product, operation=operation, commit=commit)
@@ -124,6 +119,9 @@ def plan_release(env):
 
 def deliver(plan, token):
     product = plan["product"]
+    expected = curseforge.LISTINGS[product].project_id
+    if plan["operation"] not in ("beta", "preflight") or plan["project"] != expected:
+        raise ValueError("Invalid delivery plan.")
     if curseforge.zip_digest(product) != plan["zip"]:
         raise ValueError("The ZIP changed after verification.")
     version = curseforge.version_id(token, plan["patch"])
@@ -131,8 +129,6 @@ def deliver(plan, token):
     if plan["operation"] == "preflight":
         report("Preflight complete. Check project ownership in the author dashboard. No upload.")
         return
-    if plan["operation"] not in ("alpha", "stage-beta"):
-        raise ValueError("Invalid upload operation.")
 
     require_current(plan["commit"])
     # Reserve before POST. A lost response or a stopped runner leaves an unresolved record.

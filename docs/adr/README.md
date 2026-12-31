@@ -17,7 +17,8 @@ Read the relevant records before you change a boundary. Each record explains a c
 | Saved watch rules, alerts and personal trading results | [0012 · Watchlists and flips](0012-watchlists-and-flips.md) |
 | Automatic price checks and multi-price merchant purchases | [0013 · Live checks and vendor depth](0013-live-checks-and-vendor-depth.md) |
 | doteditmode, Edit Mode and persistent screen anchors | [0014 · Native alignment](0014-native-alignment.md) |
-| CurseForge projects, credentials, automatic uploads or recovery | [0015 · Publish the tested ZIP](0015-curseforge-publishing.md) |
+| CurseForge projects, credentials, upload checks or recovery | [0015 · Publish the tested ZIP](0015-curseforge-publishing.md) |
+| First upload, automatic updates and release channel | [0016 · Publish automatic Betas](0016-automatic-betas.md) |
 
 ## When a decision changes
 
