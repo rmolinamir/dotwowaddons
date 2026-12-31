@@ -1,10 +1,16 @@
 # dottrader for WoW Forever
 
-**You can use dottrader with the built-in auction house. TSM, Forever Leveling BiS and chat commands are optional.** Click **Full Scan** to find gear deals without entering an item name. Only a separate confirmation click can submit a trade. This is a test build. Start by opening a review and clicking **Back**.
+**dottrader works with the built-in auction house.** TSM, Forever Leveling BiS and chat commands are optional. Start with a scan and use **Back** to leave the purchase review without spending gold.
+
+## Install dottrader
+
+Download **tested-addons** from a successful [main build](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml) and unpack it. If you [built locally](#development), use `dist/goldmaker.zip`.
+
+Extract `goldmaker.zip` into your Forever client's `Interface/AddOns/` folder. Check for `Interface/AddOns/goldmaker/goldmaker.toc`. Enable **dottrader** on the character screen.
 
 **Upgrading from Goldmaker**
 
-Install `goldmaker.zip` over the existing `goldmaker` folder. The AddOns list and auction tab now say **dottrader**. Your history and watches still use `goldmakerDB`. Both `/goldmaker` and `/dottrader` work. Earlier screenshots show the old name.
+Keep the `goldmaker` folder name. Your history and watches use `goldmakerDB`. Both `/goldmaker` and `/dottrader` work. Earlier screenshots show the old name.
 
 ## Try it without any price history
 
@@ -12,8 +18,8 @@ Install `goldmaker.zip` over the existing `goldmaker` folder. The AddOns list an
 
 ![dottrader with no market history or optional add-ons in UIForever](uiforever-start.png)
 
-1. Download **tested-addons** from a successful [main build](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml). Unpack it, then extract `goldmaker.zip` into the Forever client's `Interface/AddOns/`. Check that you have `Interface/AddOns/goldmaker/goldmaker.toc`. Enable dottrader on the character screen.
-2. Click **dottrader** beside **Auctions**. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
+1. Open the auction house and click **dottrader** beside **Auctions**.
+2. Choose **Scan for gear**. If you already have a search open, click **Full Scan** at the top.
 3. Keep the auction house open. After the server sends the snapshot, the first matching deal appears while the scan continues. More listings can change its estimate.
 4. Read **Pay now**, **Resale estimate** and **Possible gain**. Check the source below the estimate. **Compare rolls** shows other suffixes on the same item. **Pass** hides this offer. **Restore passed** brings it back.
 5. Click **Check price** to verify the listing. Once the price is confirmed, click **Review buy**. Check the auction ID, item and price. Click **Back** to leave without buying. Only **Confirm Buy** spends gold.
@@ -109,7 +115,7 @@ Select **Appraise** on [the unpriced tunic in the guide](uiforever-gear-guide.pn
 
 #### Read the buyer evidence
 
-**BiS pick** means a guide chose that exact roll for a slot and build. **Alt** means the guide listed another option. The built-in [634 rolls](GEAR-SOURCES.md) come from level 20, 30, 40, 50, 60 and Tier 1 lists. The guide level can exceed the level required to equip the item.
+**BiS pick** means a guide chose that exact roll for a slot and build. **Alt** means the guide listed another option. See the [gear sources](GEAR-SOURCES.md) for the builds and levels behind these recommendations. The guide level can exceed the level required to equip the item.
 
 **Stat fit** means the attributes suit a build. The optional [Forever Leveling BiS add-on](https://github.com/thunder426/ForeverLevelingBiS-API) extends this to supported rolls at equip levels 1–60. It supplies stat weights. dottrader uses the actual linked stats and skips unsupported or incomplete results. A fit alone cannot earn **Buy**. Hover for other buyers when you see **+ more**.
 
@@ -419,7 +425,7 @@ You need three sales of the variant and five confirmed sales or expirations from
 4. **Skip** hides a row until the next refresh. **Refresh** reads the results currently in memory. It does not request new prices. Confirm the item and current price in your auction tool because background searches can change the displayed results.
 5. **My sales** shows gross sales from the last 30 days. If a completed sale is missing, select the exact variant in **Suffix**, click **Record sale**, enter the gross amount and save. Use **Undo manual sale** on the latest manual entry to correct a mistake. Older records without links display a variant key.
 
-This is a test build. The live server, controller navigation and placement with other auction add-ons still need in-game testing.
+Check live auction updates, controller navigation and placement alongside your other auction add-ons in the game.
 
 If upgrading from the AHSniper prototype, disable it before enabling dottrader. The old `/ahsniper` command remains an alias. This package starts a separate `goldmakerDB` and leaves old saved data untouched.
 
@@ -448,7 +454,7 @@ Select a row and hover over **TSM** or **Forever Leveling BiS** at the bottom of
 
 ## Start collecting history
 
-1. Copy the goldmaker folder into the Forever client's Interface/AddOns folder. Check for `goldmaker/goldmaker.toc`. Start the client and enable dottrader.
+1. [Install and enable dottrader](#install-dottrader).
 2. Enable whichever optional sources you use. You can skip this step.
 3. Open the auction house and search for individual pieces of gear. dottrader saves observations automatically. Run `/dottrader suffix` to review all loaded results from the active view. Another add-on can change that search. Always check the link and current cost.
 4. Open your own auctions to let the client refresh sold rows. Use `/dottrader value` followed by a shift-clicked item link to check the count before adding a missed sale.
@@ -526,9 +532,11 @@ dottrader adds hourly dip observations and a per-character trading ledger to the
 
 ## Development
 
-From the repository root, run `make test ADDON=goldmaker` and `make build ADDON=goldmaker`. The test loads the files in TOC order with simulated WoW APIs.
+After [workspace setup](../../CONTRIBUTING.md#set-up-the-workspace), run `make build ADDON=goldmaker` from the repository root. Use `make test ADDON=goldmaker` for Lua and `make functional ADDON=goldmaker` for browser tests.
 
-The 11 [WoW skills](https://github.com/JBurlison/WoWAddonAPIAgents/tree/df2df87cff210d08f1c58d1c81c71e4577051db7) are local to this project under `.claude/skills`. The API index includes the economy domain. Use Node to check a declaration before adding a call.
+To try the panel without a WoW login, run `pnpm --filter goldmaker dev` on a graphical desktop with internet access. Chromium opens [UIForever](https://uiforever.com/app?flavor=forever) with simulated auctions, sales and trades. Close Chromium to exit. Run the command again to load changes. Append `--smoke` to check for a sample listing and exit automatically.
+
+After [installing the API references](../../CONTRIBUTING.md#editor-and-api-references), check the client and auction declarations before adding a call.
 
 ```sh
 node .claude/skills/wow-client-targets/scripts/targets.mjs forever

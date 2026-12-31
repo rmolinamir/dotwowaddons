@@ -1,6 +1,41 @@
 # Contributing to dotwowaddons
 
-Start with the [setup instructions](README.md#develop) and [project conventions](AGENTS.md). The same review expectations apply to human and agent-assisted changes.
+Start with the [repository layout](README.md#repository-layout) and [project conventions](AGENTS.md). The same review expectations apply to human and agent-assisted changes.
+
+## Set up the workspace
+
+Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS. Review [mise.toml](mise.toml) before trusting it. From the repository root, run
+
+```sh
+mise trust
+mise install --locked make
+mise exec -- make setup
+mise exec -- make -j2 ci functional-check
+```
+
+The first install provides GNU Make. The setup target installs the project tools from [mise.lock](mise.lock). The checks build the add-on ZIPs and install the workspace dependencies from [pnpm-lock.yaml](pnpm-lock.yaml).
+
+The examples below assume mise is active in your shell. Otherwise prefix commands with `mise exec --`. Run `make` to list the available targets. Use `ADDON=<name>` to select a folder under [src/](src/).
+
+### Editor and API references
+
+- [Zed](.zed/settings.json) runs StyLua on save. Install [Lua](https://zed.dev/extensions/lua) for LuaLS and [World of Warcraft TOC](https://zed.dev/extensions/wow-toc) for manifests. See the [workspace tasks](.zed/tasks.json) and the optional [WoW language server extension](https://github.com/TradeSkillMaster/wowlua-ls-zed).
+- For VS Code, see the [workspace recommendations](.vscode/extensions.json). For other editors, run `mise exec -- wowlua_ls` over standard input and output. Each add-on sets its client target in `src/<name>/src/.wowluarc.json`.
+- Run `make lint` for WoW API diagnostics. To look up API declarations, use `pnpm skills:install` after setup. This copies the skills selected in [package.json](package.json) into the project's `.claude/skills/` directory.
+
+## Start an add-on
+
+Choose an unused folder name. For example, to create and check a package called `bagnotes`, run
+
+```sh
+make new ADDON=bagnotes
+pnpm --filter bagnotes test
+pnpm --filter bagnotes build
+```
+
+The scaffold creates the package, its first load test and a player guide. It also updates the workspace lockfile. Confirm the client's interface number with `/run print(select(4, GetBuildInfo()))` before setting the TOC target.
+
+Use the private namespace from `local name, addon = ...`. Add runtime files to the TOC in dependency order. Declare optional add-ons in the TOC and handle their absence. Each add-on must [work on its own](docs/adr/0001-independent-addons.md).
 
 ## Protect main
 
@@ -51,7 +86,9 @@ For UI cases, load the [shared widget stubs](packages/test-kit/src/widgets.lua) 
 
 ### Browser stories
 
-Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` with Node 26 for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
+Use Vitest for test cases and assertions. Use Playwright from strict TypeScript for browser interactions. Run `make functional-check` for a local type and style check. Use `pnpm run format` to apply formatting. The [shared TypeScript presets](https://github.com/tsconfig/bases) enable strict checks including unchecked index access. Narrow missing values explicitly. Avoid casts, non-null assertions and lint suppressions.
+
+Run `make functional` to test the panels in [UIForever](https://uiforever.com/app?flavor=forever). This requires internet access and installs Chromium. Find screenshots and JUnit results under `src/<name>/test-results/`. Use `UIFOREVER_HD=1 make functional` for guide images. To reproduce a CI job, copy the shard number and total from the [browser workflow](.github/workflows/functional.yml) into `make functional SHARD=<number>/<total>`.
 
 Group stories by player goal. Start each `it` with a fresh browser context and the smallest fixture it needs. The test must pass on its own and in any order. For example, [material shopping](src/goldmaker/tests/functional/materials.spec.ts) tests filtering separately from purchasing. A purchase starts with zero bought and checks the quantity after confirmation.
 
@@ -81,6 +118,8 @@ Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) for package checks and [
 
 ## Document the result
 
-Update the player guide when a command, setting or workflow changes. Record durable decisions, evidence and trade-offs in the relevant add-on's docs. Include migration or rollback instructions for changes to saved data.
+Keep the root README focused on repository structure. Link to configuration and workflows for versions, commands and CI settings. Put installation steps, feature examples and screenshots in `docs/<name>/README.md`. Update that guide when a command, setting or workflow changes. Include migration or rollback instructions for changes to saved data.
+
+Record durable decisions, evidence and trade-offs in the [architecture records](docs/adr/README.md) or the relevant add-on's docs.
 
 Use the [PR template](.github/pull_request_template.md) to explain the impact, verification and risks. Remove names, chat, tokens and account details from shared examples. Describe agent-assisted work accurately and review it before submitting.
