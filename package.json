@@ -20,7 +20,7 @@
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "playwright": "catalog:",
-    "skills": "1.12.2",
+    "skills": "1.13.1",
     "typescript": "7.1.2",
     "vitest": "catalog:",
     "wow-addon-api-agents": "github:JBurlison/WoWAddonAPIAgents#v3.0.5"
