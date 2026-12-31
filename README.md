@@ -2,6 +2,8 @@
 
 Independent World of Warcraft add-ons. Each folder under `src/` is a private pnpm workspace package with its own manifest, saved data, tests and release archive.
 
+You can use both add-ons for free and modify them for personal use. See the [All Rights Reserved license](LICENSE) for contributions, reuse and distribution.
+
 [**doteditmode**](docs/doteditmode/README.md) adds two alignment grids to Edit Mode on WoW Forever. Pin any corner, edge midpoint or center of a supported frame to a point on the screen. Keep the relationship when the display size changes.
 
 [**dottrader**](docs/goldmaker/README.md) helps players evaluate ways to earn gold on WoW Forever. It ranks vendor returns, suffix gear, price dips and disenchant estimates. Use [Materials](docs/goldmaker/README.md#choose-a-quantity-in-materials) to compare stack prices with your weekly sales. Review buyouts, bag listings and cancellation fees in the panel. Each trade requires a separate confirmation. The [24-hour estimate](docs/goldmaker/PRICING.md#one-24-hour-post) shows how an expired auction can change a buying decision.
