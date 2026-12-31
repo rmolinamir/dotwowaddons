@@ -35,6 +35,7 @@ Set the affected switch to `false` to stop future automatic submissions. Check a
 
 - **Missing version**. Check the interface in the shipped TOC and update the verified patch mapping in [curseforge.py](../../.github/scripts/curseforge.py). Interface `16001` maps to `1.60.1`. The upload needs the ID of the matching Forever row.
 - **Missing check or newer main**. Check the latest merged PR and both workflows. Run the newest main build after you resolve the issue.
+- **GitHub reports HTTP 409 before reservation**. Check that `build / unit` passed on the merged commit. If the build job was renamed, update `required_contexts` in [publish.py](../../.github/scripts/publish.py) to match. GitHub's default [deployment check](https://docs.github.com/en/rest/deployments/deployments#create-a-deployment) also waits for the two publishing jobs that need the reservation to finish.
 - **Unresolved deployment**. The summary lists the GitHub deployment number. Check CurseForge **Files**, including files under review, for the product and short commit ID. Do not retry while the outcome is unknown.
 
 Only after you verify the outcome, use GitHub CLI to record it. Replace `DEPLOYMENT_ID` with the affected GitHub deployment number. If CurseForge received the upload, replace `FILE_ID` with its file number and run this command.
