@@ -34,7 +34,7 @@ See the [original alignment experiment](docs/research/edit-mode.md) and [other a
 
 ## Publishing
 
-Each merge builds separate ZIPs in [Build and publish add-ons](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml). Download the `tested-addons` artifact for local installs. The [CurseForge setup guide](docs/research/curseforge.md) explains how to stage the first Beta and enable automatic Alpha updates for each changed add-on. Uploads start disabled.
+Each merge to `main` builds both ZIPs in [Build and publish add-ons](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml). Download the `tested-addons` artifact for local installs. The workflow submits each add-on's first build and each subsequent change to its installed files as a CurseForge Beta. CurseForge publishes the file after approval. See the [publishing guide](docs/research/curseforge.md) to check a submission or pause one add-on.
 
 ## Contribute
 

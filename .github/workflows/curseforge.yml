@@ -10,13 +10,10 @@ on:
         options: [doteditmode, dottrader]
         required: true
       operation:
-        description: Preview needs no credentials. Preflight checks the token. Stage Beta uploads a file held for manual release.
+        description: Preview verifies the ZIP. Preflight also checks the token and Forever version. Neither uploads a file.
         type: choice
-        options: [preview, preflight, stage-beta]
+        options: [preview, preflight]
         required: true
-      confirm_project:
-        description: For stage-beta only, enter the numeric project ID from the author dashboard
-        type: string
 
 permissions:
   contents: read
@@ -64,7 +61,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRODUCT: ${{ matrix.product }}
           OPERATION: ${{ inputs.operation }}
-          CONFIRM_PROJECT: ${{ inputs.confirm_project }}
           CF_PROJECT_DOTEDITMODE: ${{ vars.CF_PROJECT_DOTEDITMODE }}
           CF_PROJECT_DOTTRADER: ${{ vars.CF_PROJECT_DOTTRADER }}
           CF_AUTO_DOTEDITMODE: ${{ vars.CF_AUTO_DOTEDITMODE }}

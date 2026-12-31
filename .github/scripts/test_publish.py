@@ -5,10 +5,12 @@ from unittest.mock import patch
 import publish
 
 PACKAGE = dict(patch="1.60.1", zip="zip-digest", runtime="runtime-digest")
-PUSH = dict(PRODUCT="dottrader", GITHUB_SHA="merge", GITHUB_EVENT_NAME="push",
-            CF_PROJECT_DOTTRADER="1234", CF_AUTO_DOTTRADER="true", CF_PROJECT_DOTEDITMODE="4321")
-BETA = dict(PUSH, GITHUB_EVENT_NAME="workflow_dispatch", OPERATION="stage-beta", CONFIRM_PROJECT="1234")
-PLAN = dict(PACKAGE, product="dottrader", project="1234", operation="alpha", commit="merge")
+PUSH = dict(
+    PRODUCT="dottrader", GITHUB_SHA="merge", GITHUB_EVENT_NAME="push",
+    CF_PROJECT_DOTTRADER="1921693", CF_AUTO_DOTTRADER="true", CF_PROJECT_DOTEDITMODE="1921699",
+)
+DISPATCH = dict(PUSH, GITHUB_EVENT_NAME="workflow_dispatch")
+PLAN = dict(PACKAGE, product="dottrader", project="1921693", operation="beta", commit="merge")
 
 
 class TestedMerge(unittest.TestCase):
@@ -72,33 +74,44 @@ class ProductPlan(unittest.TestCase):
         self.assertIsNone(publish.plan_release(dict(PUSH, CF_AUTO_DOTTRADER="false")))
 
     def test_manual_preview_cannot_upload_even_with_automatic_delivery_on(self):
-        self.assertIsNone(publish.plan_release(dict(BETA, OPERATION="preview")))
+        self.assertIsNone(publish.plan_release(dict(DISPATCH, OPERATION="preview")))
         self.last.assert_not_called()
 
-    def test_dispatch_cannot_request_an_automatic_alpha(self):
-        with self.assertRaisesRegex(ValueError, "Unexpected event"):
-            publish.plan_release(dict(BETA, OPERATION="alpha"))
+    def test_dispatch_cannot_request_an_upload(self):
+        for operation in ("beta", "alpha", "stage-beta", "release"):
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, "Unexpected event"):
+                publish.plan_release(dict(DISPATCH, OPERATION=operation))
 
-    def test_staging_requires_explicit_confirmation_of_the_target(self):
-        self.assertEqual(publish.plan_release(BETA), dict(PLAN, operation="stage-beta"))
-        with self.assertRaisesRegex(ValueError, "Confirm"):
-            publish.plan_release(dict(BETA, CONFIRM_PROJECT="4321"))
+    def test_first_enabled_merge_publishes_both_betas_to_their_own_projects(self):
+        self.assertEqual(publish.plan_release(PUSH), PLAN)
+        editor = dict(PUSH, PRODUCT="doteditmode", CF_AUTO_DOTEDITMODE="true")
+        self.assertEqual(publish.plan_release(editor), dict(PLAN, product="doteditmode", project="1921699"))
+
+    def test_an_enabled_listing_cannot_turn_on_its_sibling(self):
+        self.assertIsNone(publish.plan_release(dict(PUSH, PRODUCT="doteditmode")))
+
+    def test_preflight_works_before_the_first_beta(self):
+        self.assertEqual(publish.plan_release(dict(DISPATCH, OPERATION="preflight")), dict(PLAN, operation="preflight"))
 
     def test_refuses_missing_invalid_or_duplicate_project_ids(self):
-        for value in ("", "0", "x", "4321"):
-            with self.subTest(project=value), self.assertRaisesRegex(ValueError, "unique numeric"):
+        for value in ("", "0", "x", "1234", "1921699"):
+            with self.subTest(project=value), self.assertRaisesRegex(ValueError, "CF_PROJECT_DOTTRADER"):
                 publish.plan_release(dict(PUSH, CF_PROJECT_DOTTRADER=value))
 
-    def test_prevents_automatic_uploads_without_a_first_delivery(self):
-        with self.assertRaisesRegex(ValueError, "first Beta"):
-            publish.plan_release(PUSH)
+    def test_refuses_swapped_ids_even_before_the_first_upload(self):
+        with self.assertRaisesRegex(ValueError, "CF_PROJECT_DOTTRADER"):
+            publish.plan_release(dict(PUSH, CF_PROJECT_DOTTRADER="1921699", CF_PROJECT_DOTEDITMODE="1921693"))
 
-    def test_refuses_a_swapped_project_after_staging(self):
+    def test_refuses_a_correct_destination_also_configured_for_another_product(self):
+        with self.assertRaisesRegex(ValueError, "CF_PROJECT_DOTTRADER"):
+            publish.plan_release(dict(PUSH, CF_PROJECT_DOTEDITMODE="1921693"))
+
+    def test_refuses_a_project_that_differs_from_the_last_receipt(self):
         self.last.return_value = dict(PLAN, project="4321")
         with self.assertRaisesRegex(ValueError, "differs"):
             publish.plan_release(PUSH)
 
-    def test_only_changed_files_trigger_an_alpha(self):
+    def test_only_changed_files_trigger_another_beta(self):
         self.last.return_value = dict(PLAN, zip="older-zip", commit="older")
         self.assertIsNone(publish.plan_release(PUSH))
         self.last.return_value = dict(PLAN, runtime="before")
@@ -118,6 +131,14 @@ class Delivery(unittest.TestCase):
     def test_preflight_looks_up_the_version_without_creating_a_deployment_or_uploading(self):
         publish.deliver(dict(PLAN, operation="preflight"), "test")
         self.version.assert_called_once_with("test", "1.60.1")
+        self.api.assert_not_called()
+        self.upload.assert_not_called()
+
+    def test_rejects_an_invalid_plan_before_contacting_either_service(self):
+        for change in (dict(operation="preview"), dict(operation="alpha"), dict(project="1921699")):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Invalid delivery plan"):
+                publish.deliver(dict(PLAN, **change), "test")
+        self.version.assert_not_called()
         self.api.assert_not_called()
         self.upload.assert_not_called()
 
@@ -156,7 +177,7 @@ class Delivery(unittest.TestCase):
         self.api.side_effect = [[{"id": 6}, {"id": 5, "payload": PLAN}], [{"state": "inactive"}], [{"state": "success"}]]
         self.assertEqual(publish.last_upload("dottrader"), PLAN)
 
-    def test_an_unrelated_deployment_cannot_authorize_the_first_alpha(self):
+    def test_an_unrelated_deployment_is_not_a_release_receipt(self):
         self.api.side_effect = [[{"id": 6, "payload": {}}], [{"state": "success"}]]
         with self.assertRaisesRegex(ValueError, "receipt"):
             publish.last_upload("dottrader")

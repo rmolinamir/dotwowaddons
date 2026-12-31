@@ -60,22 +60,23 @@ class AuthorAPI(unittest.TestCase):
                 curseforge.version_id("test", "1.60.1")
 
     @patch("curseforge.subprocess.run")
-    def test_only_a_held_beta_or_an_automatic_alpha_can_leave_the_runner(self, run):
+    def test_automatic_betas_submit_the_correct_zip_for_each_project(self, run):
         run.return_value.returncode = 0
         run.return_value.stdout = '{"id": 987}\n200'
-        for operation, channel in (("stage-beta", "beta"), ("alpha", "alpha")):
-            with self.subTest(operation=operation):
-                plan = dict(product="dottrader", operation=operation, project="1234", patch="1.60.1", commit="a" * 40)
+        targets = (("dottrader", "goldmaker", "1921693"), ("doteditmode", "doteditmode", "1921699"))
+        for product, folder, project in targets:
+            with self.subTest(product=product):
+                plan = dict(product=product, operation="beta", project=project, patch="1.60.1", commit="a" * 40)
                 self.assertEqual(curseforge.upload("fake-secret", plan, 123), 987)
                 args = run.call_args.args[0]
                 self.assertNotIn("fake-secret", " ".join(args))
                 self.assertEqual(run.call_args.kwargs["input"], "X-Api-Token: fake-secret\n")
-                self.assertEqual(args[-1], "https://wow.curseforge.com/api/projects/1234/upload-file")
-                self.assertIn("file=@dist/goldmaker.zip;", args[args.index("--form") + 1])
+                self.assertEqual(args[-1], f"https://wow.curseforge.com/api/projects/{project}/upload-file")
+                self.assertIn(f"file=@dist/{folder}.zip;filename={product}-beta-", args[args.index("--form") + 1])
                 metadata = json.loads(args[args.index("--form-string") + 1].removeprefix("metadata="))
-                self.assertEqual(metadata["releaseType"], channel)
+                self.assertEqual(metadata["releaseType"], "beta")
                 self.assertEqual(metadata["gameVersions"], [123])
-                self.assertEqual(metadata["isMarkedForManualRelease"], channel == "beta")
+                self.assertIs(metadata["isMarkedForManualRelease"], False)
 
     @patch("curseforge.subprocess.run")
     def test_a_redirect_is_never_followed_with_the_author_token(self, run):

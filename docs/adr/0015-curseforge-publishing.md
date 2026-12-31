@@ -2,6 +2,8 @@
 
 Accepted · 2026-12-30 · Extends [0001](0001-independent-addons.md) and [0006](0006-builds-and-merges.md)
 
+[ADR 0016](0016-automatic-betas.md) supersedes the first upload and channel policy below. The package checks and recovery rules still apply.
+
 ## Why
 
 One merge can change two products, one product or only their tests. The trading project also has a different install name. Repackaging the checkout at release time could ship tests or create a second trading folder. Repeating an upload after a lost response could publish the same build twice.

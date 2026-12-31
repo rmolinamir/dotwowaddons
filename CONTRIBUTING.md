@@ -77,7 +77,7 @@ Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm
 
 ## Change the publishing workflow
 
-Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) and the [operator guide](docs/research/curseforge.md). Run `make test-tools` without credentials. Keep uploads out of PR checks. Use **preview** on main to verify the actual artifact. A new workspace has no CurseForge destination until a maintainer adds its listing, folder mapping, workflow variables and tests.
+Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) for package checks and [ADR 0016](docs/adr/0016-automatic-betas.md) for automatic Betas. Run `make test-tools` without credentials. Keep uploads out of PR checks. Use **preview** on main to verify the actual artifact. Follow the [operator guide](docs/research/curseforge.md) to check a submission. A new workspace has no CurseForge destination until a maintainer adds its listing, folder mapping, workflow variables and tests.
 
 ## Document the result
 
