@@ -8,7 +8,11 @@ Run `make guard-main` once per clone. This installs a local pre-push hook that r
 
 Push a topic branch and open a pull request into `main`. Review the diff and resolve comments. Check the current PR with `python3 .github/scripts/merge.py NUMBER --dry-run`. Omit `--dry-run` to squash and merge an authorized PR. The helper requires GitHub CLI, an up-to-date branch, successful pull request runs of `check.yml` and `functional.yml` and green reported checks. It pins the head commit so a later push invalidates the merge. Only GitHub branch protection can enforce these rules across clients and prevent races with other merges.
 
-The private repository's current plan does not support server-side protection. If that changes, an administrator can review [the policy](.github/main-protection.json) and apply it with `gh api -X PUT repos/rmolinamir/dotwowaddons/branches/main/protection --input .github/main-protection.json`. This replaces existing protection. It requires a PR, the GitHub Actions unit and functional checks, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer.
+The [branch protection policy](.github/main-protection.json) requires a PR, the GitHub Actions unit and functional checks, an up-to-date branch and resolved conversations. It permits the owner to merge without a second reviewer. Compare the live settings with the policy before replacing any existing rules.
+
+## License
+
+The [license](LICENSE) permits personal modifications and changes submitted to this project. Keep third-party terms intact and check that you have permission to contribute any code, data or artwork you include.
 
 ## Pick one player problem
 

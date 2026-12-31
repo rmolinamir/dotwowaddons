@@ -15,7 +15,7 @@ Open [Build and publish add-ons](https://github.com/rmolinamir/dotwowaddons/acti
 
 ## Set up one listing
 
-1. [Create a World of Warcraft project](https://support.curseforge.com/support/solutions/articles/9000197241) with the correct name, description, icon, license and distribution rights. Copy its numeric ID. Leave repository packaging webhooks off to prevent duplicate uploads.
+1. [Create a World of Warcraft project](https://support.curseforge.com/support/solutions/articles/9000197241) with the correct name, description and icon. Select **All Rights Reserved** to match the [repository license](../../LICENSE). Copy its numeric ID. Leave repository packaging webhooks off to prevent duplicate uploads.
 2. Set the corresponding project ID in [Actions variables](https://github.com/rmolinamir/dotwowaddons/settings/variables/actions). Leave the automatic switch unset. The two IDs must differ.
 3. Generate a [CurseForge author token](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api) for an account that can upload to the project. Store it in [Actions secrets](https://github.com/rmolinamir/dotwowaddons/settings/secrets/actions) as `CF_API_TOKEN`. Both products use this secret. Keep it out of chat, variables and command arguments.
 4. Select **preflight** on main. This checks the token and resolves the exact Forever patch. Check the displayed project ID against the author dashboard. A version lookup cannot verify permission to upload to that project.
@@ -24,7 +24,7 @@ Open [Build and publish add-ons](https://github.com/rmolinamir/dotwowaddons/acti
 
 If you already uploaded this exact ZIP yourself, wait for a changed build before staging it through Actions. This workflow cannot infer which manually uploaded file matches the repository.
 
-The current private repository uses a repository secret. Restrict who can change workflows. The publishing steps run on main and the build does not inherit the author secret. Anyone who can change a trusted workflow could change its use of a repository secret. See [GitHub's guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
+The author token is a repository secret. Restrict who can change workflows. The publishing steps run on main and the build does not inherit the author secret. Review workflow changes before merging. Keep credentials out of public logs, artifacts and issue reports. See [GitHub's guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 
 ## Stop or recover an upload
 
