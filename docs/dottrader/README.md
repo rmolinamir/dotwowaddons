@@ -4,26 +4,11 @@
 
 ## Install dottrader
 
-**Upgrading an existing installation?** [Keep your trading history](#keep-your-trading-history) before you start WoW with the new folder.
-
 Download **tested-addons** from a successful [main build](https://github.com/rmolinamir/dotwowaddons/actions/workflows/curseforge.yml) and unpack it. If you [built locally](#development), use `dist/dottrader.zip`.
 
 Extract `dottrader.zip` into your Forever client's `Interface/AddOns/` folder. Check for `Interface/AddOns/dottrader/dottrader.toc`. Enable **dottrader** on the character screen.
 
-### Keep your trading history
-
-If your previous folder was `Interface/AddOns/goldmaker/`, exit WoW before updating. Back up `WTF/Account/<account>/SavedVariables/` for each account that you use.
-
-**Already have a `dottrader.lua` save?** Keep it. dottrader leaves the two histories separate. Move the old add-on folder outside `AddOns` before playing. Never overwrite the newer save with the older file.
-
-If you have only `goldmaker.lua`, choose the steps that match your installation.
-
-| Installed folders | How to transfer your history |
-| --- | --- |
-| Only `dottrader/` | With WoW closed, copy `goldmaker.lua` to `dottrader.lua` in the same saved data folder. Keep the original. Start WoW and enable dottrader. |
-| Both `goldmaker/` and `dottrader/` | Enable both copies once. The old copy handles trading for that session. When dottrader reports that it will transfer your history, exit WoW normally. Check for `dottrader.lua`. Move `Interface/AddOns/goldmaker/` outside `AddOns` and restart WoW. |
-
-Use the same character and realm to check **Watches** and **My Flips** before trading. Use `/dottrader` for chat commands. Existing `/goldmaker` macros still work.
+**Updating dottrader?** Close WoW and back up your [saved data](#saved-data). Replace the `dottrader/` folder and enable only one copy. dottrader reads only `dottraderDB`. It starts with empty history if that data is absent.
 
 ## Try it without any price history
 
@@ -440,8 +425,6 @@ You need three sales of the variant and five confirmed sales or expirations from
 
 Check live auction updates, controller navigation and placement alongside your other auction add-ons in the game.
 
-If upgrading from the AHSniper prototype, disable it before enabling dottrader. The old `/ahsniper` command remains an alias. This package starts a separate `dottraderDB` and leaves old saved data untouched.
-
 ## Choose your data sources
 
 Start with dottrader alone. Add a price source if you already have history or want more context. Full Scan, Suffix, Vendor, the built-in guide and Check work without any other add-on.
@@ -474,7 +457,7 @@ Select a row and hover over **TSM** or **Forever Leveling BiS** at the bottom of
 
 ## Optional chat commands
 
-Use these when following outside instructions. The examples below show chat output from simulated auctions. Line breaks make the results easier to read.
+Use `/dottrader` for all chat commands and macros. The examples below show chat output from simulated auctions. Line breaks make the results easier to read.
 
 ### Check a vendor sale
 

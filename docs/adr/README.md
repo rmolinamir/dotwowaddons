@@ -19,7 +19,8 @@ Read the relevant records before you change a boundary. Each record explains a c
 | doteditmode, Edit Mode and persistent screen anchors | [0014 · Native alignment](0014-native-alignment.md) |
 | CurseForge projects, credentials, upload checks or recovery | [0015 · Publish the tested ZIP](0015-curseforge-publishing.md) |
 | First upload, automatic updates and release channel | [0016 · Publish automatic Betas](0016-automatic-betas.md) |
-| dottrader install name, saved history or overlapping installations | [0017 · Use one dottrader install name](0017-dottrader-installation.md) |
+| dottrader folder, TOC and ZIP names | [0017 · Use one dottrader install name](0017-dottrader-installation.md) |
+| dottrader startup, commands and saved data | [0018 · Start dottrader independently](0018-dottrader-startup.md) |
 
 ## When a decision changes
 

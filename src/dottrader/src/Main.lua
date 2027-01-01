@@ -1,11 +1,6 @@
-local addonName, addon = ...
+local _, addon = ...
 local events = CreateFrame("Frame")
-events:RegisterEvent("ADDON_LOADED")
-if addon.deferToLegacyInstall(events) then
-    return
-end
 
-addon.registerCommands()
 addon.watch = addon.newWatch(GetServerTime, function()
     if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
@@ -79,6 +74,7 @@ local tradeEvents = {
 for _, event in ipairs(tradeEvents) do
     events:RegisterEvent(event)
 end
+events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("COMMODITY_SEARCH_RESULTS_ADDED")
 events:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
@@ -116,9 +112,7 @@ end
 
 local function handleEvent(_, event, key, extra)
     if event == "ADDON_LOADED" then
-        if key == addonName then
-            addon.importLegacyMarkets()
-        elseif key == "Blizzard_AuctionHouseUI" then
+        if key == "Blizzard_AuctionHouseUI" then
             addon.watchAuctionFrame(openAuctionHouse)
         end
         return
