@@ -207,7 +207,8 @@ local function command(msg)
     )
 end
 
-local function handleCommand(msg)
+SLASH_DOTTRADER1 = "/dottrader"
+function SlashCmdList.DOTTRADER(msg)
     msg = (msg or ""):match("^%s*(.-)%s*$") or ""
     local link = msg:match("^markets (.+)$")
     if link then
@@ -413,11 +414,4 @@ local function handleCommand(msg)
     if missing > 0 then
         print(("dottrader: %d incomplete listings. Try /dottrader again shortly."):format(missing))
     end
-end
-
-function addon.registerCommands()
-    SLASH_DOTTRADER1 = "/dottrader"
-    SLASH_DOTTRADER2 = "/goldmaker"
-    SLASH_DOTTRADER3 = "/ahsniper"
-    SlashCmdList.DOTTRADER = handleCommand
 end

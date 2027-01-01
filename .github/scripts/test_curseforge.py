@@ -39,10 +39,10 @@ class TestedPackage(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.package({**self.files, name: b"-- unexpected"})
 
-    def test_a_renamed_zip_still_needs_the_dottrader_install_folder(self):
+    def test_rejects_a_mismatched_install_folder(self):
         with ZipFile(self.zip, "w") as archive:
             for name, data in self.files.items():
-                archive.writestr("goldmaker/" + name, data)
+                archive.writestr("dottrader-main/" + name, data)
         with self.assertRaisesRegex(ValueError, "tested ZIP"):
             curseforge.verified_package("dottrader")
 

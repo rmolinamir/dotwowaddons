@@ -2,7 +2,7 @@
 ## Title: dottrader
 ## Notes: Compare ways to earn gold using vendor values, market observations and your sales.
 ## SavedVariables: dottraderDB
-## OptionalDeps: TradeSkillMaster, AuctionDB, ForeverLevelingBiS, goldmaker
+## OptionalDeps: TradeSkillMaster, AuctionDB, ForeverLevelingBiS
 
 Types.lua
 Market/Variant.lua
@@ -16,7 +16,6 @@ Market/Watchlists.lua
 Market/WatchIndex.lua
 Market/Ledger.lua
 Market/History.lua
-Integrations/Installation.lua
 Integrations/Market.lua
 Integrations/AuctionDB.lua
 Integrations/Armor.lua

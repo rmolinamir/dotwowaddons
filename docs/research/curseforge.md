@@ -7,7 +7,7 @@ Each merge to main builds two install ZIPs. For each enabled listing the workflo
 | doteditmode | `doteditmode.zip` | `CF_PROJECT_DOTEDITMODE` | `1921699` | `CF_AUTO_DOTEDITMODE` |
 | dottrader | `dottrader.zip` | `CF_PROJECT_DOTTRADER` | `1921693` | `CF_AUTO_DOTTRADER` |
 
-The project name, install folder and TOC basename match. The dottrader project keeps the same CurseForge ID across the [install folder change](../adr/0017-dottrader-installation.md). Link players to the [history transfer instructions](../dottrader/README.md#keep-your-trading-history) when they upgrade.
+The project name, install folder and TOC basename match. Each Beta links to the installation guide for the exact commit that produced the ZIP.
 
 ## Check a submission
 
