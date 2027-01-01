@@ -5,9 +5,9 @@ Each merge to main builds two install ZIPs. For each enabled listing the workflo
 | Listing | Tested ZIP | Project ID variable | ID | Automatic Beta switch |
 | --- | --- | --- | --- | --- |
 | doteditmode | `doteditmode.zip` | `CF_PROJECT_DOTEDITMODE` | `1921699` | `CF_AUTO_DOTEDITMODE` |
-| dottrader | `goldmaker.zip` | `CF_PROJECT_DOTTRADER` | `1921693` | `CF_AUTO_DOTTRADER` |
+| dottrader | `dottrader.zip` | `CF_PROJECT_DOTTRADER` | `1921693` | `CF_AUTO_DOTTRADER` |
 
-Keep the `goldmaker` install folder so existing installations and sales history carry over. The listing and download name can say dottrader.
+The project name, install folder and TOC basename match. The dottrader project keeps the same CurseForge ID across the [install folder change](../adr/0017-dottrader-installation.md). Link players to the [history transfer instructions](../dottrader/README.md#keep-your-trading-history) when they upgrade.
 
 ## Check a submission
 

@@ -27,8 +27,8 @@ flowchart LR
   Verify --> Report["JUnit and screenshots"]
 ```
 
-The [driver](../../src/goldmaker/tests/functional/goldmaker.ts) owns canvas positions and keyboard input.
-The [stories](../../src/goldmaker/tests/functional/) own assertions. Use native Vitest imports so lint rules recognize the tests.
+The [driver](../../src/dottrader/tests/functional/dottrader.ts) owns canvas positions and keyboard input.
+The [stories](../../src/dottrader/tests/functional/) own assertions. Use native Vitest imports so lint rules recognize the tests.
 Pause the simulated review clock during automated interactions. The Lua tests advance time explicitly.
 The interactive preview and game client retain their normal clocks.
 

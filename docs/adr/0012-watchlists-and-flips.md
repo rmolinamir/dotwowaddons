@@ -9,7 +9,7 @@ The ledger totals cannot tell the player which item earned gold. A large asking 
 
 ## Decision and implementation plan
 
-Keep two separate features in Goldmaker. A watch rule asks whether to inspect a listing. A flip record asks what happened to money already spent.
+Keep two separate features in dottrader. A watch rule asks whether to inspect a listing. A flip record asks what happened to money already spent.
 Both belong to the character and market that own the existing ledger. Neither changes the market price model.
 
 ~~~mermaid

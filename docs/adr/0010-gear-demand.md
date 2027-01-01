@@ -11,7 +11,7 @@ Ranking solely by regional sale rate gives every roll of the same base item the 
 
 ## Decision
 
-Keep a small, sourced [catalog](../goldmaker/GEAR-DEMAND.md#coverage-and-sources) in an optional adapter.
+Keep a small, sourced [catalog](../dottrader/GEAR-DEMAND.md#coverage-and-sources) in an optional adapter.
 Look up the exact numeric variant once when the application inspects an offer.
 The catalog has no access to prices or the wallet. An unknown key leaves the offer unchanged.
 
@@ -39,10 +39,10 @@ An expired request cannot update a quote. A changed estimate requires another re
 ## Costs and verification
 
 Coverage is selective. A patch or a new build can change which items players want.
-The source ledger and [catalog tests](../../src/goldmaker/src/Integrations/GearGuide.test.lua) make changes reviewable.
-Use [valuation tests](../../src/goldmaker/src/Valuation/GearDemand.test.lua) for cash, personal outcomes and thin markets.
-Check [competing stock](../../src/goldmaker/src/Application/Scanner.gear.wow.test.lua) during and after a scan.
-Run the [browser stories](../../src/goldmaker/tests/functional/guide.spec.ts) and verify the actual link and tooltip in Forever.
+The source ledger and [catalog tests](../../src/dottrader/src/Integrations/GearGuide.test.lua) make changes reviewable.
+Use [valuation tests](../../src/dottrader/src/Valuation/GearDemand.test.lua) for cash, personal outcomes and thin markets.
+Check [competing stock](../../src/dottrader/src/Application/Scanner.gear.wow.test.lua) during and after a scan.
+Run the [browser stories](../../src/dottrader/tests/functional/guide.spec.ts) and verify the actual link and tooltip in Forever.
 
 There is no new saved state, network dependency or trade path. Remove a disputed entry from the catalog to withdraw its advice.
 Reverting the feature leaves sale history, deposits and purchase plans readable.

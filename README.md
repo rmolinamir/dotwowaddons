@@ -2,7 +2,7 @@
 
 This pnpm workspace contains World of Warcraft add-ons that share development tools. Each add-on ships independently and owns its game code, saved data and tests.
 
-For installation and in-game use, see the [doteditmode guide](docs/doteditmode/README.md) or the [dottrader guide](docs/goldmaker/README.md).
+For installation and in-game use, see the [doteditmode guide](docs/doteditmode/README.md) or the [dottrader guide](docs/dottrader/README.md).
 
 ## Repository layout
 

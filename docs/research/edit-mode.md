@@ -2,7 +2,7 @@
 
 Research and simulator prototype · 2026-12-30 · [Implemented as doteditmode](../doteditmode/README.md)
 
-**The native layout can store the example.** In UIForever, the Player Frame kept its top-left corner 12 UI units right and 10 units below the center after a UI reload. The prototype added controls immediately below Blizzard’s settings. The preview lives outside the Goldmaker package.
+**The native layout can store the example.** In UIForever, the Player Frame kept its top-left corner 12 UI units right and 10 units below the center after a UI reload. The prototype added controls immediately below Blizzard’s settings. The preview lives outside the dottrader package.
 
 ![A test Alignment panel attached to the native Player Frame settings in UIForever](edit-mode-preview.png)
 

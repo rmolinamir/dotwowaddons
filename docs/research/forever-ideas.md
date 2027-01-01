@@ -2,7 +2,7 @@
 
 Research · 2026-12-30
 
-**Try [persistent alignment](edit-mode.md) first.** We have a repeatable simulator result, a specific player request and a small first test in the game. These other ideas are independent products. None belongs in the Goldmaker runtime.
+**Try [persistent alignment](edit-mode.md) first.** We have a repeatable simulator result, a specific player request and a small first test in the game. These other ideas are independent products. None belongs in the dottrader runtime.
 
 The order below reflects the usefulness of one small feature, existing alternatives and how easily we can test its value. It does not predict download counts. Community posts describe individual experiences. Product pages describe what their authors claim.
 

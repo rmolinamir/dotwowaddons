@@ -6,7 +6,7 @@ Accepted. Extends [market evidence](0003-market-evidence.md) and [live deals](00
 
 A sale rate can help a player choose between two profitable items. TSM supplies a regional rate for a base item.
 A wand of the Eagle and a wand of Shadow Wrath share it. Multiplying profit by that rate would give both rolls the same chance of selling and ignore the cost of an expiry.
-The [player workflow](../goldmaker/TRADER-WORKFLOWS.md#3-show-demand-without-changing-the-resale-price) needs a way to compare demand before risking the deposit.
+The [player workflow](../dottrader/TRADER-WORKFLOWS.md#3-show-demand-without-changing-the-resale-price) needs a way to compare demand before risking the deposit.
 
 ## Decision
 
@@ -40,7 +40,7 @@ Sorting never changes the price, the sale count filter or the required confirmat
 
 ## Verification and rollback
 
-Check [matching](../../src/goldmaker/src/Market/Settlement.test.lua), [event order](../../src/goldmaker/src/Application/Trading.reconcile.wow.test.lua)
-and [ranking](../../src/goldmaker/src/Valuation/Suffix.test.lua). In Forever compare the ledger with mail after an immediate sale and an expiration.
+Check [matching](../../src/dottrader/src/Market/Settlement.test.lua), [event order](../../src/dottrader/src/Application/Trading.reconcile.wow.test.lua)
+and [ranking](../../src/dottrader/src/Valuation/Suffix.test.lua). In Forever compare the ledger with mail after an immediate sale and an expiration.
 The sort reads existing outcome records. Switch back to gain order without converting saved data.
 Older data can include missed outcomes. Do not try to reconstruct them from missing listings.

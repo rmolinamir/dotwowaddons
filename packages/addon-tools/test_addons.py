@@ -25,6 +25,17 @@ with tempfile.TemporaryDirectory() as tmp:
     run("new", "bagnotes")
     run("new", "bagnotes", success=False)
     run("new", "../escape", success=False)
+
+    # A pull that renames a workspace leaves ignored build products at its former path.
+    previous = root / "src/oldname"
+    (previous / "node_modules").mkdir(parents=True)
+    (previous / "test-results").mkdir()
+    assert "oldname" not in run("check")
+    run("check", "oldname", success=False)
+    (previous / "src").mkdir()
+    assert "oldname" in run("check", success=False)
+    (previous / "src").rmdir()
+
     assert "PASS: bagnotes/Main > loads in manifest order" in run("test")
     package = root / "src/bagnotes"
     manifest = json.loads((package / "package.json").read_text())

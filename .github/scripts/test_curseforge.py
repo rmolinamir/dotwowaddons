@@ -14,8 +14,8 @@ class TestedPackage(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.zip = self.root / "goldmaker.zip"
-        self.files = {"goldmaker.toc": b"## Interface: 16001\n## Title: dottrader\nMain.lua\n", "Main.lua": b"-- ok"}
+        self.zip = self.root / "dottrader.zip"
+        self.files = {"dottrader.toc": b"## Interface: 16001\n## Title: dottrader\nMain.lua\n", "Main.lua": b"-- ok"}
         self.enterContext(patch.object(curseforge, "archive", return_value=self.zip))
         self.enterContext(patch.object(curseforge, "runtime_files", return_value=(self.root, self.files, [])))
         for name, data in self.files.items():
@@ -25,7 +25,7 @@ class TestedPackage(unittest.TestCase):
         with ZipFile(self.zip, "w") as archive:
             archive.comment = comment
             for name, data in files.items():
-                archive.writestr("goldmaker/" + name, data)
+                archive.writestr("dottrader/" + name, data)
         return curseforge.verified_package("dottrader")
 
     def test_repacking_the_same_files_does_not_change_the_runtime_digest(self):
@@ -39,9 +39,16 @@ class TestedPackage(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.package({**self.files, name: b"-- unexpected"})
 
+    def test_a_renamed_zip_still_needs_the_dottrader_install_folder(self):
+        with ZipFile(self.zip, "w") as archive:
+            for name, data in self.files.items():
+                archive.writestr("goldmaker/" + name, data)
+        with self.assertRaisesRegex(ValueError, "tested ZIP"):
+            curseforge.verified_package("dottrader")
+
     def test_does_not_guess_a_patch_for_an_unrecognized_interface(self):
-        self.files["goldmaker.toc"] = self.files["goldmaker.toc"].replace(b"16001", b"120001")
-        (self.root / "goldmaker.toc").write_bytes(self.files["goldmaker.toc"])
+        self.files["dottrader.toc"] = self.files["dottrader.toc"].replace(b"16001", b"120001")
+        (self.root / "dottrader.toc").write_bytes(self.files["dottrader.toc"])
         with self.assertRaisesRegex(ValueError, "Forever"):
             self.package(self.files)
 
@@ -63,8 +70,8 @@ class AuthorAPI(unittest.TestCase):
     def test_automatic_betas_submit_the_correct_zip_for_each_project(self, run):
         run.return_value.returncode = 0
         run.return_value.stdout = '{"id": 987}\n200'
-        targets = (("dottrader", "goldmaker", "1921693"), ("doteditmode", "doteditmode", "1921699"))
-        for product, folder, project in targets:
+        targets = (("dottrader", "1921693"), ("doteditmode", "1921699"))
+        for product, project in targets:
             with self.subTest(product=product):
                 plan = dict(product=product, operation="beta", project=project, patch="1.60.1", commit="a" * 40)
                 self.assertEqual(curseforge.upload("fake-secret", plan, 123), 987)
@@ -72,8 +79,9 @@ class AuthorAPI(unittest.TestCase):
                 self.assertNotIn("fake-secret", " ".join(args))
                 self.assertEqual(run.call_args.kwargs["input"], "X-Api-Token: fake-secret\n")
                 self.assertEqual(args[-1], f"https://wow.curseforge.com/api/projects/{project}/upload-file")
-                self.assertIn(f"file=@dist/{folder}.zip;filename={product}-beta-", args[args.index("--form") + 1])
+                self.assertIn(f"file=@dist/{product}.zip;filename={product}-beta-", args[args.index("--form") + 1])
                 metadata = json.loads(args[args.index("--form-string") + 1].removeprefix("metadata="))
+                self.assertIn(f"/blob/{plan['commit']}/docs/{product}/README.md", metadata["changelog"])
                 self.assertEqual(metadata["releaseType"], "beta")
                 self.assertEqual(metadata["gameVersions"], [123])
                 self.assertIs(metadata["isMarkedForManualRelease"], False)

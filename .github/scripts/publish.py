@@ -89,8 +89,8 @@ def operation_for(env, product):
 
 
 def project_id(env, product):
-    expected = curseforge.LISTINGS[product].project_id
-    configured = {key: env.get("CF_PROJECT_" + key.upper()) for key in curseforge.LISTINGS}
+    expected = curseforge.PROJECT_IDS[product]
+    configured = {key: env.get("CF_PROJECT_" + key.upper()) for key in curseforge.PROJECT_IDS}
     if configured[product] != expected or list(configured.values()).count(expected) != 1:
         raise ValueError(f"Set CF_PROJECT_{product.upper()} to {expected} and use that ID only for {product}.")
     return expected
@@ -119,7 +119,7 @@ def plan_release(env):
 
 def deliver(plan, token):
     product = plan["product"]
-    expected = curseforge.LISTINGS[product].project_id
+    expected = curseforge.PROJECT_IDS[product]
     if plan["operation"] not in ("beta", "preflight") or plan["project"] != expected:
         raise ValueError("Invalid delivery plan.")
     if curseforge.zip_digest(product) != plan["zip"]:

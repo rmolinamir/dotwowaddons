@@ -20,7 +20,7 @@ help:
 	@echo 'make build                   Check, test and package (alias: package)'
 	@echo 'make ci                      Run Lua, tooling and package checks'
 	@echo 'make clean                   Remove generated add-on ZIPs'
-	@echo 'Use ADDON=goldmaker to scope builds or individual checks.'
+	@echo 'Use ADDON=dottrader to scope builds or individual checks.'
 
 setup:
 	@mise install --locked make node pnpm python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
