@@ -1,6 +1,6 @@
 # 0007 · Show deals while the player can still act
 
-Accepted · 2026-12-27 · [Decision model](../goldmaker/DEAL-MODEL.md) · [Calculation rules](../goldmaker/PRICING.md#how-a-first-scan-can-suggest-a-flip)
+Accepted · 2026-12-27 · [Decision model](../dottrader/DEAL-MODEL.md) · [Calculation rules](../dottrader/PRICING.md#how-a-first-scan-can-suggest-a-flip)
 
 This record supersedes the restriction of listing evidence to discounts in [0003](0003-market-evidence.md).
 It changes when a player can review a scan in [0004](0004-trade-authority.md).
@@ -56,10 +56,10 @@ A similar item’s asking price cannot establish demand. An isolated competing c
 
 ## Verification and rollback
 
-- [Comparison tests](../../src/goldmaker/src/Valuation/Comparisons.test.lua) cover duplicates, exclusion of the candidate and the competing price cap.
-- [Live scan tests](../../src/goldmaker/src/Application/LiveScan.wow.test.lua) cover stale clicks, confirmation and removal.
-- [Scan feed tests](../../src/goldmaker/src/Application/ScanFeed.wow.test.lua) cover late data, partial history and repricing.
-- [Browser stories](../../src/goldmaker/tests/functional/) use simulated listings. Check auction keys, protected calls, timing and Shift-click in Forever.
+- [Comparison tests](../../src/dottrader/src/Valuation/Comparisons.test.lua) cover duplicates, exclusion of the candidate and the competing price cap.
+- [Live scan tests](../../src/dottrader/src/Application/LiveScan.wow.test.lua) cover stale clicks, confirmation and removal.
+- [Scan feed tests](../../src/dottrader/src/Application/ScanFeed.wow.test.lua) cover late data, partial history and repricing.
+- [Browser stories](../../src/dottrader/tests/functional/) use simulated listings. Check auction keys, protected calls, timing and Shift-click in Forever.
 
 Existing sales keep their exact keys. New sales can carry an optional localized gear group even without a TSM price.
 Older records without that field remain valid. Restore the prior add-on folder to roll back.

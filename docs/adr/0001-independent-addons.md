@@ -33,7 +33,7 @@ The packager must distinguish tests from runtime files in the same directory.
 It rejects test entries in a TOC, missing or duplicate entries, linked paths and undeclared code.
 It accepts supported assets without TOC entries. Never zip the workspace directory directly.
 
-The [packaging tests](../../packages/addon-tools/test_addons.py) create two disposable products. They test isolation without importing Goldmaker.
+The [packaging tests](../../packages/addon-tools/test_addons.py) create two disposable products. They test isolation without importing dottrader.
 Run `make test-tools` after changing the scaffold. Inspect the resulting ZIP for one matching directory and manifest.
 
 Reconsider shared runtime code only when two products need the same behavior.

@@ -67,7 +67,7 @@ Before submitting, read the diff as a reviewer. Remove dead branches, duplicate 
 
 ## Write tests people can read
 
-Put each test beside the code it checks. Use `Module.test.lua` for isolated rules and `Module.wow.test.lua` for behavior across the add-on with simulated game APIs. Both run automatically. Keep the browser journey and its fixtures under the add-on’s `tests/functional/`. Never register tests in the TOC. Add tooling tests to the package that owns the tool. Exercise shared tools with disposable add-ons so they work without Goldmaker.
+Put each test beside the code it checks. Use `Module.test.lua` for isolated rules and `Module.wow.test.lua` for behavior across the add-on with simulated game APIs. Both run automatically. Keep the browser journey and its fixtures under the add-on’s `tests/functional/`. Never register tests in the TOC. Add tooling tests to the package that owns the tool. Exercise shared tools with disposable add-ons so they work without dottrader.
 
 Use the Lua 5.1 helpers in [packages/test-kit/src/spec.lua](packages/test-kit/src/spec.lua). The syntax follows [Vitest](https://vitest.dev/api/). A case should explain one outcome even when the reader sees only its name in CI.
 
@@ -82,7 +82,7 @@ end)
 
 Use `beforeEach` above the cases that need fresh data. Prefer specific checks such as `toBe`, `toContain` and `toBeNil`. Use `.not_` to negate a matcher because Lua reserves `not`. Keep each case independent. For a sequence of events that belongs together, keep all steps in one case. Cover missing data, boundary values and failure paths. Keep fake APIs out of runtime files.
 
-For UI cases, load the [shared widget stubs](packages/test-kit/src/widgets.lua) in the suite’s Lua environment. Create fresh widgets in `beforeEach`. Keep related stories in focused files such as [Panel.post.wow.test.lua](src/goldmaker/src/Interface/Panel.post.wow.test.lua). `SUITE=Panel` runs all the panel files. `SUITE=Panel.post` selects one. Use UIForever for rendering and hit testing.
+For UI cases, load the [shared widget stubs](packages/test-kit/src/widgets.lua) in the suite’s Lua environment. Create fresh widgets in `beforeEach`. Keep related stories in focused files such as [Panel.post.wow.test.lua](src/dottrader/src/Interface/Panel.post.wow.test.lua). `SUITE=Panel` runs all the panel files. `SUITE=Panel.post` selects one. Use UIForever for rendering and hit testing.
 
 ### Browser stories
 
@@ -90,11 +90,11 @@ Use Vitest for test cases and assertions. Use Playwright from strict TypeScript 
 
 Run `make functional` to test the panels in [UIForever](https://uiforever.com/app?flavor=forever). This requires internet access and installs Chromium. Find screenshots and JUnit results under `src/<name>/test-results/`. Use `UIFOREVER_HD=1 make functional` for guide images. To reproduce a CI job, copy the shard number and total from the [browser workflow](.github/workflows/functional.yml) into `make functional SHARD=<number>/<total>`.
 
-Group stories by player goal. Start each `it` with a fresh browser context and the smallest fixture it needs. The test must pass on its own and in any order. For example, [material shopping](src/goldmaker/tests/functional/materials.spec.ts) tests filtering separately from purchasing. A purchase starts with zero bought and checks the quantity after confirmation.
+Group stories by player goal. Start each `it` with a fresh browser context and the smallest fixture it needs. The test must pass on its own and in any order. For example, [material shopping](src/dottrader/tests/functional/materials.spec.ts) tests filtering separately from purchasing. A purchase starts with zero bought and checks the quantity after confirmation.
 
 - Put reusable browser setup in `packages/test-kit`. The add-on owns its simulated data, keyboard input, canvas coordinates and named actions.
 - Name the outcome in the test title. Keep setup, actions and visible assertions in short groups. Wait for a visible outcome before continuing. Use simulated trades only.
-- Run one story with `pnpm --filter goldmaker exec vitest run materials.spec.ts -t "buys one day"` after building. Then run `make functional` for the entire suite.
+- Run one story with `pnpm --filter dottrader exec vitest run materials.spec.ts -t "buys one day"` after building. Then run `make functional` for the entire suite.
 - Import `it` directly from Vitest so Oxlint can check test titles, assertions, skips and focused tests. Oxlint enforces spacing after imports and around tests and assertion groups. Oxfmt handles formatting and import ordering. Run `pnpm run format`, then `pnpm run check`. Both checks run on PRs.
 
 Prefer built-in rules from widely used, maintained tools. Check adoption and maintenance before proposing another dependency. Explain the gap it fills and avoid overlapping rules.
@@ -108,13 +108,13 @@ Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm
 ## Validate
 
 1. Add a regression case for a bug. Record whether it failed on the original code. Use pure Lua tests for rules and simulated WoW globals for event handling.
-2. Run a focused suite, for example `make test ADDON=goldmaker SUITE=panel`. Run `make format ADDON=goldmaker` and `make ci`. Check the full add-on so references across TOC files are visible.
+2. Run a focused suite, for example `make test ADDON=dottrader SUITE=panel`. Run `make format ADDON=dottrader` and `make ci`. Check the full add-on so references across TOC files are visible.
 3. For UI changes, include a screenshot or recording if available. Identify the renderer, client build, language, UI scale and optional add-ons. Check empty, populated and incomplete data, then close and reopen the window. Say which checks remain.
 4. For changed packager behavior, inspect the archive. It should contain one installable folder with no test fixtures, editor files or credentials.
 
 ## Change the publishing workflow
 
-Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) for package checks and [ADR 0016](docs/adr/0016-automatic-betas.md) for automatic Betas. Run `make test-tools` without credentials. Keep uploads out of PR checks. Use **preview** on main to verify the actual artifact. Follow the [operator guide](docs/research/curseforge.md) to check a submission. A new workspace has no CurseForge destination until a maintainer adds its listing, folder mapping, workflow variables and tests.
+Read [ADR 0015](docs/adr/0015-curseforge-publishing.md) for package checks and [ADR 0016](docs/adr/0016-automatic-betas.md) for automatic Betas. Run `make test-tools` without credentials. Keep uploads out of PR checks. Use **preview** on main to verify the actual artifact. Follow the [operator guide](docs/research/curseforge.md) to check a submission. A new workspace has no CurseForge destination until a maintainer adds its [project ID](.github/scripts/curseforge.py), workflow variables and tests. Keep the project key, package folder and TOC basename identical.
 
 ## Document the result
 

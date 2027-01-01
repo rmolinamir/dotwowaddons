@@ -4,7 +4,7 @@ Accepted. Extends [trade authority](0004-trade-authority.md) and [sale evidence]
 
 ## Why
 
-[The boots example](../goldmaker/TRADER-WORKFLOWS.md#2-keep-the-purchase-plan-and-account-for-losses) shows a player with enough money to buy gear and too little left to list it.
+[The boots example](../dottrader/TRADER-WORKFLOWS.md#2-keep-the-purchase-plan-and-account-for-losses) shows a player with enough money to buy gear and too little left to list it.
 A scan can also change while the purchase is in the mail. A player who opens Post needs to know why they bought the item and what it costs to sell now.
 
 ## Decision
@@ -32,12 +32,12 @@ A partial return cannot inherit the cost or loss of the full stack. Count it sep
 
 The current deposit ties up cash. A full sale returns it. A confirmed expiry or cancellation loses it.
 A known cancellation fee adds to the loss. An outside cancellation can leave the fee unknown.
-Use the [whole-lot calculation](../goldmaker/PRICING.md#posting-a-purchase) for both the suggestion and the edited confirmation.
+Use the [whole-lot calculation](../dottrader/PRICING.md#posting-a-purchase) for both the suggestion and the edited confirmation.
 
 ## Verification and rollback
 
-Check [rounding](../../src/goldmaker/src/Valuation/Posting.test.lua), [lot matching](../../src/goldmaker/src/Market/Ledger.wow.test.lua)
-and the [listing story](../../src/goldmaker/tests/functional/listings.spec.ts).
+Check [rounding](../../src/dottrader/src/Valuation/Posting.test.lua), [lot matching](../../src/dottrader/src/Market/Ledger.wow.test.lua)
+and the [listing story](../../src/dottrader/tests/functional/listings.spec.ts).
 In Forever, compare the review with the auction mail, bag quantities, deposit and final receipts.
 The saved fields are additive. Read old unit costs when a total is absent. An older build ignores plans and can understate losses.
 Back up saved variables before reverting. Restoring history cannot undo a transaction.

@@ -111,6 +111,17 @@ def select_suites(suites, selected):
     return matches_filter
 
 
+def workspace_names():
+    for folder in (ROOT / "src").iterdir():
+        if not folder.is_dir():
+            continue
+        if folder.is_symlink():
+            raise ValueError(f"Expected a local workspace at {folder}")
+        # Git leaves these ignored directories behind when a package moves.
+        if any(child.name not in {"node_modules", "test-results"} for child in folder.iterdir()):
+            yield folder.name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["new", "clean", "check", "syntax", "lint", "format", "format-check", "test", "package"])
@@ -120,7 +131,7 @@ def main():
         if not args.name:
             parser.error("new needs an add-on name")
         return create(args.name)
-    names = [args.name] if args.name else sorted(p.name for p in (ROOT / "src").iterdir() if p.is_dir())
+    names = [args.name] if args.name else sorted(workspace_names())
     if not names:
         parser.error("no add-ons found")
     for name in names:

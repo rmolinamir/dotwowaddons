@@ -7,7 +7,7 @@ body:
     id: product
     attributes:
       label: Which add-on or tool?
-      placeholder: goldmaker, Suffix tab
+      placeholder: dottrader, Suffix tab
     validations:
       required: true
   - type: textarea

@@ -1,6 +1,6 @@
 # 0003 · Preserve what each price actually means
 
-Accepted · 2026-12-26 · [Pricing formulas and sources](../goldmaker/PRICING.md)
+Accepted · 2026-12-26 · [Pricing formulas and sources](../dottrader/PRICING.md)
 
 Partly superseded by [0007 · Live deals](0007-live-deals.md) for use of asking prices for conditional estimates.
 
@@ -12,8 +12,8 @@ Treating any of these signals as a completed sale would bias every later recomme
 
 ## Decision
 
-Store money in integer copper. Keep the region, realm and auction house separate in `goldmakerDB`.
-Use the exact [variant key](../../src/goldmaker/src/Market/Variant.lua) for suffix evidence.
+Store money in integer copper. Keep the region, realm and auction house separate in `dottraderDB`.
+Use the exact [variant key](../../src/dottrader/src/Market/Variant.lua) for suffix evidence.
 Keep character costs and turnover separate from account market history.
 
 ```mermaid
@@ -46,4 +46,4 @@ It accounts for a lost deposit on expiry. Cancellation does not count as an expi
 
 A new source must identify its market, units, time window and evidence type. Keep missing data unknown.
 Before changing a key, test old records and define a migration or a separate namespace.
-Compare realized net copper and unresolved inventory separately, as described in the [experiment](../goldmaker/OPPORTUNITIES.md).
+Compare realized net copper and unresolved inventory separately, as described in the [experiment](../dottrader/OPPORTUNITIES.md).

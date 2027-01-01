@@ -4,22 +4,16 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from typing import NamedTuple
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/addon-tools"))
 from addons import runtime_files
+from merge import REPO
 
-
-class Listing(NamedTuple):
-    folder: str
-    project_id: str
-
-
-# Check the configured destinations before the first upload has a receipt.
-LISTINGS = {
-    "doteditmode": Listing("doteditmode", "1921699"),
-    "dottrader": Listing("goldmaker", "1921693"),
+# Each project key is also the workspace directory, archive stem and install folder.
+PROJECT_IDS = {
+    "doteditmode": "1921699",
+    "dottrader": "1921693",
 }
 FOREVER_TYPE = 88568
 FOREVER_PATCHES = {"16001": "1.60.1"}
@@ -27,7 +21,9 @@ API = "https://wow.curseforge.com/api"
 
 
 def archive(product):
-    return Path("dist") / (LISTINGS[product].folder + ".zip")
+    if product not in PROJECT_IDS:
+        raise ValueError("Unknown CurseForge listing.")
+    return Path("dist") / f"{product}.zip"
 
 
 def zip_digest(product):
@@ -35,12 +31,12 @@ def zip_digest(product):
 
 
 def verified_package(product):
-    folder = LISTINGS[product].folder
-    root, files, _ = runtime_files(folder)
-    paths = {f"{folder}/{name}": root / name for name in files}
+    path = archive(product)
+    root, files, _ = runtime_files(product)
+    paths = {f"{product}/{name}": root / name for name in files}
     # ZIP timestamps vary between checkouts. Only paths and file bytes identify a release.
     digest = hashlib.sha256()
-    with ZipFile(archive(product)) as package:
+    with ZipFile(path) as package:
         if sorted(package.namelist()) != sorted(paths):
             raise ValueError("Unexpected, missing or duplicate files in the tested ZIP.")
         for name in sorted(paths):
@@ -48,7 +44,7 @@ def verified_package(product):
             if package.read(name) != data:
                 raise ValueError(f"ZIP differs from the merged source at {name}.")
             digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
-        manifest = package.read(f"{folder}/{folder}.toc").decode("utf-8-sig").splitlines()
+        manifest = package.read(f"{product}/{product}.toc").decode("utf-8-sig").splitlines()
 
     if f"## Title: {product}" not in manifest:
         raise ValueError("The TOC title does not match the selected project.")
@@ -88,15 +84,19 @@ def version_id(token, patch):
 
 def upload(token, plan, version):
     product = plan["product"]
-    if plan["operation"] != "beta" or plan["project"] != LISTINGS[product].project_id:
+    if plan["operation"] != "beta" or plan["project"] != PROJECT_IDS[product]:
         raise ValueError("Only a Beta for the configured project can be uploaded.")
     build = plan["commit"][:12]
+    guide = f"https://github.com/{REPO}/blob/{plan['commit']}/docs/{product}/README.md"
     metadata = {
         "displayName": f"{product} Beta {build}",
         "releaseType": "beta",
         "isMarkedForManualRelease": False,
         "gameVersions": [version],
-        "changelog": f"{product} for WoW Forever {plan['patch']}. Beta build {build}.",
+        "changelog": (
+            f"{product} for WoW Forever {plan['patch']}. Beta build {build}.\n\n"
+            f"Read the installation and upgrade instructions before updating.\n{guide}"
+        ),
         "changelogType": "text",
     }
     file = f"file=@{archive(product)};filename={product}-beta-{build}.zip;type=application/zip"

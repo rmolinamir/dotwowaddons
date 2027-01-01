@@ -2,7 +2,7 @@
 
 Accepted · 2026-12-30 · Extends [0001](0001-independent-addons.md) and [0006](0006-builds-and-merges.md)
 
-[ADR 0016](0016-automatic-betas.md) supersedes the first upload and channel policy below. The package checks and recovery rules still apply.
+[ADR 0016](0016-automatic-betas.md) supersedes the first upload and channel policy below. [ADR 0017](0017-dottrader-installation.md) supersedes the separate trading install name. The package checks and recovery rules still apply.
 
 ## Why
 

@@ -1,4 +1,0 @@
-interface:
-  display_name: "goldmaker"
-  short_description: "Read goldmaker chat results and evaluate WoW gear deals"
-  default_prompt: "Use $goldmaker to interpret these chat results and explain the costs and risks."

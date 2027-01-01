@@ -8,7 +8,7 @@ The first guide covered 78 rolls. A player could see a buyer for a wand and a la
 
 ## Decision
 
-Keep two independent sources of buyer evidence. Bundle the [exact guide entries](../goldmaker/GEAR-SOURCES.md) for offline use. Add an optional port for the linked item's stats and the eligible builds at its equip level. A match from weights remains a stat fit. A build at one level cannot establish best in slot at other levels.
+Keep two independent sources of buyer evidence. Bundle the [exact guide entries](../dottrader/GEAR-SOURCES.md) for offline use. Add an optional port for the linked item's stats and the eligible builds at its equip level. A match from weights remains a stat fit. A build at one level cannot establish best in slot at other levels.
 
 ~~~mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
     Verdict --> Views[Panel, tooltip and chat]
 ~~~
 
-Apply the [purchase rules](../goldmaker/RECOMMENDATIONS.md#purchase-decision) in integer copper. The sale required on an unpriced roll is a calculation for the first post only. Keep it out of price history, targets and posting plans. An auction check can invalidate a review. Only a player can confirm the transaction.
+Apply the [purchase rules](../dottrader/RECOMMENDATIONS.md#purchase-decision) in integer copper. The sale required on an unpriced roll is a calculation for the first post only. Keep it out of price history, targets and posting plans. An auction check can invalidate a review. Only a player can confirm the transaction.
 
 The normal Suffix list keeps its existing order. The guide takes the incremental demand ranking and groups it by verdict in one pass. This preserves order within each group and avoids a full sort on every live update. Filters and wallet changes affect the limit immediately. Find and Skip change visibility only.
 
@@ -39,4 +39,4 @@ A static guide misses items between brackets. Weights alone can match a common s
 
 The catalog adds bundled data. The optional adapter caches eligible models per scan or search. A model change or delayed item load may require another search. There is no network request or saved data migration.
 
-Verify [coverage](../../src/goldmaker/src/Integrations/GearCatalog.test.lua), [buyer comparisons](../../src/goldmaker/src/Valuation/GearAlternatives.test.lua), [limits](../../src/goldmaker/src/Valuation/GearDemand.test.lua) and [live checks](../../src/goldmaker/src/Application/Scanner.gear.wow.test.lua). Run the [browser stories](../../src/goldmaker/tests/functional/recommendations.spec.ts) and repeat the [client checks](../goldmaker/IMPLEMENTATION-MATRIX.md) on Forever. Removing the optional provider leaves catalog matches intact. Reverting the feature keeps the ledger readable.
+Verify [coverage](../../src/dottrader/src/Integrations/GearCatalog.test.lua), [buyer comparisons](../../src/dottrader/src/Valuation/GearAlternatives.test.lua), [limits](../../src/dottrader/src/Valuation/GearDemand.test.lua) and [live checks](../../src/dottrader/src/Application/Scanner.gear.wow.test.lua). Run the [browser stories](../../src/dottrader/tests/functional/recommendations.spec.ts) and repeat the [client checks](../dottrader/IMPLEMENTATION-MATRIX.md) on Forever. Removing the optional provider leaves catalog matches intact. Reverting the feature keeps the ledger readable.

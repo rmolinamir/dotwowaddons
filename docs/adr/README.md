@@ -5,7 +5,7 @@ Read the relevant records before you change a boundary. Each record explains a c
 | If you plan to change… | Read |
 |---|---|
 | Add-on layout, packaging or shared code | [0001 · Independent add-ons](0001-independent-addons.md) |
-| Goldmaker workflows, UI or game APIs | [0002 · Dependencies and entry points](0002-goldmaker-boundaries.md) |
+| dottrader workflows, UI or game APIs | [0002 · Dependencies and entry points](0002-dottrader-boundaries.md) |
 | Price sources, saved records or profit estimates | [0003 · Market evidence](0003-market-evidence.md) |
 | Scanning, purchases, listings or cancellations | [0004 · Trade authority](0004-trade-authority.md) |
 | Fixtures, browser speed or test location | [0005 · Test isolation](0005-test-isolation.md) |
@@ -19,6 +19,7 @@ Read the relevant records before you change a boundary. Each record explains a c
 | doteditmode, Edit Mode and persistent screen anchors | [0014 · Native alignment](0014-native-alignment.md) |
 | CurseForge projects, credentials, upload checks or recovery | [0015 · Publish the tested ZIP](0015-curseforge-publishing.md) |
 | First upload, automatic updates and release channel | [0016 · Publish automatic Betas](0016-automatic-betas.md) |
+| dottrader install name, saved history or overlapping installations | [0017 · Use one dottrader install name](0017-dottrader-installation.md) |
 
 ## When a decision changes
 
