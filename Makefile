@@ -56,6 +56,7 @@ unit: test test-tools
 .PHONY: dependencies
 dependencies:
 	pnpm install --ignore-scripts --frozen-lockfile
+	pnpm run skills:install
 
 functional-check: dependencies
 	pnpm run check

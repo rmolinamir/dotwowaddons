@@ -21,7 +21,7 @@ The examples below assume mise is active in your shell. Otherwise prefix command
 
 - [Zed](.zed/settings.json) runs StyLua on save. Install [Lua](https://zed.dev/extensions/lua) for LuaLS and [World of Warcraft TOC](https://zed.dev/extensions/wow-toc) for manifests. See the [workspace tasks](.zed/tasks.json) and the optional [WoW language server extension](https://github.com/TradeSkillMaster/wowlua-ls-zed).
 - For VS Code, see the [workspace recommendations](.vscode/extensions.json). For other editors, run `mise exec -- wowlua_ls` over standard input and output. Each add-on sets its client target in `src/<name>/src/.wowluarc.json`.
-- Run `make lint` for WoW API diagnostics. To look up API declarations, use `pnpm skills:install` after setup. This copies the skills selected in [package.json](package.json) into the project's `.claude/skills/` directory.
+- Run `make lint` for WoW API diagnostics. The normal `pnpm install` and `make dependencies` refresh the WoW API skills selected in [package.json](package.json) into the project's ignored `.claude/skills/` directory. `pnpm skills:install` is also available for an explicit refresh.
 
 ## Start an add-on
 
@@ -103,7 +103,7 @@ Prefer built-in rules from widely used, maintained tools. Check adoption and mai
 
 Change exact tool versions in `mise.toml`. Run `mise lock -p linux-x64,linux-arm64,macos-x64,macos-arm64` and review the generated checksums and URLs. Commit both files together. For a new tool, add its name to the scoped install in `make setup`. Keep the mise action and runtime versions aligned across workflows. Use pnpm from the workspace root. Keep pnpm aligned with the root `packageManager` field and commit `pnpm-lock.yaml`. Use `pnpm --filter <name> add -D` for package-specific development dependencies. Keep reusable tooling under `packages/` and use the workspace catalog for shared versions.
 
-[Renovate](renovate.json) tracks GitHub Actions, mise tools, pnpm dependencies and the WoW skills release. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for this repository to receive update PRs. Review them with the normal checks. Lua stays on 5.1 for client compatibility. For skill updates, review the upstream changes and run `pnpm skills:install` to refresh local copies.
+[Renovate](renovate.json) tracks GitHub Actions, mise tools, pnpm dependencies and the WoW skills release. Enable the [Renovate GitHub App](https://github.com/apps/renovate) for this repository to receive update PRs. Review them with the normal checks. Lua stays on 5.1 for client compatibility. For skill updates, review the upstream changes; the next dependency install refreshes local copies from the pinned package automatically. `make dependencies` keeps third-party lifecycle scripts disabled and runs only our explicit skill-copy command.
 
 ## Validate
 
