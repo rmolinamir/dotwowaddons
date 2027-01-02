@@ -8,23 +8,17 @@
   "prConcurrentLimit": 3,
   "packageRules": [
     {
-      "description": "GNU Make comes from conda-forge; use the same channel as mise's locked tool.",
+      "description": "Mise defaults to conda-forge; Renovate's Conda datasource requires the channel-qualified package name.",
       "matchManagers": [
         "mise"
       ],
       "matchDatasources": [
         "conda"
       ],
-      "matchPackageNames": [
-        "make",
-        "conda:make",
-        "conda-forge/make"
+      "matchDepNames": [
+        "conda:make"
       ],
-      "overridePackageName": "make",
-      "registryUrls": [
-        "https://api.anaconda.org/package/conda-forge/",
-        "https://prefix.dev/conda-forge/"
-      ]
+      "overridePackageName": "conda-forge/make"
     },
     {
       "matchManagers": [

@@ -23,7 +23,7 @@ help:
 	@echo 'Use ADDON=dottrader to scope builds or individual checks.'
 
 setup:
-	@mise install --locked make node pnpm python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
+	@mise install --locked conda:make node pnpm python conda:lua stylua gh github:TradeSkillMaster/wowlua-ls
 
 new:
 	@$(RUN)
