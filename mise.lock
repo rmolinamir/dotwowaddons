@@ -104,6 +104,42 @@ conda_deps = [
     "ncurses-6.6-hcc0dc9a_1",
 ]
 
+[[tools."conda:make"]]
+version = "4.4.1"
+backend = "conda:make"
+specifiers = ["4.4.1"]
+
+[tools."conda:make".options]
+channel = "conda-forge"
+
+[tools."conda:make"."platforms.linux-arm64"]
+checksum = "sha256:d2accef9d131077ad74894e05e533038e843739bd8bc3cb97a209d9f49bd176c"
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/make-4.4.1-hfbd14cd_4.conda"
+conda_deps = [
+    "libgcc-16.2.0-h205dda4_10",
+    "_openmp_mutex-4.5-20_gnu",
+    "libgomp-16.2.0-h8acb6b2_10",
+]
+
+[tools."conda:make"."platforms.linux-x64"]
+checksum = "sha256:d6a81e5c142d7be6a992f618097351e7996f81a6295045df3f9b4f498e1066a8"
+url = "https://conda.anaconda.org/conda-forge/linux-64/make-4.4.1-h1114479_4.conda"
+conda_deps = [
+    "libgcc-16.2.0-ha9f2e26_10",
+    "_openmp_mutex-4.5-20_gnu",
+    "libgomp-16.2.0-he0feb66_10",
+]
+
+[tools."conda:make"."platforms.macos-arm64"]
+checksum = "sha256:9a913075a5c373ed7e12daa4f60d15fe5b0638eb806d79975bd6c498c8728ed6"
+url = "https://conda.anaconda.org/conda-forge/osx-arm64/make-4.4.1-h63fc045_4.conda"
+conda_deps = []
+
+[tools."conda:make"."platforms.macos-x64"]
+checksum = "sha256:01eb5a54d986b550da0698a95687228bd4bd241633ae5dfc4310d3153a150867"
+url = "https://conda.anaconda.org/conda-forge/osx-64/make-4.4.1-hd77389f_4.conda"
+conda_deps = []
+
 [[tools.gh]]
 version = "2.108.0"
 backend = "aqua:cli/cli"
@@ -161,42 +197,6 @@ checksum = "sha256:2652e356b73ee38da2e29d6b79bb6f4129791765f7d7f6086900894627470
 checksum_source = "mise-versions"
 url = "https://github.com/TradeSkillMaster/wowlua-ls/releases/download/v1.3.0/wowlua_ls-x86_64-apple-darwin"
 url_api = "https://api.github.com/repos/TradeSkillMaster/wowlua-ls/releases/assets/966872953"
-
-[[tools."conda:make"]]
-version = "4.4.1"
-backend = "conda:make"
-specifiers = ["4.4.1"]
-
-[tools."conda:make".options]
-channel = "conda-forge"
-
-[tools."conda:make"."platforms.linux-arm64"]
-checksum = "sha256:d2accef9d131077ad74894e05e533038e843739bd8bc3cb97a209d9f49bd176c"
-url = "https://conda.anaconda.org/conda-forge/linux-aarch64/make-4.4.1-hfbd14cd_4.conda"
-conda_deps = [
-    "libgcc-16.2.0-h205dda4_10",
-    "_openmp_mutex-4.5-20_gnu",
-    "libgomp-16.2.0-h8acb6b2_10",
-]
-
-[tools."conda:make"."platforms.linux-x64"]
-checksum = "sha256:d6a81e5c142d7be6a992f618097351e7996f81a6295045df3f9b4f498e1066a8"
-url = "https://conda.anaconda.org/conda-forge/linux-64/make-4.4.1-h1114479_4.conda"
-conda_deps = [
-    "libgcc-16.2.0-ha9f2e26_10",
-    "_openmp_mutex-4.5-20_gnu",
-    "libgomp-16.2.0-he0feb66_10",
-]
-
-[tools."conda:make"."platforms.macos-arm64"]
-checksum = "sha256:9a913075a5c373ed7e12daa4f60d15fe5b0638eb806d79975bd6c498c8728ed6"
-url = "https://conda.anaconda.org/conda-forge/osx-arm64/make-4.4.1-h63fc045_4.conda"
-conda_deps = []
-
-[tools."conda:make"."platforms.macos-x64"]
-checksum = "sha256:01eb5a54d986b550da0698a95687228bd4bd241633ae5dfc4310d3153a150867"
-url = "https://conda.anaconda.org/conda-forge/osx-64/make-4.4.1-hd77389f_4.conda"
-conda_deps = []
 
 [[tools.node]]
 version = "26.15.1"
