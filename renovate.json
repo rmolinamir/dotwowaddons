@@ -8,6 +8,25 @@
   "prConcurrentLimit": 3,
   "packageRules": [
     {
+      "description": "GNU Make comes from conda-forge; use the same channel as mise's locked tool.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDatasources": [
+        "conda"
+      ],
+      "matchPackageNames": [
+        "make",
+        "conda:make",
+        "conda-forge/make"
+      ],
+      "overridePackageName": "make",
+      "registryUrls": [
+        "https://api.anaconda.org/package/conda-forge/",
+        "https://prefix.dev/conda-forge/"
+      ]
+    },
+    {
       "matchManagers": [
         "mise"
       ],
