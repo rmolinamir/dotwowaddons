@@ -8,6 +8,19 @@
   "prConcurrentLimit": 3,
   "packageRules": [
     {
+      "description": "Mise defaults to conda-forge; Renovate's Conda datasource requires the channel-qualified package name.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDatasources": [
+        "conda"
+      ],
+      "matchDepNames": [
+        "conda:make"
+      ],
+      "overridePackageName": "conda-forge/make"
+    },
+    {
       "matchManagers": [
         "mise"
       ],

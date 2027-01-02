@@ -8,7 +8,7 @@ Install [mise](https://mise.jdx.dev/getting-started.html) on Linux, WSL or macOS
 
 ```sh
 mise trust
-mise install --locked make
+mise install --locked conda:make
 mise exec -- make setup
 mise exec -- make -j2 ci functional-check
 ```
